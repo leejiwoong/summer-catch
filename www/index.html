@@ -742,7 +742,7 @@ function buildArtWorld(pick,clear){const c=AW[REG.terrain]||AW.savanna;
 }
 function artUpdate(dt){
   if(!windP.length&&!artSprites.length)return;
-  const dk=1-nf*0.72;for(const m of Object.values(ARTM))m.color.setRGB(dk,dk*(1-nf*0.05),dk*(1+nf*0.1));
+  const dk=1-nf*0.72;for(const m of Object.values(ARTM))m.color.setRGB(dk,dk*(1-nf*0.05),dk*(1+nf*0.1));for(const m of ARTC)m.color.setRGB(dk,dk*(1-nf*0.05),dk*(1+nf*0.1));
   const gust=0.6+0.4*Math.sin(now*0.35)+0.25*Math.sin(now*1.3),wx=1.7*gust,wz=0.7*gust;
   for(const p of windP){const u=p.userData,q=p.position;
     q.x+=(wx*u.sp+Math.sin(now*1.7+u.ph)*0.5)*dt;q.z+=(wz*u.sp+Math.cos(now*1.3+u.ph)*0.4)*dt;q.y+=Math.sin(now*2.1+u.ph)*0.35*dt-0.12*dt;
@@ -1716,12 +1716,71 @@ function rollSize(sp){const t=Math.pow(Math.random(),1.5-Math.min(0.4,save.natur
 const timeOk=sp=>sp.time==='any'||(sp.time==='night')===isNight;
 function spotsFor(sp){if(!W.spotCache[sp.id]){let a=[];for(const z of sp.zones)a=a.concat(W.ZS[z]||[]);W.spotCache[sp.id]=a;}return W.spotCache[sp.id];}
 const dispLen=(sp,size)=>clamp(size*(sp.ds||0.035),sp.mode==='swim'?0.15:0.14,sp.mx||0.55);
+/* ================= 필드 동물: AI 그림 + 움직임 셰이더 =================
+   위에서 본 그림(곤충·개구리·물고기·파충류)은 땅·나무줄기·물속에 납작하게 놓고, 날개는 몸통 선을 축으로 접었다 펴요.
+   포유류는 옆모습 그림을 카메라 쪽으로 세우고(가는 방향으로 좌우 반전) 다리를 번갈아 움직여요. */
+const FIELD_ART={"white":1.561,"redfly":1.438,"swallowblack":1.561,"kingfly":1.43,"swallow":1.48,"hopper":0.48,"banga":0.35,"firefly":1.376,"mantis":0.566,"lady":0.947,"cicada":0.646,"stag":0.707,"treefrog":0.717,"kingstag":0.682,"rhino":0.795,"frog":0.705,"tadpole":0.242,"snail":0.299,"ratsnake":0.162,"loach":0.221,"lizard":0.307,"diving":0.873,"medaka":0.398,"beodeul":0.352,"pirami":0.373,"turtle":0.633,"longhorn":0.84,"cray":0.775,"strider":1.476,"kkeokji":0.518,"salamander":0.363,"narrowfrog":0.82,"cricket":0.65,"waterbug":0.814,"softshell":0.678,"katydid":0.898,"toad":0.713,"chafer":0.787,"flyingsquirrel":3.103,"raccoondog":2.081,"gorani":1.365,"bear":1.736,"otter":3.459,"boar":1.918,"squirrel":3.066,"redsquirrel":2.535,"mandarin":0.508,"bitterling":0.445,"salamander__rare":0.363,"banga__rare":0.35,"cray__rare":0.775,"treefrog__rare":0.719,"bitterling__rare":0.445,"pirami__rare":0.373,"redfly__rare":1.438,"lady__rare":0.945,"katydid__rare":0.902,"frog__rare":0.705,"mantis__rare":0.566,"toad__rare":0.709};
+const FA_GLASS=new Set(['redfly','redfly__rare','kingfly','cicada','firefly']);
+const FA_SIDE=new Set(['boar','gorani','raccoondog','squirrel','otter','flyingsquirrel','redsquirrel','bear']);
+const fieldKey=(sp,rare)=>sp.id+(rare&&FIELD_ART[sp.id+'__rare']?'__rare':'');
+const hasFieldArt=(sp,rare)=>!!FIELD_ART[fieldKey(sp,rare)]&&!/no-field-art/.test(location.search);
+const FA_TEX={},ARTC=[];
+function faKind(sp){const md=sp.model,m=sp.mode;
+  if(FA_SIDE.has(sp.id))return 5;
+  if(md==='butter')return 2;if(md==='dragon'||md==='firefly')return 3;
+  if(m==='hop')return 4;
+  if(m==='swim'&&sp.id!=='strider'&&sp.id!=='diving'&&sp.id!=='waterbug'||md==='loach'||md==='lizard'||md==='snake'||md==='tadpole')return 1;
+  return 0;}
+const FA_SHARED={uT:{value:0}};
+function faCompile(sh){
+  Object.assign(sh.uniforms,this.userData.u);
+  sh.vertexShader='uniform float uT,uPh,uMove,uFlap,uHop,uBW,uKind,uAmp,uFreq;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  if(uKind<0.5){float ax=abs(transformed.x);float lw=smoothstep(uBW,uBW*1.9,ax);float sd=sign(transformed.x);
+    transformed.z+=lw*sin(uT*20.0+uPh+sd*1.57+transformed.z*7.0)*0.035*uMove;transformed.x+=lw*sd*cos(uT*20.0+uPh+sd*1.57)*0.012*uMove;}
+  else if(uKind<1.5){float u=clamp(0.5-transformed.z,0.0,1.0);transformed.x+=sin(uT*uFreq-u*5.5+uPh)*uAmp*pow(u,1.3)*(0.35+0.65*uMove);}
+  else if(uKind<3.5){float ax=abs(transformed.x);if(ax>uBW){float th;
+      if(uKind<2.5)th=mix(0.95+0.35*sin(uT*1.7+uPh),0.45+0.85*sin(uT*30.0+uPh),uFlap);
+      else th=mix(-0.04,0.1+0.32*sin(uT*46.0+uPh),uFlap);
+      float d=ax-uBW;transformed.x=sign(transformed.x)*(uBW+d*cos(th));transformed.y+=d*sin(th);}}
+  else if(uKind<4.5){float back=clamp(-transformed.z*2.0,0.0,1.0);transformed.z-=back*back*uHop*0.32;
+    transformed.y+=(1.0-uHop)*0.018*(0.5+0.5*sin(uT*3.2+uPh))*(1.0-abs(transformed.z)*2.0);}
+  else{float k=clamp((uBW-transformed.y)/uBW,0.0,1.0);float fr=step(transformed.x,0.0)*3.14159;
+    transformed.x+=k*sin(uT*uFreq+uPh+fr)*0.07*uMove;transformed.y+=abs(sin(uT*uFreq+uPh))*0.025*uMove+(1.0-uMove)*0.006*sin(uT*2.0+uPh)*(transformed.y/uBW);}`);
+}
+function getArtModel(sp,rare){
+  const key=fieldKey(sp,rare),asp=FIELD_ART[key],kind=faKind(sp),side=kind===5,glass=FA_GLASS.has(key);
+  let tex=FA_TEX[key];if(!tex){tex=texL.load('art/'+(sp.reg||'korea')+'/field/'+key+'.webp');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;FA_TEX[key]=tex;}
+  const u={uT:FA_SHARED.uT,uPh:{value:R(0,6.28)},uMove:{value:0},uFlap:{value:sp.mode==='fly'?1:0},uHop:{value:0},uKind:{value:kind},
+    uBW:{value:side?0.42/asp:kind===2?0.035*asp:kind===3?(sp.model==='firefly'?0.13:0.045)*asp:0.3*asp},
+    uAmp:{value:sp.model==='snake'?0.07:sp.model==='tadpole'?0.12:sp.model==='lizard'?0.06:0.09},uFreq:{value:side?(sp.upright?11:8):8}};
+  const mat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,fog:true,transparent:glass,alphaTest:glass?0.03:0.5,depthWrite:!glass});
+  mat.userData.u=u;mat.onBeforeCompile=faCompile;mat.customProgramCacheKey=()=>'fieldArt1';ARTC.push(mat);
+  const outer=new T.Group(),child=new T.Group();outer.add(child);let geo;
+  if(side){const h=1/asp;geo=new T.PlaneGeometry(1,h,10,8);geo.translate(0,h/2,0);outer.userData.h=h;}
+  else{geo=new T.PlaneGeometry(asp,1,10,18);geo.rotateX(-Math.PI/2);geo.rotateY(Math.PI);geo.translate(0,sp.mode==='swim'?0:0.03,0);outer.userData.h=kind===2||kind===3?0.25:0.16;}
+  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;child.add(mesh);
+  if(sp.model==='firefly'){const g=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xd8ff6a,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));g.name='glow';g.scale.set(5,5,1);g.position.set(0,0.06,-0.42);outer.add(g);}
+  outer.userData.art={u,side,child,kind,lp:new T.Vector3(),flip:1,mat};
+  return outer;
+}
+function disposeArt(c){if(!c.art)return;c.mesh.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});const i=ARTC.indexOf(c.art.mat);if(i>=0)ARTC.splice(i,1);c.art.mat.dispose();}
+function artPose(c,dt,time){
+  const A=c.art,U=A.u;FA_SHARED.uT.value=time;const sp=c.sp;
+  const v=dt>0?Math.min(30,Math.hypot(c.pos.x-A.lp.x,c.pos.z-A.lp.z)/dt):0;A.lp.copy(c.pos);
+  const mv=c.stun>0?0:clamp(v/Math.max(0.25,c.len*(A.side?1.6:2.2)),0,1.4);U.uMove.value=lerp(U.uMove.value,mv,Math.min(1,dt*8));
+  const fl=sp.mode==='fly'?(c.state==='fly'?1:0):(c.state==='escape'?1:0);U.uFlap.value=lerp(U.uFlap.value,fl,Math.min(1,dt*6));
+  U.uHop.value=c.hop?Math.sin(Math.PI*Math.min(1,c.hop.t)):0;
+  if(A.kind===1)U.uFreq.value=lerp(U.uFreq.value,(sp.mode==='swim'?6:7)+mv*9,Math.min(1,dt*4));
+  if(A.side){const cx=camera.position.x-c.pos.x,cz=camera.position.z-c.pos.z,yt=Math.atan2(cx,cz);A.child.rotation.y=yt-c.heading;
+    const s=Math.sin(c.heading-yt);if(s>0.15)A.flip=-1;else if(s<-0.15)A.flip=1;A.child.scale.x=A.flip;}
+}
+
 function makeCreature(sp,spot){
   const rare=!!(sp.rare&&Math.random()<sp.rare.p*luck());
   const size=rollSize(sp),len=dispLen(sp,size);
-  const mesh=getModel(sp,rare,!HQ);mesh.scale.setScalar(len);scene.add(mesh);
+  const mesh=hasFieldArt(sp,rare)?getArtModel(sp,rare):getModel(sp,rare,!HQ);mesh.scale.setScalar(len);scene.add(mesh);
   const c={sp,rare,size,len,h:(mesh.userData.h||0.3)*len,mesh,pos:spot.p.clone(),normal:spot.n?spot.n.clone():new T.Vector3(0,1,0),state:'',t:R(1,4),vel:new T.Vector3(),home:spot.p.clone(),target:spot.p.clone(),heading:R(0,6.283),phase:R(0,10),hop:null,cool:0,flee:0,threat:0,stun:0,hp:sp.hp||1,walkPh:0,dist:Math.hypot(spot.p.x-player.x,spot.p.z-player.z)};
-  c.piv={};mesh.traverse(o=>{if(o.name)c.piv[o.name]=o;});
+  c.piv={};mesh.traverse(o=>{if(o.name)c.piv[o.name]=o;});c.art=mesh.userData.art||null;if(c.art)c.art.lp.copy(c.pos);
   const m=sp.mode;
   if(m==='fly'){c.state='fly';c.pos.y=Math.max(c.pos.y,WATER_Y)+R(sp.fh[0],sp.fh[1]);newFly(c);}
   else if(m==='perch'){c.state='perch';if(sp.sub==='mantis'||sp.sub==='lady')c.normal.set(0,1,0);}
@@ -1732,7 +1791,7 @@ function makeCreature(sp,spot){
   else if(m==='beast'){c.state='wander';c.pause=R(0,3);newWalk(c,8);if(sp.amph&&isWater(c.pos.x,c.pos.z))c.pos.y=Math.max(heightAt(c.pos.x,c.pos.z),WATER_Y-c.h*0.6);}
   creatures.push(c);return c;
 }
-function removeCreature(c){c.gone=true;scene.remove(c.mesh);if(c.dizzy){scene.remove(c.dizzy);c.dizzy=null;}if(c.wrap){scene.remove(c.wrap);c.wrap.geometry.dispose();c.wrap.material.dispose();c.wrap=null;}const i=creatures.indexOf(c);if(i>=0)creatures.splice(i,1);}
+function removeCreature(c){c.gone=true;scene.remove(c.mesh);disposeArt(c);if(c.dizzy){scene.remove(c.dizzy);c.dizzy=null;}if(c.wrap){scene.remove(c.wrap);c.wrap.geometry.dispose();c.wrap.material.dispose();c.wrap=null;}const i=creatures.indexOf(c);if(i>=0)creatures.splice(i,1);}
 function newFly(c){const sp=c.sp;for(let i=0;i<6;i++){const a=R(0,6.283),r=R(1,sp.model==='firefly'?4:8),x=c.home.x+Math.cos(a)*r,z=c.home.z+Math.sin(a)*r;if(Math.abs(x)>84||Math.abs(z)>84)continue;c.target.set(x,Math.max(heightAt(x,z),WATER_Y)+R(sp.fh[0],sp.fh[1]),z);return;}c.target.copy(c.home).setY(c.home.y+1.5);}
 function newSwim(c){for(let i=0;i<8;i++){const a=R(0,6.283),r=R(0.5,4),x=c.home.x+Math.cos(a)*r,z=c.home.z+Math.sin(a)*r;if(isDeep(x,z)){c.target.set(x,c.pos.y,z);return;}}c.target.set(c.home.x,c.pos.y,c.home.z);}
 function newWalk(c,r,away){for(let i=0;i<10;i++){let a=R(0,6.283);if(away)a=Math.atan2(c.pos.x-player.x,c.pos.z-player.z)+R(-0.8,0.8);const d=away?R(r*0.7,r):R(1,r),x=(away?c.pos.x:c.home.x)+Math.sin(a)*d,z=(away?c.pos.z:c.home.z)+Math.cos(a)*d;
@@ -1777,11 +1836,11 @@ function updCreature(c,dt,time){
     c.stun-=dt;
     if(sp.mode!=='swim'){const g=heightAt(p.x,p.z);if(p.y>g+0.01){c.vel.y-=9.8*dt;p.y+=c.vel.y*dt;if(p.y<g)p.y=g;}}
     orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));
-    if(sp.mode==='beast'||sp.mode==='snake')c.mesh.rotateZ(1.25);
+    if((sp.mode==='beast'||sp.mode==='snake')&&!(c.art&&!c.art.side))c.mesh.rotateZ(1.25);
     if(c.wrap){c.wrap.position.set(p.x,p.y+c.h*0.45,p.z);c.wrap.scale.set(Math.max(0.15,c.len*0.42),Math.max(0.12,c.h*0.6),Math.max(0.15,c.len*0.55));c.wrap.rotation.y=c.heading;}
     if(c.dizzy){c.dizzy.position.set(p.x,p.y+c.h+0.12,p.z);c.dizzy.children.forEach((s,i)=>{const a=time*4+i*2.09,r=Math.max(0.16,c.len*0.3);s.position.set(Math.cos(a)*r,Math.sin(time*6+i)*0.03,Math.sin(a)*r);});}
     if(c.stun<=0)recover(c);
-    c.mesh.position.copy(p);c.mesh.visible=c.dist<55;return;
+    c.mesh.position.copy(p);c.mesh.visible=c.dist<55;if(c.art)artPose(c,dt,time);return;
   }
   const m=sp.mode;
   if(m==='fly'){
@@ -1890,11 +1949,11 @@ function updCreature(c,dt,time){
     if(AM&&c.piv.tail)c.piv.tail.rotation.y=Math.sin(time*(c.moving?6:1.2)+c.phase)*0.35;
     orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));
   }
-  c.mesh.position.copy(p);if(c.hopY)c.mesh.position.y+=c.hopY;c.mesh.visible=c.dist<55;
+  c.mesh.position.copy(p);if(c.hopY)c.mesh.position.y+=c.hopY;c.mesh.visible=c.dist<55;if(c.art)artPose(c,dt,time);
 }
 
 const shadowIM=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.22,depthWrite:false}),160);shadowIM.renderOrder=1;shadowIM.frustumCulled=false;scene.add(shadowIM);
-function updShadows(){let n=0;const m=new T.Matrix4();for(const c of creatures){if(n>=160)break;const sp=c.sp;if(!c.mesh.visible||c.dist>25)continue;if(HQ&&sp.mode!=='fly')continue;if(sp.mode==='swim'||sp.sub==='cicada'||sp.sub==='lady'||(c.normal.y<0.5&&c.state==='perch'))continue;
+function updShadows(){let n=0;const m=new T.Matrix4();for(const c of creatures){if(n>=160)break;const sp=c.sp;if(!c.mesh.visible||c.dist>25)continue;if(HQ&&sp.mode!=='fly'&&!c.art)continue;if(sp.mode==='swim'||sp.sub==='cicada'||sp.sub==='lady'||(c.normal.y<0.5&&c.state==='perch'))continue;
   const g=Math.max(heightAt(c.pos.x,c.pos.z),WATER_Y)+0.03,s=c.len*(sp.model==='butter'?0.5:0.45)/(1+(c.pos.y-g)*0.4);m.compose(_p.set(c.pos.x,g,c.pos.z),_q.identity(),_s.set(s,1,s));shadowIM.setMatrixAt(n++,m);}
   shadowIM.count=n;shadowIM.instanceMatrix.needsUpdate=true;}
 function manage(initial){
@@ -2674,7 +2733,7 @@ $('#bFeedX').addEventListener('click',()=>$('#feed').classList.remove('on'));
 $('#bDeco').addEventListener('click',()=>{sfx('tap');openDeco(vvSp?tankOf(vvSp):null);});
 $('#bDecoX').addEventListener('click',closeDeco);
 /* 테스트용(주소 뒤에 ?debug 를 붙였을 때만) */
-if(location.search.includes('debug'))window.__dbg={openCatch,SPI,SPECIES,get save(){return save;},chanceOf,luckPts,breedInfo,openDeco,openFeed,renderPets,manage,creatures,get REG(){return REG;}};
+if(location.search.includes('debug'))window.__dbg={openCatch,SPI,SPECIES,get save(){return save;},chanceOf,luckPts,breedInfo,openDeco,openFeed,renderPets,manage,creatures,get REG(){return REG;},buildRegion,get player(){return player;},camera,makeCreature,removeCreature,heightAt,isWater,get isNight(){return isNight;},setNight:v=>{isNight=v;}};
 
 /* ================= 여행 ================= */
 function openTravel(){
@@ -2726,7 +2785,7 @@ function makeComposer(){
   const rt=new T.WebGLRenderTarget(innerWidth*pr,innerHeight*pr,{type:T.HalfFloatType,samples:4});
   composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
   composer.addPass(new RenderPass(scene,camera));
-  try{gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);gtao.updateGtaoMaterial({radius:0.9,distanceExponent:1.6,thickness:1.6,scale:1.15,samples:12});gtao.blendIntensity=0.85;gtao.enabled=QL>=2;{const _gr=gtao.render.bind(gtao);gtao.render=function(...a){if(!aoHide){aoHide=[];scene.traverse(o=>{if(o.isSprite)aoHide.push(o);});}const hid=[];for(const o of aoHide)if(o.visible){o.visible=false;hid.push(o);}try{_gr(...a);}finally{for(const o of hid)o.visible=true;}};}composer.addPass(gtao);}catch(e){gtao=null;}
+  try{gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);gtao.updateGtaoMaterial({radius:0.9,distanceExponent:1.6,thickness:1.6,scale:1.15,samples:12});gtao.blendIntensity=0.85;gtao.enabled=QL>=2;{const _gr=gtao.render.bind(gtao);gtao.render=function(...a){if(!aoHide){aoHide=[];scene.traverse(o=>{if(o.isSprite)aoHide.push(o);});}const hid=[];for(const o of aoHide)if(o.visible){o.visible=false;hid.push(o);}for(const c of creatures)if(c.art&&c.mesh.visible){c.mesh.visible=false;hid.push(c.mesh);}try{_gr(...a);}finally{for(const o of hid)o.visible=true;}};}composer.addPass(gtao);}catch(e){gtao=null;}
   bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),0.32,0.5,0.88);composer.addPass(bloom);
   composer.addPass(new ShaderPass(GradeShader));composer.addPass(new OutputPass());
 }
