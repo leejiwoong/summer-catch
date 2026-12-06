@@ -93,7 +93,7 @@ button:disabled{opacity:.45;cursor:default}
   <canvas id="mini" width="184" height="184" aria-label="지도"></canvas>
   <div class="chips">
     <div class="chip"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#ff6a1a"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg><span id="cReg">할머니네 시골</span></div>
-    <div class="chip"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#2f8a3a"/><rect x="7" y="7" width="10" height="2.4" rx="1.2" fill="#fff"/><rect x="7" y="11.5" width="7" height="2.4" rx="1.2" fill="#fff"/></svg><span id="cDex">도감 0</span></div>
+    <div class="chip"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#2f8a3a"/><rect x="7" y="7" width="10" height="2.4" rx="1.2" fill="#fff"/><rect x="7" y="11.5" width="7" height="2.4" rx="1.2" fill="#fff"/></svg><span id="cDex">도감 0</span><i class="cbar"><b id="cDexBar"></b></i></div>
     <div id="hearts"></div>
   </div>
 </div>
@@ -101,9 +101,14 @@ button:disabled{opacity:.45;cursor:default}
 <div class="hud" id="tr">
   <button class="ib" id="bDex" aria-label="도감"><svg viewBox="0 0 24 24"><path d="M3 5c3-1.5 6-1.5 9 .5v14c-3-2-6-2-9-.5z" fill="#ff8a3d"/><path d="M21 5c-3-1.5-6-1.5-9 .5v14c3-2 6-2 9-.5z" fill="#ffb27a"/></svg>도감</button>
   <button class="ib" id="bPet" aria-label="사육장"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" fill="#bfe6f5" stroke="#1f8fd0" stroke-width="1.6"/><rect x="3" y="15" width="18" height="5" rx="1" fill="#c9a46a"/><path d="M7 15c0-3 2-5 2-7M15 15c0-2 1-3 2-4" stroke="#2f8a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/><rect x="2" y="4" width="20" height="3" rx="1.5" fill="#1f8fd0"/></svg>사육장</button>
-  <button class="ib" id="bBrag" aria-label="자랑 게시판"><svg viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z" fill="#ff5a8a"/><path d="M7.5 8.2a2.4 2.4 0 0 1 2.6-2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>자랑</button>
-  <button class="ib" id="bTime" aria-label="낮 밤 바꾸기"><svg id="iTime" viewBox="0 0 24 24"></svg><span id="lTime">낮</span></button>
-  <button class="ib" id="bSnd" aria-label="소리"><svg id="iSnd" viewBox="0 0 24 24"></svg>소리</button>
+  <button class="ib" id="bMenu" aria-label="메뉴" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="#3a5244" stroke-width="2.4" stroke-linecap="round"/></svg>메뉴</button>
+  <div id="menuP" role="menu">
+    <button class="mi" id="bBrag" aria-label="자랑 게시판"><svg viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z" fill="#ff5a8a"/><path d="M7.5 8.2a2.4 2.4 0 0 1 2.6-2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>자랑 게시판</span></button>
+    <button class="mi" id="bTime" aria-label="낮 밤 바꾸기"><svg id="iTime" viewBox="0 0 24 24"></svg><span>낮·밤 바꾸기 <b id="lTime">낮</b></span></button>
+    <button class="mi" id="bSnd" aria-label="소리"><svg id="iSnd" viewBox="0 0 24 24"></svg><span id="lSnd">소리 켜짐</span></button>
+    <button class="mi" id="bSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#3a5244" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#3a5244" stroke-width="2" stroke-linecap="round"/></svg><span>설정 (소리·진동·화질)</span></button>
+    <button class="mi" id="bHelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#2fb4e8"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.6 2.6c-.7.3-1 .8-1 1.5v.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#fff"/></svg><span>도움말·튜토리얼</span></button>
+  </div>
 </div>
 
 <div class="hud" id="cross"></div>
@@ -140,8 +145,9 @@ button:disabled{opacity:.45;cursor:default}
     </ul>
     <div id="loading">세상을 만드는 중…</div>
     <button class="big b-or" id="bStart" disabled>모험 시작!</button>
-    <button class="qb" id="bQ">화질: 고화질</button>
-    <div class="pc">컴퓨터: WASD 이동 · 마우스 끌기 · 스페이스 잡기 · F 그물(꾹 눌렀다 떼기) · Shift 살금살금 · N 낮/밤 · B 도감 · P 사육장</div>
+    <button class="qb" id="bQ" hidden>화질: 고화질</button>
+    <button class="qb" id="bSet2">설정 · 소리 · 진동 · 화질</button>
+    <div class="pc">v<span class="appVer"></span> · 컴퓨터: WASD 이동 · 마우스 끌기 · 스페이스 잡기 · F 그물(꾹 눌렀다 떼기) · Shift 살금살금 · N 낮/밤 · B 도감 · P 사육장</div>
   </div>
 </div>
 
@@ -183,6 +189,7 @@ body.cine .hud,body.cine #toast{opacity:0!important;transition:opacity .2s}
     <div id="cLuck"></div>
     <div class="tags" id="cTags"></div>
     <div class="fact" id="cFact"></div>
+    <div class="tutNote" id="cTut"></div>
     <div class="row2">
       <button class="big b-or" id="bKeep">사육장에 넣기</button>
       <button class="big b-gr" id="bFree">놓아주기 (+1)</button>
@@ -220,6 +227,7 @@ body.cine .hud,body.cine #toast{opacity:0!important;transition:opacity .2s}
     <div class="bar"><i id="dBar" style="width:0%"></i></div>
     <div id="dStat"></div>
     <div class="tabs" id="dTabs"></div>
+    <div class="dfl"><div class="seg" id="dFilt"><button data-f="all" class="on">전체</button><button data-f="has">잡은 친구</button><button data-f="not">못 만난 친구</button><button data-f="rare">★3 이상</button></div><input id="dSearch" type="search" placeholder="이름·장소·도구 찾기" autocomplete="off"></div>
     <div id="dGrid"></div>
     <div id="dd">
       <div class="dh"><h2 id="ddName"></h2><button class="x" id="bDdX" aria-label="뒤로">✕</button></div>
@@ -247,6 +255,7 @@ body.cine .hud,body.cine #toast{opacity:0!important;transition:opacity .2s}
 <div class="ov" id="pets">
   <div class="card">
     <div class="dh"><h2>내 사육장</h2><button class="x" id="bPetX" aria-label="닫기">✕</button></div>
+    <div class="pstat"><div class="bar"><i id="pBar" style="width:0%"></i></div><span id="pCnt"></span></div>
     <button class="big b-gr" id="bDeco">채집통 꾸미고 자랑하기</button>
     <div class="tabs" id="pTabs"></div>
     <div id="pEmpty"><b>아직 키우는 친구가 없어요</b>잡은 친구를 “사육장에 넣기” 하면 여기서 먹이를 주고 키울 수 있어요. 같은 종류 두 마리를 배부르게 키우면 아기가 태어나요!</div>
@@ -423,6 +432,110 @@ body.cine .hud,body.cine #toast{opacity:0!important;transition:opacity .2s}
   <svg class="pl" viewBox="0 0 320 140"><path d="M20 70c0-10 30-18 70-18h150c30 0 60 8 70 18-10 10-40 18-70 18H90c-40 0-70-8-70-18z" fill="#fff"/><path d="M120 66 170 10h26l-24 56zM120 76l50 52h26l-24-52z" fill="#ff6a1a"/><path d="M34 62 22 30h18l20 32z" fill="#ff6a1a"/><g fill="#5fb2ee"><circle cx="230" cy="66" r="6"/><circle cx="210" cy="66" r="6"/><circle cx="190" cy="66" r="6"/><circle cx="150" cy="66" r="6"/><circle cx="130" cy="66" r="6"/></g><path d="M270 58c16 2 26 7 30 12h-30z" fill="#2a4a6a"/></svg>
   <div class="ft" id="fText">날아가는 중…</div>
 </div>
+<style>
+/* ---- v1.1 HUD · 메뉴 · 설정 · 튜토리얼 ---- */
+#tr{position:fixed}
+#bMenu.on{background:var(--leaf);color:#fff}#bMenu.on path{stroke:#fff}
+#menuP{position:absolute;top:calc(100% + 8px);right:0;display:none;flex-direction:column;gap:4px;background:#fffffff5;border-radius:20px;padding:8px;box-shadow:0 10px 30px #0004;min-width:230px;transform-origin:top right;animation:mpop .16s ease-out}
+#menuP.open{display:flex}
+@media (max-height:560px){#menuP.open{display:grid;grid-template-columns:1fr 1fr;min-width:400px}#menuP .mi{min-height:46px;font-size:16px}}
+@keyframes mpop{from{opacity:0;transform:scale(.92)}}
+.mi{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 12px;border-radius:14px;font:17px/1.2 'Jua',sans-serif;color:var(--ink);text-align:left}
+.mi:active{background:#eef7ea}
+.mi svg{width:26px;height:26px;flex:none}
+.mi b{color:var(--orange2);margin-left:4px}
+.cbar{display:block;width:44px;height:7px;border-radius:9px;background:#e4ebe0;overflow:hidden;flex:none}
+.cbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb300,var(--orange));border-radius:9px;transition:width .5s}
+@media (max-width:400px){#act{width:96px;height:96px;font-size:19px}#shoot{right:calc(122px + env(safe-area-inset-right));width:72px;height:72px}#joy{width:120px;height:120px}}
+/* 설정 */
+#settings{z-index:22}
+#settings .card{width:min(94vw,460px)}
+.sg{background:#f6faf3;border-radius:18px;padding:10px 14px;margin:8px 0}
+.sg h3{font:18px 'Jua',sans-serif;margin:0 0 4px;color:var(--leaf2)}
+.srow{display:flex;align-items:center;gap:10px;min-height:46px;font-size:15px}
+.srow>span{flex:1}
+.srow input[type=range]{flex:1.4;accent-color:var(--orange);height:32px}
+.tg{width:58px;height:34px;border-radius:99px;background:#cfd8cc;position:relative;flex:none;transition:background .2s}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:left .2s}
+.tg[aria-pressed=true]{background:var(--leaf)}.tg[aria-pressed=true]::after{left:27px}
+.seg{display:flex;gap:4px;background:#e6efe2;border-radius:14px;padding:4px;flex-wrap:wrap}
+.seg button{flex:1;font:15px 'Jua',sans-serif;padding:8px 6px;border-radius:11px;color:#3a5244;min-height:40px;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--orange2);box-shadow:0 2px 6px #0002}
+.sn{font-size:13px;color:#56705e;margin:6px 2px 2px;line-height:1.4}
+#settings .how{margin:6px 0 10px}
+.ver{text-align:center;font-size:13px;color:#8a9a8e;margin:8px 0 0}
+/* 도감 필터 */
+.dfl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;flex:none}
+.dfl .seg{flex:2;min-width:260px}
+@media (max-height:560px){.dfl .seg button{min-height:32px;padding:5px 6px;font-size:14px}#dSearch{padding:6px 10px}#dex .card,#pets .card{padding:12px}.dh{margin-bottom:4px}}
+#dSearch{flex:1;min-width:150px;font:15px 'Gowun Dodum',sans-serif;border:2px solid #e3eedb;border-radius:14px;padding:9px 12px;user-select:text;-webkit-user-select:text;background:#fff}
+#dGrid h3 small{font:14px 'Gowun Dodum',sans-serif;color:#56705e;margin-left:8px}
+.hc{display:flex;flex-direction:column;gap:2px;margin-top:4px;font-size:12px;line-height:1.3;color:#4a6052;text-align:left}
+.hc span{background:#eef4ea;border-radius:8px;padding:2px 6px}
+.dc .ph .q{position:absolute;inset:0;display:grid;place-items:center;font:34px 'Jua',sans-serif;color:#ffffffd0;text-shadow:0 2px 6px #0004;pointer-events:none}
+.dempty{text-align:center;padding:40px 10px;color:#56705e;font:18px 'Jua',sans-serif}
+.pstat{display:flex;align-items:center;gap:10px;font-size:13px;color:#56705e;flex:none;margin:-2px 0 8px}
+.pstat .bar{flex:1;margin:0}
+/* 튜토리얼 */
+#coach{position:fixed;z-index:40;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(46vw,420px);background:#163020f0;color:#fff;border-radius:20px;padding:12px 16px 10px;box-shadow:0 8px 24px #0005;display:none;pointer-events:auto;text-align:center}
+#coach.on{display:block;animation:cpop .25s ease-out}
+@keyframes cpop{from{opacity:0;transform:translateX(-50%) scale(.92)}to{opacity:1;transform:translateX(-50%)}}
+#cStep{font:13px 'Jua',sans-serif;color:#ffe08a}
+#cText{font:19px/1.35 'Jua',sans-serif;margin:2px 0 6px}
+#cText small{display:block;font:14px 'Gowun Dodum',sans-serif;color:#d9ffb3;margin-top:2px}
+#cDots{display:flex;gap:6px;justify-content:center}
+#cDots i{width:8px;height:8px;border-radius:50%;background:#ffffff55}#cDots i.on{background:#ffd23f}
+#cSkip{position:absolute;right:10px;top:8px;font:12px 'Jua',sans-serif;color:#ffffffb0;padding:4px 8px;min-height:28px}
+@media (orientation:portrait),(max-width:560px){#coach{top:auto;bottom:calc(172px + env(safe-area-inset-bottom));width:min(94vw,440px)}}
+.hl{animation:hlp .9s ease-in-out infinite alternate!important;outline:4px solid #ffd23f!important;outline-offset:4px}
+@keyframes hlp{from{outline-offset:2px;outline-color:#ffd23f}to{outline-offset:9px;outline-color:#ffd23f55}}
+#tMark,#tArrow{position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:none}
+#tMark>div{transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;animation:tbob .6s ease-in-out infinite alternate}
+#tMark b{font:30px/1 'Jua',sans-serif;color:#ffd23f;text-shadow:0 2px 4px #000a}
+#tMark span{font:14px 'Jua',sans-serif;color:#fff;background:#163020cc;border-radius:99px;padding:1px 8px}
+#tMark span:empty{display:none}
+@keyframes tbob{to{margin-top:-10px}}
+#tArrow svg{width:56px;height:56px;margin:-28px 0 0 -28px;display:block;filter:drop-shadow(0 2px 4px #000a)}
+.tutNote{display:none;background:#fff6cc;color:#7a5200;border-radius:14px;padding:8px 12px;margin:0 0 10px;font:15px/1.4 'Jua',sans-serif}
+.tutNote.on{display:block}
+#catch .card.tut #cFact{display:none}
+#fps{position:fixed;z-index:6;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);font:12px monospace;color:#fff;background:#0007;border-radius:8px;padding:1px 8px;pointer-events:none;display:none}
+#fps.on{display:block}
+</style>
+<div class="ov" id="settings">
+  <div class="card">
+    <div class="dh"><h2>설정</h2><button class="x" id="bSetX" aria-label="닫기">✕</button></div>
+    <div class="sg"><h3>소리</h3>
+      <div class="srow"><span>효과음 켜기</span><button class="tg" id="tSnd" aria-label="효과음"></button></div>
+      <div class="srow"><span>소리 크기</span><input type="range" id="rVol" min="0" max="100" step="5" aria-label="소리 크기"></div>
+      <div class="srow"><span>자연 소리 (물·매미·새·발소리)</span><button class="tg" id="tAmb" aria-label="자연 소리"></button></div>
+    </div>
+    <div class="sg"><h3>진동</h3>
+      <div class="srow"><span>손맛 진동 (휘두르기·포획·다침)</span><button class="tg" id="tHap" aria-label="진동"></button></div>
+      <p class="sn" id="hapNote"></p>
+    </div>
+    <div class="sg"><h3>화질</h3>
+      <div class="seg" id="qSeg"><button data-q="auto">자동</button><button data-q="0">가볍게</button><button data-q="1">고화질</button><button data-q="2">최고화질</button></div>
+      <p class="sn" id="qNote"></p>
+      <div class="srow"><span>화면 부드러움(FPS) 보기</span><button class="tg" id="tFps" aria-label="FPS 보기"></button></div>
+    </div>
+    <div class="sg"><h3>도움말</h3>
+      <ul class="how">
+        <li><b>걷기</b>왼쪽 화면을 밀어요. 살짝 밀면 살금살금!</li>
+        <li><b>둘러보기</b>오른쪽 화면을 손가락으로 끌어요.</li>
+        <li><b>잡기</b>동그라미가 주황색일 때 잡기 버튼!</li>
+        <li><b>그물</b>꾹 누르면 거리가 바뀌어요. 원이 친구 위에 오면 손을 떼요!</li>
+        <li><b>물·돌</b>물을 보면 뜰채, 돌 앞에서는 돌 들추기로 바뀌어요.</li>
+      </ul>
+      <button class="big b-gr" id="bTut">튜토리얼 다시 하기</button>
+    </div>
+    <p class="ver">여름방학 채집왕 v<span class="appVer"></span> · 저장은 이 기기에 자동으로 돼요</p>
+  </div>
+</div>
+<div id="coach" role="status" aria-live="polite"><button id="cSkip">건너뛰기</button><div id="cStep"></div><div id="cText"></div><div id="cDots"></div></div>
+<div id="tMark"><div><span id="tDist"></span><b>▼</b></div></div>
+<div id="tArrow"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="#163020cc"/><path d="M16 28h22M30 18l10 10-10 10" stroke="#ffd23f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div id="fps"></div>
 <div class="ov" id="faint"><div>어질어질… 기절했어요!<br><span style="font-size:18px">출발 장소에서 다시 깨어나요</span></div></div>
 
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
@@ -461,6 +574,8 @@ try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.dex)save=Object.a
 if(!save.breedCD)save.breedCD={};if(!save.tips)save.tips={};
 if(typeof save.score!=='number')save.score=0;if(!save.tanks||typeof save.tanks!=='object')save.tanks={};
 for(const k of['insect','aqua','terra']){const t=save.tanks[k]||(save.tanks[k]={});if(!Array.isArray(t.items))t.items=[];if(!Array.isArray(t.pets))t.pets=[];}
+/* v1.1 저장 마이그레이션: 예전 기록(도감·사육장·꾸미기)은 그대로 두고 새 칸만 채워요 */
+if(!save.v||save.v<2){save.v=2;if(save.tut===undefined)save.tut=(save.total>0||Object.keys(save.dex).length>0)?2:0;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 
 /* ================= 렌더러 ================= */
@@ -2123,7 +2238,7 @@ const ICON={sun:'<circle cx="12" cy="12" r="5" fill="#ffb300"/><g stroke="#ffb30
   mute:'<path d="M4 9h4l5-4v14l-5-4H4z" fill="#999"/><path d="M16 9l5 6M21 9l-5 6" stroke="#c33" stroke-width="2.2" stroke-linecap="round"/>'};
 function updIcons(){$('#iTime').innerHTML=isNight?ICON.moon:ICON.sun;$('#lTime').textContent=isNight?'밤':'낮';$('#iSnd').innerHTML=soundOn?ICON.snd:ICON.mute;}
 const dexCount=reg=>SPECIES.filter(s=>(!reg||s.reg===reg)&&save.dex[s.id]).length;
-function updChips(){$('#cDex').textContent=`도감 ${dexCount()}/${SPECIES.length}`;$('#cReg').textContent=REG.name;}
+function updChips(){const dn=dexCount();$('#cDex').textContent=`도감 ${dn}/${SPECIES.length}`;$('#cDexBar').style.width=(dn/SPECIES.length*100).toFixed(1)+'%';$('#cReg').textContent=REG.name;}
 const mini=$('#mini'),mctx=mini.getContext('2d');
 function drawMini(){const Wd=mini.width,S=2.2;mctx.save();mctx.clearRect(0,0,Wd,Wd);mctx.beginPath();mctx.arc(Wd/2,Wd/2,Wd/2,0,7);mctx.clip();
   mctx.imageSmoothingEnabled=false;const span=Wd/S;if(W.mapImg)mctx.drawImage(W.mapImg,player.x+90-span/2,player.z+90-span/2,span,span,0,0,Wd,Wd);
@@ -2700,16 +2815,18 @@ function openDex(){
 }
 function renderDex(){
   $('#dTabs').innerHTML=Object.values(REGIONS).map(r=>`<button data-r="${r.id}" class="${r.id===dexReg?'on':''}">${r.name}<small>${dexCount(r.id)}/${regSpecies(r.id).length}</small></button>`).join('');
-  let h='';GRP.forEach((g,gi)=>{const list=SPECIES.filter(s=>s.reg===dexReg&&s.grp===gi);if(!list.length)return;h+=`<h3>${g}</h3><div class="grid">`;
-    for(const sp of list){const r=save.dex[sp.id];h+=`<button class="dc${r?' has':''}" data-s="${sp.id}"><div class="ph" style="--tc:${tierOf(sp).col}">${artImg(sp,false)}${tierBadge(sp,1)}</div><div class="nm">${r?sp.name:'???'}</div><div class="sb">${r?`${r.n}마리 · 최고 ${r.best>=100?(r.best/100).toFixed(2)+'m':r.best.toFixed(1)+'cm'}`:sp.hint}</div>${r&&r.rare&&sp.rare?`<span class="rb">${sp.rare.name}</span>`:''}</button>`;}h+='</div>';});
+  let h='',shown=0;GRP.forEach((g,gi)=>{const all=SPECIES.filter(s=>s.reg===dexReg&&s.grp===gi),list=all.filter(dexPass);if(!list.length)return;h+=`<h3>${g}<small>${all.filter(s=>save.dex[s.id]).length}/${all.length}</small></h3><div class="grid">`;
+    for(const sp of list){shown++;const r=save.dex[sp.id];h+=`<button class="dc${r?' has':''}" data-s="${sp.id}"><div class="ph" style="--tc:${tierOf(sp).col}">${artImg(sp,false)}${tierBadge(sp,1)}${r?'':'<span class="q">?</span>'}</div><div class="nm">${r?sp.name:'???'}</div>${r?`<div class="sb">${r.n}마리 · 최고 ${r.best>=100?(r.best/100).toFixed(2)+'m':r.best.toFixed(1)+'cm'}</div>`:hintChips(sp)}${r&&r.rare&&sp.rare?`<span class="rb">${sp.rare.name}</span>`:''}</button>`;}h+='</div>';});
+  if(!shown)h=`<div class="dempty">${dexQ?`“${dexQ.replace(/[<>&"]/g,'')}”에 맞는 친구가 없어요`:dexF==='has'?'이 지역에서 아직 잡은 친구가 없어요':dexF==='not'?'이 지역 친구를 모두 만났어요!':'조건에 맞는 친구가 없어요'}</div>`;
   $('#dGrid').innerHTML=h;const n=dexCount();$('#dBar').style.width=(n/SPECIES.length*100)+'%';
-  $('#dStat').textContent=`${curProfile().name} · 행운 점수 ${save.score.toLocaleString()} · 전체 ${n} / ${SPECIES.length}종 발견 · ${save.total}마리 채집 · 자연 점수 ${save.nature}`;
+  const rn=dexCount(dexReg),rt=regSpecies(dexReg).length;
+  $('#dStat').textContent=`${curProfile().name} · ${REGIONS[dexReg].name} ${rn}/${rt}종(${Math.round(rn/rt*100)}%) · 전체 ${n}/${SPECIES.length}종 · 행운 점수 ${save.score.toLocaleString()} · ${save.total}마리 채집 · 자연 점수 ${save.nature}`;
 }
 $('#dTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dexReg=b.dataset.r;renderDex();});
 $('#dGrid').addEventListener('click',e=>{const b=e.target.closest('.dc');if(!b)return;const sp=SPI[b.dataset.s],r=save.dex[sp.id];sfx('tap');
   $('#ddName').textContent=r?sp.name:'??? (아직 못 만났어요)';{const im=$('#ddImg'),rr=!!(r&&r.rare&&sp.rare);im.onerror=()=>{im.onerror=null;im.src=thumb(sp);};im.src=artURL(sp,rr);}$('#ddImg').style.filter=r?'':'brightness(0) opacity(.3)';
   const pets=save.pets.filter(p=>p.id===sp.id).length;const fmt=v=>v>=100?(v/100).toFixed(2)+' m':v.toFixed(1)+' cm';
-  $('#ddRow').innerHTML=`<div>등급<b>${tierBadge(sp)}</b></div><div>출현 확률<b>${fmtPct(chanceOf(sp,false))}</b></div><div>행운 점수<b>${luckPts(sp,false).toLocaleString()}점~</b></div><div>내 최고 점수<b>${r&&r.pts?r.pts.toLocaleString()+'점':'-'}</b></div><div>사는 곳<b>${REGIONS[sp.reg].name}</b></div><div>찾는 법<b style="font-size:15px">${sp.hint}</b></div><div>잡은 수<b>${r?r.n:0}마리</b></div><div>최고 기록<b>${r?fmt(r.best):'-'}</b></div><div>크기 범위<b>${fmt(sp.min)}~${fmt(sp.max)}</b></div><div>사육 중<b>${pets}마리</b></div><div>좋아하는 먹이<b>${FOOD[sp.food][0]}</b></div>${sp.rare?`<div>희귀종<b style="font-size:15px">${r&&r.rare?sp.rare.name:'???'}</b></div>`:''}`;
+  $('#ddRow').innerHTML=`<div>등급<b>${tierBadge(sp)}</b></div><div>출현 확률<b>${fmtPct(chanceOf(sp,false))}</b></div><div>행운 점수<b>${luckPts(sp,false).toLocaleString()}점~</b></div><div>내 최고 점수<b>${r&&r.pts?r.pts.toLocaleString()+'점':'-'}</b></div><div>사는 곳<b>${REGIONS[sp.reg].name}</b></div><div>잡는 도구<b style="font-size:15px">${toolOf(sp).t}</b></div><div>나오는 때<b style="font-size:15px">${sp.time==='night'?'밤':sp.time==='day'?'낮':'낮·밤 언제나'}</b></div><div>찾는 법<b style="font-size:15px">${sp.hint}</b></div><div>잡은 수<b>${r?r.n:0}마리</b></div><div>최고 기록<b>${r?fmt(r.best):'-'}</b></div><div>크기 범위<b>${fmt(sp.min)}~${fmt(sp.max)}</b></div><div>사육 중<b>${pets}마리</b></div><div>좋아하는 먹이<b>${FOOD[sp.food][0]}</b></div>${sp.rare?`<div>희귀종<b style="font-size:15px">${r&&r.rare?sp.rare.name:'???'}</b></div>`:''}`;
   $('#ddFact').textContent=r?sp.fact:'잡으면 이 친구에 대한 이야기가 나와요!';$('#dd').classList.add('on');$('#dd').scrollTop=0;});
 function closeDex(){$('#dex').classList.remove('on');}
 $('#bDexX').addEventListener('click',closeDex);$('#bDdX').addEventListener('click',()=>$('#dd').classList.remove('on'));
@@ -3209,7 +3326,232 @@ function buildRegion(id,arrive){
   const s=arrive?REG.arrive:REG.spawn;player.x=s[0];player.z=s[1];player.yaw=s[2];player.pitch=-0.08;player.kx=player.kz=0;
   setQuality(QL);manage(true);updChips();dustInit=false;preloadPuffs();
 }
-const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed'].some(s=>$(s).classList.contains('on'));
+const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings'].some(s=>$(s).classList.contains('on'));
+
+/* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
+const APP_VER='1.1.0';
+document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
+const UXS_KEY='summer-catch-settings';
+const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
+function uxSave(){try{localStorage.setItem(UXS_KEY,JSON.stringify(UXS));}catch(e){}}
+soundOn=UXS.snd!==false;
+
+/* ---- 진동 ---- */
+const CAN_VIB=typeof navigator!=='undefined'&&typeof navigator.vibrate==='function';
+const HAP={swing:9,miss:[12,40,12],catch:[18,45,30],rare:[30,40,30,40,90],first:[20,60,20,60,70],hurt:[70,40,70],netthrow:16,netcatch:[28,35,18],stone:20,splash:12,growl:[40,30,40],faint:[110,60,110],eat:8,love:[10,50,10],free:10,ui:7,dizzy:[10,30,10,30,10]};
+function vib(p){if(!UXS.hap||!p||!CAN_VIB)return;try{navigator.vibrate(p);}catch(e){}}
+
+/* ---- 소리: 볼륨·자연 소리 분리·새 효과음 ---- */
+let ambG=null,uxUiAt=-1e9;
+const _initAudio0=initAudio;
+initAudio=function(){
+  if(AC)return;_initAudio0();if(!AC)return;
+  master.gain.value=0.95*UXS.vol;
+  ambG=AC.createGain();ambG.gain.value=UXS.amb?1:0;ambG.connect(master);
+  for(const g of[streamG,cicG,nightG]){try{g.disconnect();g.connect(ambG);}catch(e){}}
+};
+function uxApplyAudio(){if(!AC)return;const t=AC.currentTime;master.gain.setTargetAtTime(0.95*UXS.vol,t,0.05);if(ambG)ambG.gain.setTargetAtTime(UXS.amb?1:0,t,0.1);}
+document.addEventListener('visibilitychange',()=>{if(!AC)return;try{if(document.hidden)AC.suspend();else if(soundOn)AC.resume();}catch(e){}});
+function whoosh(){noise(0.26,450,0.26,'bandpass',2800);noise(0.16,2400,0.07,'highpass',undefined,0.04);tone(170,0,0.16,'triangle',0.05,85);}
+function fanfare(big){
+  const seq=big?[784,988,1175,1568,1976,2349]:[523,659,784,1046],st=0.075;
+  seq.forEach((f,i)=>{tone(f,i*st,0.26,'triangle',0.14);tone(f*2,i*st,0.12,'sine',0.03);});
+  const t=seq.length*st;
+  (big?[1046,1318,1568,2093]:[523,659,784,1046]).forEach(f=>tone(f,t,big?1.1:0.7,'sine',0.06));
+  for(let i=0;i<(big?12:6);i++)tone(2600+Math.random()*1800,t+0.05+i*0.055,0.11,'sine',0.028);
+  noise(big?0.7:0.4,6500,0.035,'highpass',undefined,t);
+}
+const UX_SFX={
+  ui:()=>{tone(990,0,0.05,'sine',0.06,1500);tone(1480,0.028,0.05,'sine',0.035);},
+  rustle:()=>{if(!UXS.amb)return;const f=2000+Math.random()*1600;noise(0.17,f,0.045+Math.random()*0.025,'bandpass',f*0.55);noise(0.09,f*1.7,0.02,'highpass',undefined,0.06);},
+  sand:()=>{if(!UXS.amb)return;noise(0.1,850,0.06,'bandpass',480);noise(0.05,3200,0.018,'highpass',undefined,0.02);},
+  wade:()=>{if(!UXS.amb)return;noise(0.32,760,0.085,'lowpass',240);tone(300+Math.random()*140,0.03,0.12,'sine',0.022,640+Math.random()*200);},
+  bird:()=>{if(!UXS.amb)return;const b=2300+Math.random()*1100,n=2+((Math.random()*3)|0);for(let i=0;i<n;i++)tone(b+Math.random()*400-150,i*0.12,0.085,'sine',0.03,b*(1.2+Math.random()*0.35));},
+  ok:()=>{[880,1320].forEach((f,i)=>tone(f,i*0.07,0.14,'sine',0.08));},
+};
+const _sfx0=sfx;
+sfx=function(k){
+  if(k==='tap'&&performance.now()-uxUiAt<150)return;
+  vib(HAP[k]);
+  if(!AC||!soundOn)return;
+  if(k==='catch')return fanfare(false);
+  if(k==='rare')return fanfare(true);
+  if(k==='swing')return whoosh();
+  if(UX_SFX[k])return UX_SFX[k]();
+  _sfx0(k);
+};
+/* 모든 UI 버튼: 뚝 소리 + 살짝 진동 (잡기·그물은 자기 소리가 따로 있어요) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled||b.id==='act'||b.id==='shoot')return;sfx('ui');uxUiAt=performance.now();},true);
+let uxStep=0,uxBirdT=5;
+function uxAudioTick(dt){
+  if(!AC||!soundOn||!started||paused())return;
+  if(player.speed>0.6){const ph=Math.floor(player.bob/Math.PI);if(ph!==uxStep){uxStep=ph;const sandy=REG.id==='desert'||REG.id==='outback';sfx(player.inWater?'wade':sandy?'sand':'rustle');}}
+  if(!isNight){uxBirdT-=dt;if(uxBirdT<0){uxBirdT=REG.id==='desert'?14+Math.random()*14:REG.id==='jungle'?2.5+Math.random()*4:5+Math.random()*8;sfx('bird');}}
+}
+
+/* ---- 아이콘·메뉴 ---- */
+const _updIcons0=updIcons;
+updIcons=function(){_updIcons0();const l=$('#lSnd');if(l)l.textContent=soundOn?'소리 켜짐':'소리 꺼짐';};
+const menuP=$('#menuP'),bMenu=$('#bMenu');
+function menuSet(o){menuP.classList.toggle('open',o);bMenu.classList.toggle('on',o);bMenu.setAttribute('aria-expanded',o?'true':'false');}
+bMenu.addEventListener('click',()=>{if(paused())return;menuSet(!menuP.classList.contains('open'));});
+menuP.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='bSnd'&&b.id!=='bTime')menuSet(false);});
+touchEl.addEventListener('pointerdown',()=>menuSet(false),true);
+$('#bSnd').addEventListener('click',()=>{UXS.snd=soundOn;uxSave();if(soundOn&&!AC&&started)initAudio();uxSetUI();});
+
+/* ---- 화질: 자동(프레임 보고 올리고 내림)·수동 3단계 + 저해상도 ---- */
+fpsDone=true;/* 예전 자동 내림은 끄고 아래 자동 화질을 써요 */
+const UXQ={t0:0,n:0,good:0,slow:0,since:0,bad:new Set(),low:false,cap:(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1:2,fps:0};
+const _setQuality0=setQuality;
+setQuality=function(q){_setQuality0(q);if(QL===0&&UXQ.low){renderer.setPixelRatio(0.85);renderer.setSize(innerWidth,innerHeight);}uxSetUI();};
+function uxQTick(){
+  const t=performance.now();if(!UXQ.t0){UXQ.t0=t;UXQ.n=0;return;}UXQ.n++;const el=t-UXQ.t0;if(el<3000)return;
+  const fps=UXQ.n*1000/el;UXQ.fps=fps;UXQ.t0=t;UXQ.n=0;
+  const fe=$('#fps');fe.classList.toggle('on',!!UXS.fps);if(UXS.fps)fe.textContent=`${Math.round(fps)} fps · ${['가볍게','고화질','최고화질'][QL]}${UXQ.low?' · 저해상도':''}${UXS.qAuto?' (자동)':''}`;
+  if(!UXS.qAuto||!started||paused()||document.hidden){UXQ.slow=0;return;}
+  if(now-UXQ.since<5){UXQ.slow=0;return;}/* 출발·여행 직후 로딩 끊김은 세지 않아요 */
+  if(fps<40&&++UXQ.slow<2)return;
+  if(fps<40){UXQ.good=0;UXQ.slow=0;
+    if(QL>0){UXQ.bad.add(QL);setQuality(QL-1);toast(`부드럽게 움직이도록 화질을 '${['가볍게','고화질'][QL]}'(으)로 맞췄어요`);}
+    else if(!UXQ.low){UXQ.low=true;setQuality(0);toast('더 부드럽게: 화면 해상도를 조금 낮췄어요');}}
+  else if(fps>=56){if(++UXQ.good>=4){UXQ.good=0;if(UXQ.low){UXQ.low=false;UXQ.bad.add(-1);setQuality(0);}else if(QL<UXQ.cap&&!UXQ.bad.has(QL+1))setQuality(QL+1);}}
+  else UXQ.good=0;
+}
+
+/* ---- 설정 화면 ---- */
+const QN=['가볍게: 그림자·빛 번짐을 끄고 풀을 줄여요. 오래된 폰도 부드러워요.','고화질: 그림자·빛 번짐을 켜요. 대부분의 폰에 맞아요.','최고화질: 그늘 효과까지 다 켜요. 태블릿·컴퓨터용이에요.'];
+function uxSetUI(){
+  const p=(id,v)=>{const e=$(id);if(e)e.setAttribute('aria-pressed',v?'true':'false');};
+  p('#tSnd',soundOn);p('#tAmb',UXS.amb);p('#tHap',UXS.hap);p('#tFps',UXS.fps);$('#rVol').value=Math.round(UXS.vol*100);$('#rVol').disabled=!soundOn;
+  $('#hapNote').textContent=CAN_VIB?'채집채를 휘두르거나 잡았을 때 폰이 드르륵 울려요.':'이 기기는 진동을 지원하지 않아요(컴퓨터 등).';
+  document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',UXS.qAuto?b.dataset.q==='auto':b.dataset.q===String(QL)));
+  $('#qNote').textContent=(UXS.qAuto?`자동: 화면이 끊기면 알아서 낮추고, 여유가 있으면 올려요. 지금은 '${['가볍게','고화질','최고화질'][QL]}'이에요. `:'')+QN[QL];
+  $('#fps').classList.toggle('on',!!UXS.fps);
+}
+function openSettings(){menuSet(false);uxSetUI();$('#settings').classList.add('on');resetInput();}
+function closeSettings(){$('#settings').classList.remove('on');}
+$('#bSet').addEventListener('click',openSettings);$('#bHelp').addEventListener('click',openSettings);$('#bSet2').addEventListener('click',openSettings);
+$('#bSetX').addEventListener('click',closeSettings);
+$('#settings').addEventListener('click',e=>{if(e.target.id==='settings')closeSettings();});
+$('#tSnd').addEventListener('click',()=>{soundOn=!soundOn;UXS.snd=soundOn;uxSave();if(soundOn&&!AC&&started)initAudio();if(AC&&soundOn&&AC.state==='suspended')AC.resume();updIcons();uxSetUI();});
+$('#rVol').addEventListener('input',e=>{UXS.vol=clamp(+e.target.value/100,0,1);uxApplyAudio();});
+$('#rVol').addEventListener('change',()=>{uxSave();sfx('ok');});
+$('#tAmb').addEventListener('click',()=>{UXS.amb=!UXS.amb;uxSave();uxApplyAudio();uxSetUI();});
+$('#tHap').addEventListener('click',()=>{UXS.hap=!UXS.hap;uxSave();uxSetUI();if(UXS.hap)vib([20,40,30]);});
+$('#tFps').addEventListener('click',()=>{UXS.fps=!UXS.fps;uxSave();uxSetUI();UXQ.t0=0;});
+$('#qSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.q==='auto'){UXS.qAuto=true;UXQ.bad.clear();UXQ.low=false;UXQ.good=0;}else{UXS.qAuto=false;UXQ.low=false;setQuality(+b.dataset.q);}
+  uxSave();uxSetUI();});
+$('#bTut').addEventListener('click',()=>{closeSettings();save.tut=0;persist();if(started)tutBegin();else toast('모험을 시작하면 튜토리얼이 나와요!');});
+addEventListener('keydown',e=>{if(e.code==='Escape'){closeSettings();menuSet(false);}});
+
+/* ---- 도감 필터·검색·힌트 ---- */
+let dexF='all',dexQ='';
+function toolOf(sp){return sp.mode==='swim'?{i:'🪣',t:'뜰채'}:sp.mode==='stone'?{i:'🪨',t:'돌 들추기'}:sp.mode==='beast'?{i:'🎯',t:'그물 발사기'}:sp.mode==='fly'?{i:'🥅',t:'채집채·그물'}:{i:'🥅',t:'채집채'};}
+function hintPlace(sp){const a=sp.hint.split(' · ');return (a[0]==='낮'||a[0]==='밤')&&a.length>1?a.slice(1).join(' · '):sp.hint;}
+function hintChips(sp){const time=sp.time==='night'?'🌙 밤에':sp.time==='day'?'☀️ 낮에':'🕒 언제나';const tl=toolOf(sp);return `<div class="hc"><span>${time}</span><span>📍 ${hintPlace(sp)}</span><span>${tl.i} ${tl.t}</span></div>`;}
+function dexPass(sp){
+  const r=save.dex[sp.id];if(dexF==='has'&&!r)return false;if(dexF==='not'&&r)return false;if(dexF==='rare'&&(sp.tier||1)<3)return false;
+  const q=dexQ.trim().toLowerCase();if(!q)return true;
+  const hay=((r?sp.name+' '+(sp.rare&&r.rare?sp.rare.name:''):'')+' '+sp.hint+' '+toolOf(sp).t+' '+(sp.time==='night'?'밤':sp.time==='day'?'낮':'낮 밤')+' '+tierOf(sp).n).toLowerCase();
+  return hay.includes(q);
+}
+$('#dFilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dexF=b.dataset.f;document.querySelectorAll('#dFilt button').forEach(x=>x.classList.toggle('on',x===b));renderDex();});
+$('#dSearch').addEventListener('input',e=>{dexQ=e.target.value;renderDex();});
+
+/* ---- 사육장 진행률 ---- */
+const _renderPets0=renderPets;
+renderPets=function(){_renderPets0();const ids=new Set(save.pets.map(p=>p.id));$('#pBar').style.width=Math.min(100,save.pets.length/80*100)+'%';$('#pCnt').textContent=`사육 중 ${save.pets.length}/80마리 · ${ids.size}종`;};
+
+/* ---- 새 친구 등록 표시 · 튜토리얼 연결 ---- */
+const _openCatch0=openCatch;
+openCatch=function(o){
+  _openCatch0(o);
+  if(o.first){$('#bDex').classList.add('dot');vib(HAP.first);}
+  const n=$('#cTut');n.classList.remove('on');
+  if(TUT.on&&TUT.step<=3){TUT.step=4;tutShow();n.innerHTML=`도감에 <b>${o.sp.name}</b>${josa(o.sp.name,'이','가')} 등록됐어요! 사육장에 넣으면 키울 수 있고, 놓아주면 자연 점수가 올라요.`;n.classList.add('on');$('#catch .card').classList.add('tut');$('#bKeep').classList.add('hl');}
+};
+const _closeCatch0=closeCatch;
+closeCatch=function(free){$('#bKeep').classList.remove('hl');$('#catch .card').classList.remove('tut');$('#cTut').classList.remove('on');_closeCatch0(free);if(TUT.on&&TUT.step===4){TUT.step=5;tutShow();}};
+const _openDex0=openDex;
+openDex=function(){_openDex0();if(!$('#dex').classList.contains('on'))return;$('#bDex').classList.remove('dot');if(TUT.on&&TUT.step===5)tutEnd(true);};
+
+/* ---- 첫 실행 30초 튜토리얼 ---- */
+const TUT={on:false,step:0,x:0,z:0,lastYaw:0,acc:0,c:null,sp:null,t:0,end:0};
+const TUT_N=6;
+const UX_PC=!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+function tutTexts(){const nm=TUT.sp?TUT.sp.name:'친구';return[
+  ['걸어 볼까요?',UX_PC?'W A S D 키로 걸어요':'왼쪽 화면을 손가락으로 밀어서 걸어요'],
+  ['주변을 둘러봐요',UX_PC?'마우스를 누른 채 끌어요':'오른쪽 화면을 끌어서 둘러봐요'],
+  [`저기 ${nm}${josa(nm,'이','가')} 있어요!`,'노란 화살표를 따라 가까이 가요'],
+  ['지금이에요!',UX_PC?'동그라미가 주황색이면 스페이스 바!':'동그라미가 주황색이면 잡기 버튼을 톡!'],
+  ['잡았다!','사육장에 넣거나 놓아주세요'],
+  ['도감을 열어 봐요','오른쪽 위 도감 버튼을 눌러요']];}
+const TUT_HL=['#joy',null,null,'#act',null,'#bDex'];
+function tutShow(){
+  document.querySelectorAll('.hl').forEach(e=>{if(e.id!=='bKeep')e.classList.remove('hl');});
+  const s=tutTexts()[TUT.step];if(!s)return;
+  $('#cStep').textContent=`튜토리얼 ${TUT.step+1}/${TUT_N}`;
+  $('#cText').innerHTML=`${s[0]}<small>${s[1]}</small>`;
+  $('#cDots').innerHTML=Array.from({length:TUT_N},(_,i)=>`<i class="${i<=TUT.step?'on':''}"></i>`).join('');
+  const h=TUT_HL[TUT.step];if(h&&$(h))$(h).classList.add('hl');
+  $('#coach').classList.toggle('on',TUT.step!==4);
+}
+function tutBegin(){
+  if(TUT.c&&!TUT.c.gone)TUT.c.tut=false;
+  Object.assign(TUT,{on:true,step:0,x:player.x,z:player.z,lastYaw:player.yaw,acc:0,c:null,sp:null,t:0,end:0});
+  save.tips.hello3=1;persist();tutShow();
+}
+function tutEnd(done){
+  TUT.on=false;save.tut=2;persist();$('#tMark').style.display=$('#tArrow').style.display='none';
+  document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));$('#cTut').classList.remove('on');
+  if(TUT.c&&!TUT.c.gone)TUT.c.tut=false;
+  if(done){$('#cStep').textContent='튜토리얼 완료!';$('#cText').innerHTML='채집왕의 첫걸음 성공!<small>도감의 ‘???’ 친구들은 힌트(시간·장소·도구)를 보고 찾아요</small>';$('#cDots').innerHTML='';$('#coach').classList.add('on');sfx('ok');TUT.end=4;}
+  else $('#coach').classList.remove('on');
+}
+$('#cSkip').addEventListener('click',()=>{if(TUT.on)tutEnd(false);else $('#coach').classList.remove('on');});
+function tutSpawn(){
+  const prefer=['cicada','mantis','longhorn','katydid','banga','hopper'];
+  const rank=s=>{const i=prefer.indexOf(s.id);return i<0?99:i;};
+  const cands=SPECIES.filter(s=>s.reg===REG.id&&timeOk(s)&&(s.mode==='perch'||s.mode==='hop'||s.mode==='walk')).sort((a,b)=>rank(a)-rank(b));
+  const mk=(sp,spot)=>{const tsp=Object.create(sp);tsp.near=0;tsp.far=0;tsp.catch=1;tsp.perch=0;const c=makeCreature(tsp,spot);c.tut=true;TUT.c=c;TUT.sp=sp;return c;};
+  for(const sp of cands){let best=null,bd=1e9;for(const s of spotsFor(sp)){const dx=player.x-s.p.x,dz=player.z-s.p.z,d=Math.hypot(dx,dz);if(s.n&&s.n.y<0.5&&(s.n.x*dx+s.n.z*dz)/(d||1)<0.35)continue;if(d>=6&&d<=34&&d<bd){bd=d;best=s;}}if(best)return mk(sp,best);}
+  const sp=cands[0]||SPECIES.find(s=>s.reg===REG.id&&s.mode!=='beast'&&s.mode!=='swim'&&s.mode!=='stone');if(!sp)return null;
+  for(let i=0;i<12;i++){const a=player.yaw+(Math.random()-0.5)*1.2,d=6+Math.random()*3,x=player.x-Math.sin(a)*d,z=player.z-Math.cos(a)*d;if(isWater(x,z))continue;return mk(sp,{p:new T.Vector3(x,heightAt(x,z),z),n:new T.Vector3(0,1,0)});}
+  return null;
+}
+const _catchChance0=catchChance;
+catchChance=c=>c.tut?1:_catchChance0(c);
+const _tv=new T.Vector3(),_tq=new T.Quaternion();
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28?a:b;};
+function tutMark(){
+  const m=$('#tMark'),a=$('#tArrow'),c=TUT.c;
+  if(TUT.on&&TUT.step===3)$('#act').classList.add('hl');
+  if(!TUT.on||!c||c.gone||(TUT.step!==2&&TUT.step!==3)||paused()){m.style.display=a.style.display='none';return;}
+  _tv.copy(c.pos);_tv.y+=c.h+0.2;const d=Math.hypot(c.pos.x-player.x,c.pos.z-player.z);
+  const pr=_tv.clone().project(camera),x=(pr.x*0.5+0.5)*innerWidth,y=(-pr.y*0.5+0.5)*innerHeight;
+  if(pr.z<1&&x>40&&x<innerWidth-40&&y>60&&y<innerHeight-40){m.style.display='block';a.style.display='none';m.style.transform=`translate(${x}px,${y}px)`;$('#tDist').textContent=d>3.2?Math.round(d)+'m':'';}
+  else{m.style.display='none';a.style.display='block';_tv.sub(camera.position).applyQuaternion(_tq.copy(camera.quaternion).invert());let dx=_tv.x,dy=-_tv.y;if(_tv.z>0&&Math.abs(dx)<0.3)dx=dx<0?-1:1;const ang=Math.atan2(dy*0.4,dx),r=Math.min(innerWidth,innerHeight)*0.34;
+    a.style.transform=`translate(${innerWidth/2+Math.cos(ang)*r*1.3}px,${innerHeight/2+Math.sin(ang)*r}px) rotate(${ang}rad)`;}
+}
+function tutTick(dt){
+  if(TUT.end>0){TUT.end-=dt;if(TUT.end<=0)$('#coach').classList.remove('on');}
+  if(!TUT.on)return;
+  if(TUT.step<=1&&paused())return;
+  if(TUT.step===0){if(Math.hypot(player.x-TUT.x,player.z-TUT.z)>2.2){sfx('ok');TUT.step=1;TUT.lastYaw=player.yaw;TUT.acc=0;tutShow();}}
+  else if(TUT.step===1){TUT.acc+=Math.abs(player.yaw-TUT.lastYaw);TUT.lastYaw=player.yaw;if(TUT.acc>0.9){sfx('ok');tutSpawn();TUT.step=2;tutShow();}}
+  else if(TUT.step===2||TUT.step===3){
+    if(!paused()&&(!TUT.c||TUT.c.gone)){TUT.t+=dt;if(TUT.t>1.5){TUT.t=0;tutSpawn();tutShow();}}
+    if(TUT.step===2&&focus&&focus===TUT.c){sfx('ok');TUT.step=3;tutShow();}
+    else if(TUT.step===3&&TUT.c&&!TUT.c.gone&&focus!==TUT.c&&Math.hypot(TUT.c.pos.x-player.x,TUT.c.pos.z-player.z)>5){TUT.step=2;tutShow();}
+  }
+}
+const _buildRegion0=buildRegion;
+buildRegion=function(id,arrive){_buildRegion0(id,arrive);UXQ.since=now;UXQ.slow=0;};
+function uxStart(){uxSetUI();UXQ.since=now;if(!save.tut){save.tips.hello3=1;persist();}if(!save.tut)setTimeout(()=>{if(!TUT.on&&!save.tut)tutBegin();},700);}
+if(/[?&]debug\b/.test(location.search))window.__dbg={player,TUT,camera,UXQ,UXS,get focus(){return focus;},get QL(){return QL;},get save(){return save;},doAction:()=>doAction(),setQuality:q=>setQuality(q)};
+function uxFrame(dt){uxQTick();uxAudioTick(dt);tutTick(dt);tutMark();}
+uxSetUI();
 
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
@@ -3254,7 +3596,7 @@ function frame(t){
     if(started){updContext();fpsCheck(dt);}
   }
   updCine(dt);updCFX(dt);
-  updAim(P?0:dt);netPose(dt);updShadows();drawMini();updAudio();
+  updAim(P?0:dt);netPose(dt);updShadows();drawMini();updAudio();uxFrame(dt);
   if(HQ&&composer){bloom.strength=bloomK;composer.render(dt);}else renderer.render(scene,camera);
   if($('#catch').classList.contains('on')){updDio(dt);if(DIO.on)pvR.render(cS,cC);else if(pvSpin){pvHold.rotation.y+=dt*0.7;pvR.render(pvS,pvC);}}
   if($('#pets').classList.contains('on')&&vvSp)updTank(dt);
@@ -3268,7 +3610,7 @@ checkEggs();
 $('#loading').textContent=save.total?`지난 기록: ${dexCount()}종 발견 · ${save.total}마리 채집 · 사육장 ${save.pets.length}마리`:'준비 완료!';
 const bs=$('#bStart');bs.disabled=false;
 bs.addEventListener('click',()=>{
-  initAudio();started=true;$('#start').classList.remove('on');
+  initAudio();started=true;$('#start').classList.remove('on');uxStart();
   try{const el=document.documentElement;if(innerWidth<900&&el.requestFullscreen)el.requestFullscreen().catch(()=>{});}catch(e){}
   setTimeout(()=>tip('hello3','파란 그물 버튼을 꾹 누르면 거리가 바뀌어요. 하얀 원이 친구 위에 오면 손을 떼요!'),600);
 });

@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.json'
+      - 'RELEASE_NOTES.md'
       - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
@@ -50,27 +51,38 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
+      - name: 버전 정하기 (package.json version → 태그)
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          TAG="v$V"
+          # 같은 버전으로 다시 빌드하면 v1.1.0-build.15 처럼 붙여서 기존 릴리즈를 덮지 않아요
+          if gh release view "$TAG" >/dev/null 2>&1; then TAG="v$V-build.${{ github.run_number }}"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "버전 $V / 태그 $TAG / versionCode ${{ github.run_number }}"
+
       - name: 파일 이름 정리
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "summer-catch-v1.0.${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "summer-catch-${{ steps.ver.outputs.tag }}.apk"
           # QR용 고정 이름 (releases/latest/download/summer-catch.apk 가 항상 최신을 가리킴)
           cp android/app/build/outputs/apk/debug/app-debug.apk summer-catch.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: summer-catch-apk
-          path: summer-catch-v1.0.*.apk
+          path: summer-catch-v*.apk
           retention-days: 14
 
       - name: Releases에 올리기
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: 여름방학 채집왕 v1.0.${{ github.run_number }}
-          body: |
-            폰에서 아래 APK 파일을 받아 설치하세요.
-            (처음 설치할 때 "출처를 알 수 없는 앱 설치"를 허용해야 해요.)
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: 여름방학 채집왕 ${{ steps.ver.outputs.tag }}
+          body_path: RELEASE_NOTES.md
+
           files: |
-            summer-catch-v1.0.*.apk
+            summer-catch-${{ steps.ver.outputs.tag }}.apk
             summer-catch.apk
           make_latest: true
