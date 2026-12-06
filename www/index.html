@@ -664,19 +664,22 @@ function groundColor(x,z,h,out){
 }
 
 /* ================= AI 그림 환경 (한국 지역) ================= */
-const ART={},ARTM={},texL=new T.TextureLoader(),ART_ASP={"tree_oak":1.074,"tree_pine":1.071,"tree_willow":1.097,"tree_zelkova":1.5,"plant_cosmos":1.085,"plant_reeds":1.277,"plant_lotus":1.231,"plant_rice":0.895,"plant_fern":1.407,"plant_bush":1.034,"plant_wildflowers":1.28,"rock_mossy":1.344,"wind_leaf":1.128,"wind_dandelion":0.813,"wind_petals":1.506};
-function artTex(name,o){o=o||{};if(ART[name])return ART[name];const t=texL.load('art/korea/env/'+name+'.webp');t.colorSpace=T.SRGBColorSpace;
-  if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}if(o.mirror){t.wrapS=T.MirroredRepeatWrapping;t.wrapT=T.ClampToEdgeWrapping;}ART[name]=t;return t;}
+const ART={},ARTM={},texL=new T.TextureLoader(),artReg=()=>(typeof REG!=='undefined'&&REG&&REG.id)||'korea',ART_ASP={"tree_oak":1.074,"tree_pine":1.071,"tree_willow":1.097,"tree_zelkova":1.5,"plant_cosmos":1.085,"plant_reeds":1.277,"plant_lotus":1.231,"plant_rice":0.895,"plant_fern":1.407,"plant_bush":1.034,"plant_wildflowers":1.28,"rock_mossy":1.344,"wind_leaf":1.128,"wind_dandelion":0.813,"wind_petals":1.506};
+Object.assign(ART_ASP,{"jungle/tree_a":1.094,"jungle/tree_b":0.871,"jungle/tree_c":1.094,"jungle/tree_bank":1.466,"jungle/plant_reeds":1.191,"jungle/plant_pond":1.515,"jungle/flower_a":0.953,"jungle/flower_b":1.208,"jungle/plant_bush":1.228,"jungle/plant_scatter":1.373,"jungle/rock":1.237,"jungle/wind_a":0.918,"jungle/wind_b":1.333,"jungle/wind_c":1.153,"desert/tree_a":0.484,"desert/tree_b":0.797,"desert/tree_c":1.379,"desert/tree_bank":0.63,"desert/plant_reeds":0.811,"desert/plant_pond":1.309,"desert/flower_a":1.096,"desert/flower_b":1.177,"desert/plant_bush":1.252,"desert/plant_scatter":0.996,"desert/rock":1.237,"desert/wind_a":1.049,"desert/wind_b":1.43,"desert/wind_c":0.566,"savanna/tree_a":1.73,"savanna/tree_b":1.357,"savanna/tree_c":1.219,"savanna/tree_bank":1.381,"savanna/plant_reeds":0.824,"savanna/plant_pond":1.438,"savanna/flower_a":0.801,"savanna/flower_b":1.106,"savanna/plant_bush":1.446,"savanna/plant_scatter":0.742,"savanna/rock":0.617,"savanna/wind_a":0.824,"savanna/wind_b":1.067,"savanna/wind_c":0.906,"outback/tree_a":0.96,"outback/tree_b":1.024,"outback/tree_c":0.996,"outback/tree_bank":1.369,"outback/plant_reeds":1.053,"outback/plant_pond":1.646,"outback/flower_a":1.347,"outback/flower_b":1.096,"outback/plant_bush":1.376,"outback/plant_scatter":1.293,"outback/rock":1.391,"outback/wind_a":4.197,"outback/wind_b":1.28,"outback/wind_c":0.902});
+function artTex(name,o){o=o||{};const rg=o.reg||artReg(),ck=rg+'/'+name;if(ART[ck])return ART[ck];const t=texL.load('art/'+rg+'/env/'+name+'.webp');t.colorSpace=T.SRGBColorSpace;
+  if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}if(o.mirror){t.wrapS=T.MirroredRepeatWrapping;t.wrapT=T.ClampToEdgeWrapping;}ART[ck]=t;return t;}
 const artSprites=[];let windP=[];
-function artMat(name,o){const key=name+(o&&o.soft?'_s':'');if(ARTM[key])return ARTM[key];const m=o&&o.soft?new T.SpriteMaterial({map:artTex(name),transparent:true,depthWrite:false,fog:true}):new T.SpriteMaterial({map:artTex(name),alphaTest:0.45,fog:true});ARTM[key]=m;return m;}
-function artSprite(name,h,x,y,z){const sp=new T.Sprite(artMat(name));const a=ART_ASP[name]||1;sp.scale.set(h*a,h,1);sp.center.set(0.5,0.03);sp.position.set(x,y,z);world.add(sp);artSprites.push(sp);return sp;}
+const artAsp=name=>ART_ASP[artReg()+'/'+name]||ART_ASP[name]||1;
+function artMat(name,o){const key=artReg()+'/'+name+(o&&o.soft?'_s':'');if(ARTM[key])return ARTM[key];const m=o&&o.soft?new T.SpriteMaterial({map:artTex(name),transparent:true,depthWrite:false,fog:true}):new T.SpriteMaterial({map:artTex(name),alphaTest:0.45,fog:true});ARTM[key]=m;return m;}
+function artSprite(name,h,x,y,z){const sp=new T.Sprite(artMat(name));const a=artAsp(name);sp.scale.set(h*a,h,1);sp.center.set(0.5,0.03);sp.position.set(x,y,z);world.add(sp);artSprites.push(sp);return sp;}
 function buildArt(){
-  artSprites.length=0;windP=[];
-  const on=REG.terrain==='korea';
-  skyU.panOn.value=on?1:0;terrU.uArt.value=on?1:0;clouds.visible=!on;
-  if(!on)return;
+  artSprites.length=0;windP=[];aoHide=null;
+  skyU.pan.value=artTex('sky_day',{mirror:true});skyU.panN.value=artTex('sky_night',{mirror:true});
+  terrU.tGrass.value=artTex('tex_grass',{rep:true});terrU.tDirt.value=artTex('tex_dirt',{rep:true});terrU.tBed.value=artTex('tex_riverbed',{rep:true});
+  skyU.panOn.value=1;terrU.uArt.value=1;clouds.visible=false;
   const pick=(arr,n)=>{const o=[];for(let i=0;i<n&&arr.length;i++)o.push(arr[(Math.random()*arr.length)|0]);return o;};
   const clear=(x,z)=>!isWater(x,z)&&nearWater(x,z)>1.5&&pathDist(x,z)>1.6&&Math.hypot(x-AIR.x,z-AIR.z)>15&&(!VIL||Math.hypot(x-VIL.x,z-VIL.z)>15)&&Math.hypot(x-player.x,z-player.z)>6;
+  if(REG.terrain!=='korea'){buildArtWorld(pick,clear);return;}
   // 맵 가장자리 큰 나무 (먼 풍경)
   for(let i=0;i<46;i++){const a=i/46*6.283+R(-0.05,0.05),r=R(80,94),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z))continue;
     const k=z<-24?(Math.random()<0.55?'tree_pine':'tree_oak'):(Math.random()<0.3?'tree_zelkova':'tree_oak');artSprite(k,R(10,16),x,heightAt(x,z)-0.3,z);}
@@ -693,7 +696,34 @@ function buildArt(){
   for(const m of pick(W.ZS.forest,10)){if(!clear(m.p.x,m.p.z))continue;artSprite('rock_mossy',R(1.1,1.9),m.p.x,m.p.y-0.15,m.p.z);}
   // 바람에 날리는 잎·민들레 씨·꽃잎
   const kinds=[['wind_leaf',14,0.22],['wind_dandelion',12,0.2],['wind_petals',10,0.28]];
-  for(const [k,n,sz] of kinds)for(let i=0;i<n;i++){const sp=new T.Sprite(artMat(k,{soft:true}));const a=ART_ASP[k]||1,h=sz*R(0.8,1.3);sp.scale.set(h*a,h,1);
+  for(const [k,n,sz] of kinds)for(let i=0;i<n;i++){const sp=new T.Sprite(artMat(k,{soft:true}));const a=artAsp(k),h=sz*R(0.8,1.3);sp.scale.set(h*a,h,1);
+    sp.position.set(player.x+R(-20,20),heightAt(player.x,player.z)+R(0.5,4),player.z+R(-20,20));sp.userData={ph:R(0,6.28),sp:R(0.7,1.3),h0:h};world.add(sp);windP.push(sp);}
+}
+/* 다른 지역 AI 그림 배치 (한국과 같은 방식) */
+const AW={
+ jungle:{trees:[['tree_a',.35],['tree_c',.4],['tree_b',.25]],th:[12,18],tin:12,bh:[7,10],reeds:[1.3,2.2],pond:[1.0,1.6],fl:[0.8,1.3],bush:[1.2,1.9],sc:[0.9,1.4],rock:[1.1,1.8],nf:40,nb:22,ns:30,nr:10,wz:[0.24,0.26,0.2]},
+ desert:{trees:[['tree_a',.45],['tree_b',.3],['tree_c',.25]],th:[6,10],tin:14,bh:[7,10],reeds:[1.2,1.9],pond:[0.8,1.2],fl:[0.7,1.1],bush:[0.9,1.4],sc:[0.5,0.8],rock:[1.0,1.8],nf:26,nb:18,ns:22,nr:14,wz:[0.4,0.22,0.22]},
+ savanna:{trees:[['tree_a',.5],['tree_b',.2],['tree_c',.3]],th:[8,13],tin:12,bh:[7,10],reeds:[1.4,2.2],pond:[0.8,1.2],fl:[0.7,1.2],bush:[1.0,1.6],sc:[0.8,1.3],rock:[1.4,2.4],nf:30,nb:16,ns:40,nr:8,wz:[0.24,0.2,0.2]},
+ outback:{trees:[['tree_a',.4],['tree_b',.35],['tree_c',.25]],th:[8,13],tin:12,bh:[7,10],reeds:[1.2,1.9],pond:[0.8,1.2],fl:[0.7,1.1],bush:[0.9,1.4],sc:[0.6,1.0],rock:[1.0,1.8],nf:30,nb:18,ns:34,nr:12,wz:[0.26,0.22,0.2]}};
+function buildArtWorld(pick,clear){const c=AW[REG.terrain]||AW.savanna;
+  const tk=()=>{let u=Math.random();for(const [k,w] of c.trees){if((u-=w)<=0)return k;}return c.trees[0][0];};
+  // 맵 가장자리 큰 나무 (먼 풍경)
+  for(let i=0;i<46;i++){const a=i/46*6.283+R(-0.05,0.05),r=R(80,94),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!clear(x,z))continue;artSprite(tk(),R(c.th[0],c.th[1]),x,heightAt(x,z)-0.3,z);}
+  // 들판 안쪽 나무 몇 그루
+  let ti=0;for(const m of pick(W.ZS.meadow,c.tin*4)){if(ti>=c.tin)break;if(!clear(m.p.x,m.p.z)||Math.hypot(m.p.x-player.x,m.p.z-player.z)<12)continue;artSprite(tk(),R(c.th[0],c.th[1])*0.85,m.p.x,m.p.y-0.3,m.p.z);ti++;}
+  // 물가 나무·풀
+  for(const b of pick(W.ZS.bank,6)){const x=b.p.x+R(-1,1),z=b.p.z+R(-1,1);if(nearWater(x,z)>1.2&&Math.hypot(x-player.x,z-player.z)>8)artSprite('tree_bank',R(c.bh[0],c.bh[1]),x,heightAt(x,z)-0.2,z);}
+  for(const b of pick(W.ZS.bank,34))artSprite('plant_reeds',R(c.reeds[0],c.reeds[1]),b.p.x,b.p.y-0.05,b.p.z);
+  // 연못 물풀
+  for(const q of pick(W.ZS.pond,12))artSprite('plant_pond',R(c.pond[0],c.pond[1]),q.p.x,WATER_Y-0.08,q.p.z);
+  // 들판 꽃·덤불·풀포기·바위
+  for(const m of pick(W.ZS.meadow,c.nf)){if(!clear(m.p.x,m.p.z))continue;artSprite(Math.random()<0.5?'flower_a':'flower_b',R(c.fl[0],c.fl[1]),m.p.x,m.p.y-0.03,m.p.z);}
+  for(const m of pick(W.ZS.meadow,c.nb)){if(!clear(m.p.x,m.p.z))continue;artSprite('plant_bush',R(c.bush[0],c.bush[1]),m.p.x,m.p.y-0.1,m.p.z);}
+  for(const m of pick(W.ZS.meadow,c.ns)){if(!clear(m.p.x,m.p.z))continue;artSprite('plant_scatter',R(c.sc[0],c.sc[1]),m.p.x,m.p.y-0.05,m.p.z);}
+  for(const m of pick(W.ZS.meadow,c.nr)){if(!clear(m.p.x,m.p.z))continue;artSprite('rock',R(c.rock[0],c.rock[1]),m.p.x,m.p.y-0.15,m.p.z);}
+  // 바람에 날리는 것들
+  const kinds=[['wind_a',14,c.wz[0]],['wind_b',10,c.wz[1]],['wind_c',12,c.wz[2]]];
+  for(const [k,n,sz] of kinds)for(let i=0;i<n;i++){const sp=new T.Sprite(artMat(k,{soft:true}));const a=artAsp(k),h=sz*R(0.8,1.3);sp.scale.set(h*a,h,1);
     sp.position.set(player.x+R(-20,20),heightAt(player.x,player.z)+R(0.5,4),player.z+R(-20,20));sp.userData={ph:R(0,6.28),sp:R(0.7,1.3),h0:h};world.add(sp);windP.push(sp);}
 }
 function artUpdate(dt){
@@ -1065,7 +1095,7 @@ function buildStructures(){
     W.plane={x,z,prop:plane.getObjectByName('prop')};W.solids.push({x,z,hx:0.8,hz:3.2,ry},{x:x+0.4*sn,z:z+0.4*cs,hx:3.6,hz:0.7,ry});}
   // 먼 산
   if(t==='outback'){const a=-0.7,r=185;mb.put('flat',GEO.sph,0xb8502a,[Math.cos(a)*r,-6,Math.sin(a)*r],[70,28,32],[0,a,0]);}
-  for(let i=0;i<(t==='korea'?0:22);i++){const a=i/22*6.283,r=R(190,240),hh=t==='desert'||t==='outback'?R(18,45):t==='savanna'?R(15,40):R(35,85);
+  for(let i=0;i<0;i++){const a=i/22*6.283,r=R(190,240),hh=t==='desert'||t==='outback'?R(18,45):t==='savanna'?R(15,40):R(35,85);
     if(t==='outback')mb.put('flat',GEO.sph,new T.Color().setHSL(R(0.02,0.05),0.5,R(0.4,0.5)),[Math.cos(a)*r,-4,Math.sin(a)*r],[R(30,55),hh,R(30,55)]);
     else if(t==='savanna')mb.put('flat',new T.ConeGeometry(1,1,7),new T.Color().setHSL(R(0.1,0.16),0.25,R(0.42,0.5)),[Math.cos(a)*r,hh/2-4,Math.sin(a)*r],[R(70,110),hh,R(70,110)],[0,R(0,3),0]);
     else if(t==='desert')mb.put('flat',new T.CylinderGeometry(0.8,1,1,7),new T.Color().setHSL(R(0.04,0.08),0.4,R(0.45,0.55)),[Math.cos(a)*r,hh/2-4,Math.sin(a)*r],[R(30,60),hh,R(30,60)],[0,R(0,3),0]);
@@ -2524,7 +2554,7 @@ if(location.search.includes('debug'))window.__dbg={openCatch,SPI,SPECIES,get sav
 
 /* ================= 여행 ================= */
 function openTravel(){
-  $('#rGrid').innerHTML=Object.values(REGIONS).map(r=>`<div class="rc"><div class="art" style="background:${r.art}"></div><div class="tx"><h3>${r.name}</h3><p>${r.flag} · ${r.desc}<br>도감 ${dexCount(r.id)}/${regSpecies(r.id).length}</p><button class="big ${r.id===REG.id?'b-gr':'b-or'}" data-r="${r.id}" ${r.id===REG.id?'disabled':''}>${r.id===REG.id?'지금 여기':'여기로 날아가기'}</button></div></div>`).join('');
+  $('#rGrid').innerHTML=Object.values(REGIONS).map(r=>`<div class="rc"><div class="art" style="background:url(art/${r.id}/env/${r.id==='korea'?'key_stream':'key_main'}.webp) center/cover,${r.art}"></div><div class="tx"><h3>${r.name}</h3><p>${r.flag} · ${r.desc}<br>도감 ${dexCount(r.id)}/${regSpecies(r.id).length}</p><button class="big ${r.id===REG.id?'b-gr':'b-or'}" data-r="${r.id}" ${r.id===REG.id?'disabled':''}>${r.id===REG.id?'지금 여기':'여기로 날아가기'}</button></div></div>`).join('');
   $('#travel').classList.add('on');resetInput();
 }
 $('#rGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||b.disabled)return;travelTo(b.dataset.r);});
@@ -2566,13 +2596,13 @@ let composer=null,bloom=null,bloomK=0.32;
 const GradeShader={uniforms:{tDiffuse:{value:null},sat:{value:1.12},warm:{value:0.025}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform sampler2D tDiffuse;uniform float sat,warm;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(0.2126,0.7152,0.0722));c.rgb=mix(vec3(l),c.rgb,sat);c.r+=warm*l;c.b-=warm*0.6*l;gl_FragColor=c;}'};
-let gtao=null,QL=1;
+let gtao=null,QL=1,aoHide=null;
 function makeComposer(){
   const pr=Math.min(window.devicePixelRatio||1,QL>=2?2:1.5);
   const rt=new T.WebGLRenderTarget(innerWidth*pr,innerHeight*pr,{type:T.HalfFloatType,samples:4});
   composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
   composer.addPass(new RenderPass(scene,camera));
-  try{gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);gtao.updateGtaoMaterial({radius:0.9,distanceExponent:1.6,thickness:1.6,scale:1.15,samples:12});gtao.blendIntensity=0.85;gtao.enabled=QL>=2;composer.addPass(gtao);}catch(e){gtao=null;}
+  try{gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);gtao.updateGtaoMaterial({radius:0.9,distanceExponent:1.6,thickness:1.6,scale:1.15,samples:12});gtao.blendIntensity=0.85;gtao.enabled=QL>=2;{const _gr=gtao.render.bind(gtao);gtao.render=function(...a){if(!aoHide){aoHide=[];scene.traverse(o=>{if(o.isSprite)aoHide.push(o);});}const hid=[];for(const o of aoHide)if(o.visible){o.visible=false;hid.push(o);}try{_gr(...a);}finally{for(const o of hid)o.visible=true;}};}composer.addPass(gtao);}catch(e){gtao=null;}
   bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),0.32,0.5,0.88);composer.addPass(bloom);
   composer.addPass(new ShaderPass(GradeShader));composer.addPass(new OutputPass());
 }
