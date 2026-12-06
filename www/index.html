@@ -308,7 +308,7 @@ button:disabled{opacity:.45;cursor:default}
   #stage{max-height:62vh;width:auto;margin:0 auto}
 }
 /* ---- 자랑 게시판 ---- */
-#feed .card{width:min(96vw,760px);height:min(94vh,920px);display:flex;flex-direction:column;padding:16px}
+#feed .card{width:min(96vw,760px);max-height:94vh;display:block;overflow:auto;overscroll-behavior:contain;padding:16px}
 #profBar{background:#fff6ea;border-radius:16px;padding:10px 12px;margin-bottom:10px;flex:none}
 #profBar .who{font:17px 'Jua',sans-serif}
 #profBar .who b{color:var(--orange2)}
@@ -319,7 +319,16 @@ button:disabled{opacity:.45;cursor:default}
 .addp{display:flex;gap:6px}
 .addp input{flex:1;min-width:0;font:15px 'Gowun Dodum',sans-serif;border:2px solid #ffe2b8;border-radius:12px;padding:8px 10px;user-select:text;-webkit-user-select:text}
 .addp button{font:15px 'Jua',sans-serif;background:var(--leaf);color:#fff;border-radius:12px;padding:8px 14px}
-#feedList{overflow:auto;display:grid;gap:12px;padding-bottom:8px}
+#feedList{overflow:visible;display:grid;gap:12px;padding-bottom:8px}
+.room{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#e8f6ff;border-radius:14px;padding:8px 10px;margin-bottom:8px;font:14px 'Jua',sans-serif;color:#11649a}
+.room span{flex:1;min-width:140px}.room .rcode{font-size:20px;letter-spacing:2px;color:#0b4f7a;background:#fff;border-radius:8px;padding:0 8px}
+.room button{background:#2fb4e8;color:#fff;border-radius:12px;padding:8px 12px;min-height:40px;font:15px 'Jua',sans-serif}
+.room.on button#bRoomOut{background:#fff;color:#11649a;border:2px solid #9fd3f0}
+.room input{width:120px;border:2px solid #9fd3f0;border-radius:12px;padding:7px 10px;font:16px 'Jua',sans-serif;text-transform:uppercase;background:#fff}
+.ftabs{display:flex;gap:6px;margin-bottom:8px}.ftabs button{font:15px 'Jua',sans-serif;padding:7px 14px;border-radius:999px;background:#eef3ea;color:#3a5244;min-height:38px}.ftabs button.on{background:#2fb4e8;color:#fff}
+.orank{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font:14px 'Jua',sans-serif}.orank b{color:#0b4f7a;margin-right:4px}
+.orank span{background:#fff;border:2px solid #cfe8f6;border-radius:12px;padding:4px 10px}.orank span.me{border-color:#2fb4e8;background:#e8f6ff}.orank small{color:#56705e}
+@media (orientation:landscape) and (max-height:560px){.post{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.post .pimg{height:100%;min-height:190px;aspect-ratio:auto}}
 .post{background:#fff;border-radius:18px;box-shadow:0 3px 10px #0002;overflow:hidden;border:1px solid #eee}
 .post .pimg{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#eaf3e2}
 .post .pb{padding:10px 12px}
@@ -2401,13 +2410,65 @@ function composeTank(){const W=640,H=400,c=document.createElement('canvas');c.wi
   return c.toDataURL('image/jpeg',0.8);}
 
 /* 자랑 게시판 저장소: 지금은 이 기기 안(localStorage). 나중에 온라인 저장소로 바꿀 때 list/post/like/remove만 같은 모양으로 만들면 돼요. */
-const FeedStore={KEY:'summer-catch-feed',
+const LocalFeed={KEY:'summer-catch-feed',
   _r(){try{const a=JSON.parse(localStorage.getItem(this.KEY));return Array.isArray(a)?a:[];}catch(e){return[];}},
   _w(a){while(true){try{localStorage.setItem(this.KEY,JSON.stringify(a));return true;}catch(e){if(a.length<=1)return false;a.pop();}}},
   async list(){return this._r();},
   async post(p){const a=this._r();a.unshift(p);if(a.length>30)a.length=30;return this._w(a);},
   async like(id,pid){const a=this._r(),p=a.find(x=>x.id===id);if(!p||p.pid===pid)return false;const i=p.likes.indexOf(pid);if(i>=0)p.likes.splice(i,1);else p.likes.push(pid);return this._w(a);},
   async remove(id,pid){const a=this._r().filter(x=>!(x.id===id&&x.pid===pid));return this._w(a);}};
+
+/* 친구 방(온라인) 자랑 게시판: Firebase 익명 로그인 + Firestore REST. 방 코드를 아는 친구끼리만 봐요. */
+const FB={apiKey:'AIzaSyAsTc9f8Q58qiq2zkeZ6tSq5IrWE6gR3w8',projectId:'summer-catch'};
+const FSB='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
+const ROOM_KEY='summer-catch-room',AUTH_KEY='summer-catch-fbauth',ROOM_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let ROOM=(localStorage.getItem(ROOM_KEY)||'').toUpperCase(),feedMode=ROOM?'room':'local';
+const clipS=(v,n)=>String(v||'').trim().slice(0,n)||'친구';
+function fsEnc(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v==='string')return{stringValue:v};if(typeof v==='boolean')return{booleanValue:v};
+  if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(fsEnc)}};
+  const o={};for(const k in v)o[k]=fsEnc(v[k]);return{mapValue:{fields:o}};}
+function fsDec(v){if(!v)return null;if('stringValue'in v)return v.stringValue;if('integerValue'in v)return Number(v.integerValue);if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;
+  if('timestampValue'in v)return Date.parse(v.timestampValue);if('arrayValue'in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue'in v){const o={},fl=v.mapValue.fields||{};for(const k in fl)o[k]=fsDec(fl[k]);return o;}return null;}
+const fsFields=o=>{const r={};for(const k in o)r[k]=fsEnc(o[k]);return r;};
+const docName=p=>'projects/'+FB.projectId+'/databases/(default)/documents'+p;
+const Online={auth:null,_p:null,_cache:[],
+  me(){return this.auth&&this.auth.uid;},
+  async token(){
+    if(this.auth&&this.auth.exp>Date.now()+60000)return this.auth;
+    if(this._p)return this._p;
+    this._p=(async()=>{let a=null;try{a=JSON.parse(localStorage.getItem(AUTH_KEY));}catch(e){}
+      if(a&&a.exp>Date.now()+60000){this.auth=a;return a;}
+      if(a&&a.refresh){const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refresh)});
+        if(r.ok){const j=await r.json();a={uid:j.user_id,id:j.id_token,refresh:j.refresh_token,exp:Date.now()+Number(j.expires_in)*1000};localStorage.setItem(AUTH_KEY,JSON.stringify(a));this.auth=a;return a;}}
+      const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+      if(!r.ok)throw new Error('signin '+r.status);const j=await r.json();
+      a={uid:j.localId,id:j.idToken,refresh:j.refreshToken,exp:Date.now()+Number(j.expiresIn)*1000};localStorage.setItem(AUTH_KEY,JSON.stringify(a));this.auth=a;return a;})();
+    try{return await this._p;}finally{this._p=null;}},
+  async call(p,opt){const a=await this.token();const r=await fetch(FSB+p,Object.assign({},opt,{headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.id}}));
+    if(!r.ok)throw new Error('fs '+r.status);const t=await r.text();return t?JSON.parse(t):null;},
+  async query(col,order,limit){const res=await this.call('/rooms/'+ROOM+':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],orderBy:[{field:{fieldPath:order},direction:'DESCENDING'}],limit}})});
+    return(res||[]).filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),f:fsDec({mapValue:{fields:x.document.fields||{}}})}));},
+  async list(){const l=(await this.query('posts','created',40)).map(({id,f})=>({id,pid:f.uid,author:f.name,title:f.title,img:f.photo,tk:f.tank,sp:f.pets||[],score:f.score||0,likes:Object.keys(f.likes||{}),t:f.created||Date.now()}));this._cache=l;return l;},
+  async players(){return(await this.query('players','score',30)).map(({id,f})=>({uid:id,name:f.name,score:f.score||0,likes:f.likes||0}));},
+  async syncPlayer(){const a=await this.token();const myLikes=this._cache.filter(p=>p.pid===a.uid).reduce((n,p)=>n+p.likes.length,0);
+    await this.call(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:docName('/rooms/'+ROOM+'/players/'+a.uid),fields:fsFields({name:clipS(curProfile().name,12),score:Math.max(0,Math.round(save.score||0)),likes:myLikes})},updateTransforms:[{fieldPath:'updated',setToServerValue:'REQUEST_TIME'}]}]})});},
+  async post(p){const a=await this.token();const photo=await shrinkPhoto(p.img);
+    const fields=fsFields({uid:a.uid,name:clipS(p.author,12),title:clipS(p.title,30),photo,pets:(p.sp||[]).slice(0,20).map(x=>({id:x.id,n:String(x.n||''),t:x.t||1})),score:Math.max(0,Math.round(p.score||0)),tank:p.tk||'insect'});
+    fields.likes={mapValue:{fields:{}}};
+    await this.call(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:docName('/rooms/'+ROOM+'/posts/'+p.id),fields},updateTransforms:[{fieldPath:'created',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
+    try{await this.syncPlayer();}catch(e){}return true;},
+  async like(id){const a=await this.token();const p=this._cache.find(x=>x.id===id);if(!p||p.pid===a.uid)return false;const on=!p.likes.includes(a.uid);
+    const w={update:{name:docName('/rooms/'+ROOM+'/posts/'+id),fields:on?{likes:{mapValue:{fields:{[a.uid]:{booleanValue:true}}}}}:{}},updateMask:{fieldPaths:['likes.`'+a.uid+'`']},currentDocument:{exists:true}};
+    await this.call(':commit',{method:'POST',body:JSON.stringify({writes:[w]})});return true;},
+  async remove(id){await this.call('/rooms/'+ROOM+'/posts/'+id,{method:'DELETE'});return true;}};
+async function shrinkPhoto(url){if(!url||url.length<270000)return url;const im=new Image();im.src=url;try{await im.decode();}catch(e){return url.slice(0,0);}
+  for(const [w,q] of [[560,0.72],[480,0.65],[400,0.6]]){const c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);if(d.length<270000)return d;}return '';}
+const FeedStore={get online(){return feedMode==='room'&&!!ROOM;},me(){return this.online?Online.me():PROF.cur;},
+  async list(){return this.online?Online.list():LocalFeed.list();},
+  async post(p){return this.online?Online.post(p):LocalFeed.post(p);},
+  async like(id,pid){return this.online?Online.like(id):LocalFeed.like(id,pid);},
+  async remove(id,pid){return this.online?Online.remove(id):LocalFeed.remove(id,pid);}};
+
 $('#bPost').addEventListener('click',async()=>{const T0=save.tanks[tkCur];if(!T0.pets.length&&!T0.items.length){toast('먼저 채집통을 꾸며 보세요!');return;}
   sel=null;stLayer.querySelectorAll('.it.sel').forEach(x=>x.classList.remove('sel'));$('#selBar').classList.remove('on');
   for(let i=0;i<40;i++){if([...stLayer.querySelectorAll('img')].every(im=>im.complete))break;await new Promise(r=>setTimeout(r,50));}try{await document.fonts.ready;}catch(_){}
@@ -2415,22 +2476,39 @@ $('#bPost').addEventListener('click',async()=>{const T0=save.tanks[tkCur];if(!T0
   const score=pets.reduce((a,p)=>a+luckPts(SPI[p.id],!!(p.rare&&SPI[p.id].rare),p.size),0);
   const post={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid:PROF.cur,author:curProfile().name,title:$('#postTitle').value.trim()||(curProfile().name+'의 '+TK_NAME[tkCur]),img,tk:tkCur,
     sp:pets.map(p=>({id:p.id,n:petName(p),t:SPI[p.id].tier})),score,likes:[],t:Date.now()};
-  if(!await FeedStore.post(post)){toast('저장 공간이 부족해요. 오래된 자랑을 지워 주세요.');return;}
-  sfx('rare');$('#postTitle').value='';closeDeco();openFeed();toast('자랑 게시판에 올렸어요! 다른 플레이어에게 좋아요를 받아 봐요',3.2);});
+  try{if(!await FeedStore.post(post)){toast('저장 공간이 부족해요. 오래된 자랑을 지워 주세요.');return;}}catch(e){toast('인터넷에 연결되지 않아 친구 방에 못 올렸어요. 잠시 뒤 다시 해 봐요.',3.2);return;}
+  sfx('rare');$('#postTitle').value='';closeDeco();openFeed();toast(FeedStore.online?'친구 방 '+ROOM+'에 올렸어요! 친구들에게 좋아요를 받아 봐요':'자랑 게시판에 올렸어요! 다른 플레이어에게 좋아요를 받아 봐요',3.2);});
 function profScore(id){if(id===PROF.cur)return save.score;try{const s2=JSON.parse(localStorage.getItem(saveKeyOf(id)));return s2&&s2.score||0;}catch(e){return 0;}}
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전';};
 function openFeed(){$('#deco').classList.remove('on');$('#feed').classList.add('on');resetInput();renderFeed();}
+function roomBarHTML(){
+  const tabs=ROOM?`<div class="ftabs"><button data-mode="room" class="${feedMode==='room'?'on':''}">친구 방 ${ROOM}</button><button data-mode="local" class="${feedMode==='local'?'on':''}">이 기기</button></div>`:'';
+  const ctl=ROOM?`<div class="room on"><span>방 코드 <b class="rcode">${ROOM}</b> · 친구에게 이 코드를 알려 주세요</span><button id="bRoomRf">새로고침</button><button id="bRoomOut">방 나가기</button></div>`
+    :`<div class="room"><span>친구 폰과 함께 하려면</span><button id="bRoomNew">친구 방 만들기</button><input id="roomIn" maxlength="6" placeholder="방 코드 6자리" autocapitalize="characters"><button id="bRoomIn">들어가기</button></div>`;
+  return ctl+tabs;}
+let feedBusy=false;
 async function renderFeed(){
-  const posts=await FeedStore.list(),likesOf=id=>posts.filter(p=>p.pid===id).reduce((a,p)=>a+p.likes.length,0);
+  if(feedBusy)return;feedBusy=true;
+  let posts=[],err=null,rp=null;
+  try{posts=await FeedStore.list();if(FeedStore.online){try{await Online.syncPlayer();}catch(e){}rp=await Online.players();}}catch(e){err=e;posts=[];}
+  feedBusy=false;
+  const me=FeedStore.me(),likesOf=id=>posts.filter(p=>p.pid===id).reduce((a,p)=>a+p.likes.length,0);
   const rank=PROF.list.map(p=>({p,sc:profScore(p.id),lk:likesOf(p.id)})).sort((a,b)=>b.sc-a.sc);
-  $('#profBar').innerHTML=`<div class="who">지금 플레이어 <b>${esc(curProfile().name)}</b> · 행운 점수 ${save.score.toLocaleString()}</div>
+  const onlineRank=rp?`<div class="orank"><b>친구 방 순위</b>${rp.length?rp.map((x,i)=>`<span class="${x.uid===me?'me':''}">${i+1}등 ${esc(x.name)} <small>${x.score.toLocaleString()}점 · ♥ ${x.likes}</small></span>`).join(''):'<span>아직 아무도 없어요</span>'}</div>`:'';
+  $('#profBar').innerHTML=roomBarHTML()+onlineRank+`<div class="who">지금 플레이어 <b>${esc(curProfile().name)}</b> · 행운 점수 ${save.score.toLocaleString()}</div>
     <div class="rank">${rank.map((x,i)=>`<button class="${x.p.id===PROF.cur?'me':''}" data-p="${x.p.id}">${i+1}등 ${esc(x.p.name)}<small>${x.sc.toLocaleString()}점 · ♥ ${x.lk}</small></button>`).join('')}</div>
     <div class="addp"><input id="newName" maxlength="10" placeholder="새 플레이어 이름 (예: 아빠)"><button id="bAddP">플레이어 추가</button></div>`;
-  $('#feedList').innerHTML=posts.length?posts.map(p=>{const own=p.pid===PROF.cur,liked=p.likes.includes(PROF.cur);return `<div class="post"><img class="pimg" alt="" src="${p.img}"><div class="pb"><div class="pt">${esc(p.title)}</div><div class="pa">${esc(p.author)} · ${ago(p.t)}</div>
+  if(err){$('#feedList').innerHTML='<div class="fempty"><b>친구 방에 연결하지 못했어요</b><br>인터넷 연결을 확인하고 새로고침을 눌러 보세요. 아래 "이 기기"를 누르면 이 폰 안의 자랑을 볼 수 있어요.</div>';return;}
+  $('#feedList').innerHTML=posts.length?posts.map(p=>{const own=p.pid===me,liked=p.likes.includes(me);return `<div class="post"><img class="pimg" alt="" src="${p.img}"><div class="pb"><div class="pt">${esc(p.title)}</div><div class="pa">${esc(p.author)} · ${ago(p.t)}</div>
     <div class="psp">${p.sp.map(x=>{const t=TIERS[x.t||1];return `<span class="tb sm" style="--tc:${t.col};--tbg:${t.bg}">${'★'.repeat(x.t||1)}<em>${esc(x.n)}</em></span>`;}).join('')}</div>
-    <div class="prow"><span class="psc">행운 점수 ${(p.score||0).toLocaleString()}</span><button class="heart${liked?' on':''}" data-like="${p.id}"${own?' disabled':''}>♥ ${p.likes.length}</button>${own?`<button class="pdel" data-del="${p.id}">지우기</button>`:''}</div></div></div>`;}).join(''):'<div class="fempty"><b>아직 자랑이 없어요</b><br>사육장 → “채집통 꾸미고 자랑하기”에서 첫 자랑을 올려 보세요!</div>';
+    <div class="prow"><span class="psc">행운 점수 ${(p.score||0).toLocaleString()}</span><button class="heart${liked?' on':''}" data-like="${p.id}"${own?' disabled':''}>♥ ${p.likes.length}</button>${own?`<button class="pdel" data-del="${p.id}">지우기</button>`:''}</div></div></div>`;}).join(''):(FeedStore.online?'<div class="fempty"><b>친구 방 '+ROOM+'에 아직 자랑이 없어요</b><br>사육장 → “채집통 꾸미고 자랑하기”에서 첫 자랑을 올려 보세요!</div>':'<div class="fempty"><b>아직 자랑이 없어요</b><br>사육장 → “채집통 꾸미고 자랑하기”에서 첫 자랑을 올려 보세요!</div>');
 }
 $('#feed').addEventListener('click',async e=>{
+  const mb=e.target.closest('button[data-mode]');if(mb){feedMode=mb.dataset.mode;sfx('tap');renderFeed();return;}
+  if(e.target.id==='bRoomNew'){let c='';for(let i=0;i<6;i++)c+=ROOM_ABC[(Math.random()*ROOM_ABC.length)|0];ROOM=c;localStorage.setItem(ROOM_KEY,ROOM);feedMode='room';sfx('rare');toast('친구 방 '+c+'을(를) 만들었어요! 친구에게 코드를 알려 주세요',3.4);renderFeed();return;}
+  if(e.target.id==='bRoomIn'){const c=($('#roomIn').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{6}$/.test(c)){toast('방 코드 6자리를 적어 주세요');return;}ROOM=c;localStorage.setItem(ROOM_KEY,ROOM);feedMode='room';sfx('tap');toast('친구 방 '+c+'에 들어왔어요!');renderFeed();return;}
+  if(e.target.id==='bRoomOut'){ROOM='';localStorage.removeItem(ROOM_KEY);feedMode='local';sfx('tap');toast('친구 방에서 나왔어요. 방 코드를 다시 넣으면 돌아갈 수 있어요',3.2);renderFeed();return;}
+  if(e.target.id==='bRoomRf'){sfx('tap');renderFeed();return;}
   const lk=e.target.closest('button[data-like]');if(lk&&!lk.disabled){if(await FeedStore.like(lk.dataset.like,PROF.cur)){sfx('love');renderFeed();}return;}
   const del=e.target.closest('button[data-del]');if(del){await FeedStore.remove(del.dataset.del,PROF.cur);sfx('tap');renderFeed();return;}
   const pb=e.target.closest('.rank button[data-p]');if(pb&&pb.dataset.p!==PROF.cur){persist();PROF.cur=pb.dataset.p;saveProf();location.reload();return;}
