@@ -1812,6 +1812,21 @@ $('#bPet').addEventListener('click',()=>{sfx('tap');openPets();});
 $('#bTime').addEventListener('click',()=>{sfx('tap');toggleNight();});
 $('#bSnd').addEventListener('click',()=>{soundOn=!soundOn;updIcons();if(AC&&AC.state==='suspended')AC.resume();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
+/* 폰 터치 보정: 화면을 끌어 걷기/둘러보기 한 직후나 다른 손가락이 화면에 닿아 있을 때
+   안드로이드 크롬이 click을 만들지 않아 버튼이 안 눌리는 문제 → 손을 뗄 때(pointerup) 직접 click을 보내요. */
+(()=>{const downs=new Map();let synthAt=-1e9;
+  const tgt=e=>{const el=e.target;return el&&el.closest&&!el.closest('#touch,#act,#shoot')?el:null;};
+  document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const el=tgt(e);if(el)downs.set(e.pointerId,{el,x:e.clientX,y:e.clientY});},true);
+  document.addEventListener('pointercancel',e=>downs.delete(e.pointerId),true);
+  document.addEventListener('pointerup',e=>{const d=downs.get(e.pointerId);downs.delete(e.pointerId);if(!d)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return;
+    const under=document.elementFromPoint(e.clientX,e.clientY);if(!under)return;
+    const btn=d.el.closest('button');if(btn&&(btn.disabled||!btn.contains(under)))return;
+    if(!btn&&under!==d.el&&!d.el.contains(under))return;
+    synthAt=performance.now();d.el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY}));},true);
+  /* 브라우저가 뒤늦게 진짜 click도 보내면 두 번 눌리지 않게 막아요 */
+  document.addEventListener('click',e=>{if(e.isTrusted&&e.pointerType!=='mouse'&&performance.now()-synthAt<800){e.stopImmediatePropagation();e.preventDefault();}},true);
+})();
 function toggleNight(){isNight=!isNight;updIcons();toast(isNight?'밤이 되었어요. 손전등을 켰어요!':'아침이 밝았어요!');if(isNight)tip('night','밤에는 나무 수액에 사슴벌레·장수풍뎅이가 모여요. 밤에만 나오는 동물도 있어요!');}
 
 /* ================= 행동 ================= */
