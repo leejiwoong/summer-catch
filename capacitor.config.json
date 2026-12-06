@@ -1,0 +1,9 @@
+{
+  "appId": "com.smartbear.summercatch",
+  "appName": "여름방학 채집왕",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#5fb2ee",
+    "allowMixedContent": false
+  }
+}
