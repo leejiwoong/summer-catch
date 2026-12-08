@@ -6,11 +6,17 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function validRoom(room) { return room.matches('^[A-Z0-9]{6}$'); }
     function shortStr(v, n) { return v is string && v.size() > 0 && v.size() <= n; }
+    function optStr(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function optInt(d, k, n) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] < n); }
 
     match /rooms/{room}/players/{uid} {
       allow read: if signedIn() && validRoom(room);
       allow create, update: if signedIn() && validRoom(room) && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'score', 'likes', 'updated'])
+        && request.resource.data.keys().hasOnly(['name', 'score', 'likes', 'updated', 'title', 'dex', 'zoo', 'hearts'])
+        && optStr(request.resource.data, 'title', 16)
+        && optInt(request.resource.data, 'dex', 1000)
+        && optInt(request.resource.data, 'hearts', 100000000)
+        && (!('zoo' in request.resource.data) || (request.resource.data.zoo is list && request.resource.data.zoo.size() <= 12))
         && shortStr(request.resource.data.name, 12)
         && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score < 100000000
         && request.resource.data.updated == request.time;
@@ -37,6 +43,46 @@ service cloud.firestore {
         && request.resource.data.likes.diff(resource.data.likes).affectedKeys().hasOnly([request.auth.uid]);
 
       allow delete: if signedIn() && request.auth.uid == resource.data.uid;
+    }
+
+    // v1.3 친구 사육장 하트·선물: 받는 친구만 읽고 지울 수 있음
+    match /rooms/{room}/gifts/{gid} {
+      allow read: if signedIn() && validRoom(room)
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if signedIn() && validRoom(room)
+        && request.resource.data.keys().hasOnly(['from', 'fname', 'to', 'kind', 'created'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to.size() > 0 && request.resource.data.to.size() <= 128
+        && request.resource.data.to != request.auth.uid
+        && shortStr(request.resource.data.fname, 12)
+        && request.resource.data.kind in ['heart', 'gift']
+        && request.resource.data.created == request.time;
+      allow delete: if signedIn() && resource.data.to == request.auth.uid;
+    }
+
+    // v1.3 전체 랭킹: 문서 아이디는 "내 기기 아이디_플레이어", 내 기록만 쓰고 지울 수 있음
+    function lbBase(id) {
+      return signedIn() && id.matches(request.auth.uid + '_[a-z0-9]{1,20}')
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.name, 12)
+        && request.resource.data.title is string && request.resource.data.title.size() <= 16
+        && request.resource.data.updated == request.time;
+    }
+    match /lb/{id} {
+      allow read: if signedIn();
+      allow create, update: if lbBase(id)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'dex', 'score', 'updated'])
+        && request.resource.data.dex is int && request.resource.data.dex >= 0 && request.resource.data.dex <= 1000
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score < 1000000000;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /lbw/{week}/p/{id} {
+      allow read: if signedIn() && week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+      allow create, update: if lbBase(id) && week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'wdex', 'wscore', 'updated'])
+        && request.resource.data.wdex is int && request.resource.data.wdex >= 0 && request.resource.data.wdex <= 1000
+        && request.resource.data.wscore is int && request.resource.data.wscore >= 0 && request.resource.data.wscore < 1000000000;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
   }
 }

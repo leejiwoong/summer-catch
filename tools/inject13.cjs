@@ -1,0 +1,14 @@
+const fs=require('fs');
+let t=fs.readFileSync('www/index.html','utf8');const b=fs.readFileSync('tools/v13.js','utf8');
+if(t.includes('/* ================= v1.3 사육장 육성'))throw 'already';
+const rep=(a,c)=>{const n=t.split(a).length-1;if(n!==1)throw 'count '+n+': '+a.slice(0,60);t=t.replace(a,c);};
+rep("const hunger=p=>clamp(1-(Date.now()-p.fed)/(20*60e3),0,1);","const hunger=p=>clamp(1-(Date.now()-p.fed)/(20*60e3*(1+0.25*((save.res&&save.res.feed)||0))),0,1);");
+rep("'#quest','#shop','#att','#mg'].some(","'#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO'].some(");
+rep("const ok=save.score>=d.cost;return `<button class=\"pi${ok?'':' lock'}\" data-k=\"${d.k}\"${ok?'':' disabled'}>","const ok=decoOk(d);return `<button class=\"pi${ok?'':' lock'}\" data-k=\"${d.k}\"${ok||d.coin?'':' disabled'}>");
+rep("<small>${ok?'':'🔒 '+d.cost.toLocaleString()+'점'}</small>","<small>${ok?'':decoLock(d)}</small>");
+rep("const petImg=p=>{const sp=SPI[p.id];return `<img alt=\"\" src=","const petImg=p=>{const sp=SPI[p.id];return `<img alt=\"\" style=\"${mutCSS(p)}\" src=");
+rep("<span class=\"${x.uid===me?'me':''}\">${i+1}등 ${esc(x.name)} <small>","<span class=\"${x.uid===me?'me':''}\" data-uid=\"${x.uid}\">${i+1}등 ${esc(x.name)}${x.title?` <em class=\"ttl\">${esc(x.title)}</em>`:''} <small>");
+const mk='\n/* ================= 메인 루프';const i=t.indexOf(mk);if(i<0||t.indexOf(mk,i+1)>=0)throw 'marker';
+t=t.slice(0,i)+'\n'+b+t.slice(i);
+fs.writeFileSync('www/index.html',t);
+const s=t.indexOf('<script type="module">'),e=t.indexOf('</script>',s);fs.writeFileSync(process.argv[2],t.slice(s+22,e));console.log('ok');
