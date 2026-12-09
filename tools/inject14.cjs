@@ -1,0 +1,10 @@
+const fs=require('fs');
+let t=fs.readFileSync('www/index.html','utf8');const b=fs.readFileSync('tools/v14.js','utf8');
+if(t.includes('/* ================= v1.4 배포 마무리'))throw 'already';
+const rep=(a,c)=>{const n=t.split(a).length-1;if(n!==1)throw 'count '+n+': '+a.slice(0,60);t=t.replace(a,c);};
+rep("'#achO','#lbO','#cardO','#zooO','#labO'].some(","'#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO'].some(");
+rep("const APP_VER='1.3.0'","const APP_VER='1.4.0'");
+const mk='\n/* ================= 메인 루프';const i=t.indexOf(mk);if(i<0||t.indexOf(mk,i+1)>=0)throw 'marker';
+t=t.slice(0,i)+'\n'+b+t.slice(i);
+fs.writeFileSync('www/index.html',t);
+const s=t.indexOf('<script type="module">'),e=t.indexOf('</script>',s);fs.writeFileSync(process.argv[2],t.slice(s+22,e));console.log('ok');

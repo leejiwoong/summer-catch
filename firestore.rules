@@ -84,5 +84,25 @@ service cloud.firestore {
         && request.resource.data.wscore is int && request.resource.data.wscore >= 0 && request.resource.data.wscore < 1000000000;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
+
+    // v1.4 기록 백업: 백업 코드(10자리)를 아는 사람만 한 개씩 읽을 수 있음. 목록 보기는 막음
+    function validCode(code) { return code.matches('^[A-HJ-NP-Z2-9]{10}$'); }
+    match /backups/{code} {
+      allow get: if signedIn() && validCode(code);
+      allow list: if false;
+      allow create, update: if signedIn() && validCode(code)
+        && request.resource.data.keys().hasOnly(['owner', 'who', 'at', 'name', 'dex', 'pets', 'score', 'ver', 'z', 'updated'])
+        && request.resource.data.owner == request.auth.uid
+        && shortStr(request.resource.data.who, 60)
+        && shortStr(request.resource.data.name, 12)
+        && request.resource.data.ver is string && request.resource.data.ver.size() <= 20
+        && request.resource.data.at is int
+        && request.resource.data.dex is int && request.resource.data.dex >= 0 && request.resource.data.dex <= 1000
+        && request.resource.data.pets is int && request.resource.data.pets >= 0
+        && request.resource.data.score is int && request.resource.data.score >= 0
+        && request.resource.data.z is string && request.resource.data.z.size() > 2 && request.resource.data.z.size() < 900000
+        && request.resource.data.updated == request.time;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
   }
 }
