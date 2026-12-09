@@ -2068,9 +2068,12 @@ function mantisFront(c){_v.set(player.x-c.pos.x,0,player.z-c.pos.z).normalize();
 function turnTo(c,a,rate,dt){let df=a-c.heading;df=Math.atan2(Math.sin(df),Math.cos(df));c.heading+=clamp(df,-rate*dt,rate*dt);}
 function groundMove(c,tx,tz,spd,dt,allowWater){
   const p=c.pos,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<0.05)return true;
-  turnTo(c,Math.atan2(dx,dz),6,dt);const st=Math.min(d,spd*dt),nx=p.x+Math.sin(c.heading)*st,nz=p.z+Math.cos(c.heading)*st;
+  /* v1.8: 큰 동물일수록 천천히 돌고, 많이 틀어야 할 때는 속도를 줄여 제자리에서 돌아요(미끄러짐 없이) */
+  const want=Math.atan2(dx,dz),tr=(c.sp.mode==='beast'?clamp(5.2/(0.55+c.len*0.8),2,6):5)*(c.ind||1);turnTo(c,want,tr,dt);
+  const off=Math.abs(Math.atan2(Math.sin(want-c.heading),Math.cos(want-c.heading))),al=Math.max(0.18,Math.cos(Math.min(off,1.45)));
+  const st=Math.min(d,spd*al*dt),nx=p.x+Math.sin(c.heading)*st,nz=p.z+Math.cos(c.heading)*st;
   if(!allowWater&&isDeep(nx,nz))return true;if(Math.abs(nx)>84||Math.abs(nz)>84)return true;
-  p.x=nx;p.z=nz;{const g=heightAt(p.x,p.z);p.y=allowWater&&c.sp.amph&&g<WATER_Y-0.1?Math.max(g,WATER_Y-c.h*0.6):Math.max(g,allowWater?WATER_Y:-99);}c.moving=spd;return d<0.3;
+  p.x=nx;p.z=nz;{const g=heightAt(p.x,p.z);p.y=allowWater&&c.sp.amph&&g<WATER_Y-0.1?Math.max(g,WATER_Y-c.h*0.6):Math.max(g,allowWater?WATER_Y:-99);}c.moving=spd*al;return d<0.3;
 }
 const dizzyMat=new T.SpriteMaterial({map:starTex,transparent:true,depthWrite:false});
 function stunC(c,sec){c.stun=sec;c.vel.set(0,0,0);c.hop=null;c.dash=null;c.goPerch=null;
@@ -2140,7 +2143,7 @@ function updCreature(c,dt,time){
     orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));
   }
   else if(m==='run'){
-    if(c.dash){c.dash.t+=dt;const k=Math.min(1,c.dash.t/c.dash.d);p.x=lerp(c.dash.a.x,c.dash.b.x,k);p.z=lerp(c.dash.a.z,c.dash.b.z,k);p.y=Math.max(heightAt(p.x,p.z),sp.waterRun?WATER_Y:-99);if(k>=1){c.dash=null;c.cool=0.8;}
+    if(c.dash){c.dash.t+=dt;const k0=Math.min(1,c.dash.t/c.dash.d),k=c.dash.soft?k0*k0*(3-2*k0):1-(1-k0)*(1-k0);p.x=lerp(c.dash.a.x,c.dash.b.x,k);p.z=lerp(c.dash.a.z,c.dash.b.z,k);p.y=Math.max(heightAt(p.x,p.z),sp.waterRun?WATER_Y:-99);if(k>=1){c.dash=null;c.cool=0.8;}
       if(sp.waterRun&&isWater(p.x,p.z)&&Math.random()<dt*14)splash(p,0.25);}
     else if(scare){let a=Math.atan2(dx,dz)+R(-0.8,0.8),d=R(4,7);for(let i=0;i<8;i++){const x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if((sp.waterRun||!isWater(x,z))&&Math.abs(x)<84&&Math.abs(z)<84){c.dash={a:p.clone(),b:new T.Vector3(x,0,z),t:0,d:d/(sp.waterRun?9:7.5)};c.heading=a;break;}a+=R(-1.2,1.2);}}
     orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));
@@ -2158,7 +2161,7 @@ function updCreature(c,dt,time){
       if(c.normal.y<0.5)orient(c.mesh,c.normal,_fw.set(0,c.crV<0?-1:1,0));else orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));
     }else if(c.state==='escape'){c.t-=dt;p.addScaledVector(c.vel,dt);c.vel.y+=0.4*dt;c.heading=Math.atan2(c.vel.x,c.vel.z);orient(c.mesh,_up,_fw.set(c.vel.x,0,c.vel.z));if(c.t<0){removeCreature(c);return;}}
     else if(c.state==='fall'){c.vel.y-=9.8*dt;p.addScaledVector(c.vel,dt);const g=heightAt(p.x,p.z);if(p.y<=g){p.y=g;c.state='crawl';c.vel.set(0,0,0);c.normal.set(0,1,0);}orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));}
-    else if(c.state==='crawl'){c.t-=dt;if(c.t<0){c.heading+=R(-1.2,1.2);c.t=R(1,3);}p.x+=Math.sin(c.heading)*0.12*dt;p.z+=Math.cos(c.heading)*0.12*dt;p.y=heightAt(p.x,p.z);orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));}
+    else if(c.state==='crawl'){c.t-=dt;if(c.t<0){c.heading+=R(-1.2,1.2);c.t=R(1,3);}const cg=Math.max(0,Math.sin(time*3.2+c.phase))*0.22;p.x+=Math.sin(c.heading)*cg*dt;p.z+=Math.cos(c.heading)*cg*dt;p.y=heightAt(p.x,p.z);orient(c.mesh,_up,_fw.set(Math.sin(c.heading),0,Math.cos(c.heading)));}
   }
   else if(m==='swim'){
     c.flee-=dt;c.t-=dt;
@@ -2186,7 +2189,12 @@ function updCreature(c,dt,time){
       if(hs)hs.scale.setScalar(lerp(hs.scale.x,1,dt*4));if(lg)lg.scale.setScalar(lerp(lg.scale.x,1,dt*4));
       if(c.scut>0){/* 게·가재: 옆걸음으로 쏜아아 물로 */c.scut-=dt;_v.set(dx,0,dz).normalize();if(c.scDir===undefined)c.scDir=Math.atan2(_v.x,_v.z);const a=c.scDir+Math.sin(time*9)*0.15;p.x+=Math.sin(a)*1.5*dt;p.z+=Math.cos(a)*1.5*dt;c.scD=(c.scD||0)+1.5*dt;p.y=Math.max(heightAt(p.x,p.z),WATER_Y-0.05);c.heading=a+Math.PI/2;c.moving=1.5;
         if(c.scut<=0||(c.scD>2&&isDeep(p.x,p.z))){splash(p,0.5);sfx('plop');removeCreature(c);return;}}
-      else{c.t-=dt;if(c.wp>0)c.wp-=dt;else if(groundMove(c,c.target.x,c.target.z,sp.speed*(0.7+0.3*Math.sin(time*1.3+c.phase)),dt)||c.t<0){newWalk(c,3);c.t=R(3,8);c.wp=R(0.6,2.8);}}
+      else{c.t-=dt;c.fw=Math.max(0,(c.fw||0)-dt);
+        /* v1.8: 멈추고 출발할 때 천천히 붙고 천천히 서요. 놀라면 몸을 돌려 종종걸음으로 피해요 */
+        const want=c.wp>0&&c.fw<=0?0:sp.speed*(0.7+0.3*Math.sin(time*1.3+c.phase))*(c.fw>0?2.6:1);c.sw=lerp(c.sw||0,want,Math.min(1,dt*(want>(c.sw||0)?2.5:4)));
+        if(c.wp>0&&c.fw<=0){c.wp-=dt;if(c.sw>0.01)groundMove(c,c.target.x,c.target.z,c.sw,dt);}
+        else if(groundMove(c,c.target.x,c.target.z,Math.max(c.sw,0.01),dt)||c.t<0){if(c.fw>0)newWalk(c,4,true);else{newWalk(c,3);c.t=R(3,8);c.wp=R(0.6,2.8);}}}
+      if(!sp.hide&&scare&&c.fw<=0&&c.cool<=0){c.fw=R(1.6,2.6);c.cool=3;newWalk(c,4,true);c.wp=0;}
       if(sp.hide&&scare){c.state='hide';c.t=R(4,7);if(c.dist<8)toast('쏙! 등딱지 속으로 숨었어요. 지금 잡기 쉬워요');}
       if(sp.sting&&hd<1.3&&c.cool<=0&&!fainted){hurt(1,'전갈 침에 쏘였어요! 따끔!',p);c.cool=2.5;c.sting=0.4;}
       if(c.piv.ball)c.piv.ball.rotation.x+=dt*c.moving*14;
@@ -2218,7 +2226,7 @@ function updCreature(c,dt,time){
       c.t-=dt;
       if(c.pause>0){c.pause-=dt;acc(0);/* 두리번거리기 */c.lookT=(c.lookT||0)-dt;if(c.lookT<0){c.lookT=R(0.7,1.6);c.lookA=c.heading+R(-1.3,1.3);}turnTo(c,c.lookA??c.heading,2,dt);}
       else{spd=acc(sp.ws*(c.gait||1));if(groundMove(c,tx,tz,spd,dt,AM)||c.t<0){newWalk(c,8);c.t=R(5,10);c.pause=R(1,4);c.gait=Math.random()<0.15?1.7:R(0.6,1.2);c.lookA=c.heading;}}
-      if(AG&&hd<AG&&(c.cool<=0||c.angry>0)&&!fainted){c.state='warn';c.t=0.9;sfx('growl');if(c.dist<14)toast(`${sp.name}이(가) 화났어요! 그물을 던져요!`);tip('beast','그물 버튼을 꾹 눌러 거리를 맞추고 손을 떼면 그물이 날아가요!');}
+      if(AG&&hd<AG&&(c.cool<=0||c.angry>0)&&!fainted){c.state='warn';c.t=0.9;sfx('growl');if(c.dist<14)toast(`${sp.name}${josa(sp.name,'이','가')} 화났어요! 그물을 던져요!`);tip('beast','그물 버튼을 꾹 눌러 거리를 맞추고 손을 떼면 그물이 날아가요!');}
       else if(!AG&&scare)toFlee();
       else if(!AG&&c.cool<=0&&hd<rad*2.2&&player.speed>0.3){c.state='alert';c.t=R(1.1,2.2);}
       else if(!AG&&small&&c.cool<=0&&player.speed<0.15&&hd>3.6&&hd<9&&Math.random()<dt*0.12){c.state='curious';c.t=R(5,8);}
@@ -2514,7 +2522,7 @@ function catchChance(c){
 }
 function swingHit(){
   camera.getWorldDirection(camDir);const c=findTarget(3.3,0.7);if(!c)return;const sp=c.sp;
-  if(sp.mode==='beast'&&c.stun<=0){sfx('miss');toast(`${sp.name}은(는) 그물로 먼저 묶어야 잡을 수 있어요!`);if(sp.retaliate)c.angry=12;if(sp.aggro||c.angry>0){c.state='warn';c.t=0.5;}else{c.state='flee';c.t=4;newWalk(c,14,true);}return;}
+  if(sp.mode==='beast'&&c.stun<=0){sfx('miss');toast(`${sp.name}${josa(sp.name,'은','는')} 그물로 먼저 묶어야 잡을 수 있어요!`);if(sp.retaliate)c.angry=12;if(sp.aggro||c.angry>0){c.state='warn';c.t=0.5;}else{c.state='flee';c.t=4;newWalk(c,14,true);}return;}
   if(Math.random()<catchChance(c)){
     if(sp.tailDrop&&c.stun<=0&&Math.random()<0.3){tailPiece(c.pos);sfx('miss');toast('앗! 꼬리만 잡혔다! 장지뱀은 꼬리를 끊고 도망가요');c.cool=0;c.dash={a:c.pos.clone(),b:c.pos.clone().add(new T.Vector3(R(-5,5),0,R(-5,5))),t:0,d:0.6};return;}
     gotIt(c,'swing');return;
@@ -2542,7 +2550,7 @@ function stoneResult(s){
   if(!hit){toast(pick(['앗, 아무것도 없네!','텅 비었어요. 다음 돌을 들춰 봐요!','개미만 우르르~']));sfx('miss');return;}
   const sp=SPI[hit];
   if(hit==='scorp'&&Math.random()<0.3){hurt(1,'돌 밑 전갈에게 쏘였어요! 따끔!',{x:s.x,z:s.z});return;}
-  if((hit==='cray'||hit==='crab')&&Math.random()<0.25){scuttle(sp,s);toast(`${sp.name}이(가) 쌩! 도망갔어요`);sfx('miss');return;}
+  if((hit==='cray'||hit==='crab')&&Math.random()<0.25){scuttle(sp,s);toast(`${sp.name}${josa(sp.name,'이','가')} 쌩! 도망갔어요`);sfx('miss');return;}
   startCine({sp,rare:!!(sp.rare&&Math.random()<sp.rare.p*luck()),size:rollSize(sp)},null,'stone',{x:s.x,y:s.y,z:s.z});
 }
 
@@ -2852,7 +2860,7 @@ function openCatch(o){
 function closeCatch(free){
   $('#catch').classList.remove('on');pvSpin=false;closeDio();$('#cArt').classList.remove('hid');if(pvR.getPixelRatio()!==1){pvR.setPixelRatio(1);pvR.setSize(480,360,false);}
   if(free){save.nature++;sfx('free');toast('잘 가~! 자연 점수 +1 (희귀종을 만날 확률이 조금 올라가요)');}
-  else if(cur){save.pets.push({uid:save.uid++,id:cur.sp.id,size:cur.size,rare:cur.rare,fed:Date.now()-8*60e3,born:0,gen:1});sfx('tap');toast(`${cur.rare?cur.sp.rare.name:cur.sp.name}을(를) 사육장에 넣었어요! 먹이를 주러 가 볼까요?`);tip('pets','오른쪽 위 사육장 버튼에서 먹이를 주고, 두 마리를 키우면 아기가 태어나요!');}
+  else if(cur){save.pets.push({uid:save.uid++,id:cur.sp.id,size:cur.size,rare:cur.rare,fed:Date.now()-8*60e3,born:0,gen:1});sfx('tap');toast(`${cur.rare?cur.sp.rare.name:cur.sp.name}${josa(cur.rare?cur.sp.rare.name:cur.sp.name,'을','를')} 사육장에 넣었어요! 먹이를 주러 가 볼까요?`);tip('pets','오른쪽 위 사육장 버튼에서 먹이를 주고, 두 마리를 키우면 아기가 태어나요!');}
   persist();cur=null;
 }
 $('#bKeep').addEventListener('click',()=>closeCatch(false));
@@ -3199,7 +3207,7 @@ function checkEggs(){
   const t=Date.now(),done=save.eggs.filter(e=>e.hatch<=t);if(!done.length)return;
   save.eggs=save.eggs.filter(e=>e.hatch>t);
   for(const e of done){const room=save.pets.filter(p=>p.id===e.id).length<12&&save.pets.length<80;if(room)save.pets.push({uid:save.uid++,id:e.id,size:e.size,rare:e.rare,fed:t,born:t,gen:e.gen||2});}
-  persist();const sp=SPI[done[0].id];toast(`아기 ${sp.name}이(가) 태어났어요!${done.some(e=>e.rare)?' 희귀한 색이에요!':''}`,3.2);sfx('rare');
+  persist();const sp=SPI[done[0].id];toast(`아기 ${sp.name}${josa(sp.name,'이','가')} 태어났어요!${done.some(e=>e.rare)?' 희귀한 색이에요!':''}`,3.2);sfx('rare');
   if($('#pets').classList.contains('on'))renderPets();else $('#bPet').classList.add('dot');
 }
 setInterval(()=>{checkEggs();if($('#pets').classList.contains('on')&&vvSp){const cd=(save.breedCD[vvSp.id]||0)-Date.now();if(cd>-2000||save.eggs.some(e=>e.id===vvSp.id)){const L=$('#pList').scrollTop;renderPetsLite();$('#pList').scrollTop=L;}}},1000);
@@ -3388,7 +3396,7 @@ async function renderFeed(){
 }
 $('#feed').addEventListener('click',async e=>{
   const mb=e.target.closest('button[data-mode]');if(mb){feedMode=mb.dataset.mode;sfx('tap');renderFeed();return;}
-  if(e.target.id==='bRoomNew'){let c='';for(let i=0;i<6;i++)c+=ROOM_ABC[(Math.random()*ROOM_ABC.length)|0];ROOM=c;localStorage.setItem(ROOM_KEY,ROOM);feedMode='room';sfx('rare');toast('친구 방 '+c+'을(를) 만들었어요! 친구에게 코드를 알려 주세요',3.4);renderFeed();return;}
+  if(e.target.id==='bRoomNew'){let c='';for(let i=0;i<6;i++)c+=ROOM_ABC[(Math.random()*ROOM_ABC.length)|0];ROOM=c;localStorage.setItem(ROOM_KEY,ROOM);feedMode='room';sfx('rare');toast('친구 방 '+c+josa(c,'을','를')+' 만들었어요! 친구에게 코드를 알려 주세요',3.4);renderFeed();return;}
   if(e.target.id==='bRoomIn'){const c=($('#roomIn').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{6}$/.test(c)){toast('방 코드 6자리를 적어 주세요');return;}ROOM=c;localStorage.setItem(ROOM_KEY,ROOM);feedMode='room';sfx('tap');toast('친구 방 '+c+'에 들어왔어요!');renderFeed();return;}
   if(e.target.id==='bRoomOut'){ROOM='';localStorage.removeItem(ROOM_KEY);feedMode='local';sfx('tap');toast('친구 방에서 나왔어요. 방 코드를 다시 넣으면 돌아갈 수 있어요',3.2);renderFeed();return;}
   if(e.target.id==='bRoomRf'){sfx('tap');renderFeed();return;}
@@ -3413,7 +3421,7 @@ function openTravel(){
 $('#rGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||b.disabled)return;travelTo(b.dataset.r);});
 $('#bTrX').addEventListener('click',()=>$('#travel').classList.remove('on'));
 function travelTo(id){
-  $('#travel').classList.remove('on');$('#fText').textContent=`${REGIONS[id].name}(으)로 날아가는 중…`;$('#flight').classList.add('on');sfx('plane');
+  $('#travel').classList.remove('on');$('#fText').textContent=`${REGIONS[id].name}${josaRo(REGIONS[id].name)} 날아가는 중…`;$('#flight').classList.add('on');sfx('plane');
   setTimeout(()=>{buildRegion(id,true);},120);
   setTimeout(()=>{$('#flight').classList.remove('on');toast(`${REG.name}에 도착! (${REG.flag})`,3);tip('arr_'+REG.id,REG.id==='savanna'?'사자·하마·악어는 아주 위험해요! 그물을 준비하세요':REG.id==='outback'?'빌라봉 연못에는 바다악어가 숨어 있어요. 조심!':REG.id==='jungle'?'강가의 카이만을 조심하세요!':'');},2900);
 }
@@ -3494,7 +3502,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO'].some(s=>$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.7.0';
+const APP_VER='1.8.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -3577,7 +3585,7 @@ function uxQTick(){
   if(now-UXQ.since<5){UXQ.slow=0;return;}/* 출발·여행 직후 로딩 끊김은 세지 않아요 */
   if(fps<40&&++UXQ.slow<2)return;
   if(fps<40){UXQ.good=0;UXQ.slow=0;
-    if(QL>0){UXQ.bad.add(QL);setQuality(QL-1);toast(`부드럽게 움직이도록 화질을 '${['가볍게','고화질'][QL]}'(으)로 맞췄어요`);}
+    if(QL>0){UXQ.bad.add(QL);setQuality(QL-1);toast(`부드럽게 움직이도록 화질을 '${['가볍게','고화질'][QL]}'로 맞췄어요`);}
     else if(!UXQ.low){UXQ.low=true;setQuality(0);toast('더 부드럽게: 화면 해상도를 조금 낮췄어요');}}
   else if(fps>=56){if(++UXQ.good>=4){UXQ.good=0;if(UXQ.low){UXQ.low=false;UXQ.bad.add(-1);setQuality(0);}else if(QL<UXQ.cap&&!UXQ.bad.has(QL+1))setQuality(QL+1);}}
   else UXQ.good=0;
@@ -4321,7 +4329,7 @@ checkEggs=function(){
     if(room){const p={uid:save.uid++,id:e.id,size:e.size,rare:e.rare,fed:t,born:t,gen:e.gen||2,aff:10,at:t};if(e.mut&&MUT[e.mut]){p.mut=e.mut;mut=p;}save.pets.push(p);born++;}}
   if(born){save.st.hatch=S13('hatch')+born;if(mut){save.st.mut=S13('mut')+1;save.rp+=5;}}
   persist();const sp=SPI[done[0].id];
-  toast(mut?`✨ ${MUT[mut.mut].n} ${sp.name} 변이 아기가 태어났어요! 연구 포인트 +5`:`아기 ${sp.name}이(가) 태어났어요!${done.some(e=>e.rare)?' 희귀한 색이에요!':''}`,3.4);sfx('rare');achSoon();
+  toast(mut?`✨ ${MUT[mut.mut].n} ${sp.name} 변이 아기가 태어났어요! 연구 포인트 +5`:`아기 ${sp.name}${josa(sp.name,'이','가')} 태어났어요!${done.some(e=>e.rare)?' 희귀한 색이에요!':''}`,3.4);sfx('rare');achSoon();
   if($('#pets').classList.contains('on'))renderPets();else $('#bPet').classList.add('dot');};
 
 /* ---- 사육장 목록: 호감도 · 변이 표시 ---- */
@@ -4380,7 +4388,7 @@ let buyK13=null,buyT13=0;
 $('#palItems').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const d=DECOR_BY[b.dataset.k];if(!d||!d.coin||save.furn[d.k])return;e.stopImmediatePropagation();
   if(save.coins<d.cost){toast(`코인이 모자라요 (🪙${d.cost.toLocaleString()} 필요). 친구를 잡거나 사육장 수확으로 모아 봐요`,3);sfx('miss');return;}
   if(buyK13!==d.k||Date.now()-buyT13>4000){buyK13=d.k;buyT13=Date.now();toast(`${d.n}: 🪙${d.cost.toLocaleString()} · 한 번 더 누르면 사요`,3);sfx('tap');return;}
-  buyK13=null;pay(d.cost,0);updCoins();save.furn[d.k]=1;qev('furn',1);persist();sfx('rare');toast(`${d.n}을(를) 샀어요! 눌러서 채집통에 놓아 보세요`,3);renderDeco();},true);
+  buyK13=null;pay(d.cost,0);updCoins();save.furn[d.k]=1;qev('furn',1);persist();sfx('rare');toast(`${d.n}${josa(d.n,'을','를')} 샀어요! 눌러서 채집통에 놓아 보세요`,3);renderDeco();},true);
 
 /* ================= 업적 · 칭호 ================= */
 const ACH=[],ACH_BY={},ACH_CAT=['수집','포획','사육','모험','친구'];
@@ -4635,10 +4643,10 @@ $('#bLab').addEventListener('click',()=>{sfx('tap');openLab();});
 $('#achO').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='bCard2'){sfx('tap');openCard();return;}
   if(b.dataset.c!==undefined){achCat13=+b.dataset.c;sfx('tap');renderAch();return;}
-  if(b.dataset.ti!==undefined){save.title=b.dataset.ti;persist();sfx('tap');lbDirty13=true;renderAch();toast(b.dataset.ti?`칭호 「${ACH_BY[b.dataset.ti].ti}」을(를) 달았어요!`:'칭호를 뗐어요');return;}
+  if(b.dataset.ti!==undefined){save.title=b.dataset.ti;persist();sfx('tap');lbDirty13=true;renderAch();toast(b.dataset.ti?`칭호 「${ACH_BY[b.dataset.ti].ti}」${josa(ACH_BY[b.dataset.ti].ti,'을','를')} 달았어요!`:'칭호를 뗐어요');return;}
   const id=b.dataset.a;if(!id||b.disabled)return;const a=ACH_BY[id];if(!a||save.ach[id]||!achDone(a))return;
   save.ach[id]=1;save.achSeen[id]=1;addCur(a.rw.c,a.rw.s);sfx('rare');vib(HAP.rare);
-  if(a.ti){if(!save.title)save.title=id;toast(`새 칭호 「${a.ti}」을(를) 얻었어요! 위에서 칭호를 골라 달 수 있어요`,3.4);}else toast(`업적 보상: ${rwTxt(a.rw)}`);
+  if(a.ti){if(!save.title)save.title=id;toast(`새 칭호 「${a.ti}」${josa(a.ti,'을','를')} 얻었어요! 위에서 칭호를 골라 달 수 있어요`,3.4);}else toast(`업적 보상: ${rwTxt(a.rw)}`);
   persist();renderAch();updAchDot();});
 $('#labO').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||b.disabled)return;const r=RES.find(x=>x.k===b.dataset.r),l=save.res[r.k]||0,c=r.cost[l];
   if(c===undefined||save.rp<c)return;save.rp-=c;save.res[r.k]=l+1;qev('research',1);persist();sfx('rare');toast(`${r.i} ${r.n} Lv.${l+1} 완료! ${r.d(l+1)}`,3);renderLab();});
@@ -5154,11 +5162,11 @@ const _cc15=catchChance;catchChance=function(c){if(c.sp.mode!=='bird')return _cc
   let p=c.st==='ground'?c.sp.catch*(player.speed<0.25?1.15:1):c.sp.catch*0.5;if(gearOn('net','gold'))p*=1.08;if(gearOn('net','fast')&&b15Air(c))p*=1.2;return Math.min(0.95,p);};
 const _sw15=swingHit;swingHit=function(){camera.getWorldDirection(camDir);const c=findTarget(3.3,0.7);if(!c||c.sp.mode!=='bird')return _sw15();
   if(Math.random()<catchChance(c)){gotIt(c,'swing');return;}
-  sfx('miss');toast(c.sp.b.big&&c.stun<=0?`${c.sp.name}은(는) 그물로 먼저 묶어야 잡을 수 있어요!`:pick(['푸드덕! 날아가 버렸어요','놓쳤다! 앉아 있을 때 살금살금 다가가요','그물 발사기로 날고 있을 때도 잡을 수 있어요!']));
+  sfx('miss');toast(c.sp.b.big&&c.stun<=0?`${c.sp.name}${josa(c.sp.name,'은','는')} 그물로 먼저 묶어야 잡을 수 있어요!`:pick(['푸드덕! 날아가 버렸어요','놓쳤다! 앉아 있을 때 살금살금 다가가요','그물 발사기로 날고 있을 때도 잡을 수 있어요!']));
   if(c.stun<=0)b15Flush(c,true);};
 const _nc15=netCatch;netCatch=function(c,net){
   if(c.sp.mode==='bird'&&c.sp.b.big&&c.stun<=0){if(net){scene.remove(net.g);net.state='done';}qev('net',1);stunC(c,12);wrapC(c,12);c.vy=0;
-    toast(`그물에 꽁꽁! ${c.sp.name}이(가) 떨어졌어요. 다가가서 잡기 버튼!`,3);tip('bigbird','큰 맹금류는 그물에 묶여 떨어진 동안 가까이 가서 잡기 버튼을 눌러요!');return;}
+    toast(`그물에 꽁꽁! ${c.sp.name}${josa(c.sp.name,'이','가')} 떨어졌어요. 다가가서 잡기 버튼!`,3);tip('bigbird','큰 맹금류는 그물에 묶여 떨어진 동안 가까이 가서 잡기 버튼을 눌러요!');return;}
   if(c.sp.mode==='bird'){c.vy=0;if(c.dist<30)b15Call(c.sp.b.call,0.8);}
   return _nc15(c,net);};
 const _gi15=gotIt;gotIt=function(c,how){if(!cine&&!(typeof MG!=='undefined'&&MG.on)&&c&&!c.gone&&c.sp.mode==='bird'&&!c.q15){c.q15=1;qev('bird',1);}return _gi15(c,how);};
@@ -5418,6 +5426,9 @@ const deepAt=(x,z,d)=>heightAt(x,z)<WATER_Y-d;
 function nearWaterPt(x,z,maxR,depth){for(let r=0;r<=maxR;r+=0.75){const n=Math.max(1,Math.round(r*4));for(let i=0;i<n;i++){const a=i/n*6.283,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(Math.abs(px)<83&&Math.abs(pz)<83&&deepAt(px,pz,depth))return [px,pz];}}return null;}
 function nearLandPt(x,z,maxR){for(let r=0.5;r<=maxR;r+=0.5){const n=Math.max(4,Math.round(r*5));for(let i=0;i<n;i++){const a=i/n*6.283,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(Math.abs(px)<83&&Math.abs(pz)<83&&heightAt(px,pz)>WATER_Y+0.05)return [px,pz];}}return null;}
 const vmSet=()=>new Set(Object.values(vm17));
+/* 탈것 몸체(앞·가운데·뒤 점)가 기둥·동물에 박히지 않게 밀어내요 */
+function vehPush(cx,cz,m){const L=RIDE.id.includes('jeep')?1.25:RIDE.id==='motorboat'?1.2:RIDE.id==='canoe'?1.05:0;const sh=Math.sin(RIDE.h),ch=Math.cos(RIDE.h);let hit=false;
+  for(const o of L?[0,L,-L]:[0]){const px=player.x-sh*o,pz=player.z-ch*o,dx=px-cx,dz=pz-cz,d=Math.hypot(dx,dz);if(d<m&&d>0.001){player.x+=dx/d*(m-d);player.z+=dz/d*(m-d);hit=true;}}return hit;}
 function vehDrop(){if(RIDE.mesh){scene.remove(RIDE.mesh);const keep=vmSet();RIDE.mesh.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(!keep.has(o.material))o.material.dispose();}});RIDE.mesh=null;}RIDE.park=null;}
 function rideToggle(){const r=REG.id;
   if(RIDE.on){const V=VEH[RIDE.id];let tx=player.x,tz=player.z;
@@ -5471,7 +5482,10 @@ function rideFrame(dt){dustUpd(dt);rideBtn();
   const nx=player.x-Math.sin(RIDE.h)*RIDE.v*dt,nz=player.z-Math.cos(RIDE.h)*RIDE.v*dt;let ok=true;
   if(V.water){if(!deepAt(nx,nz,0.12)){ok=false;if(now-RIDE.warnT>3){RIDE.warnT=now;toast('얕은 물가예요. 내리려면 탈것 버튼을 눌러요',2.2);}}}
   else if(deepAt(nx,nz,0.4)){ok=false;if(now-RIDE.warnT>3){RIDE.warnT=now;toast('물이 깊어서 못 가요',1.8);}}
-  if(ok){const ox=player.x,oz=player.z;player.x=nx;player.z=nz;if(!V.water)collide();else{player.x=clamp(player.x,-84,84);player.z=clamp(player.z,-84,84);}
+  if(ok){const ox=player.x,oz=player.z;player.x=nx;player.z=nz;if(!V.water){collide();if(RIDE.id.includes('jeep'))for(const t of W.trees){if(Math.abs(t.x-player.x)>4||Math.abs(t.z-player.z)>4)continue;if(vehPush(t.x,t.z,t.rb+0.95))RIDE.v*=0.5;}}else{player.x=clamp(player.x,-84,84);player.z=clamp(player.z,-84,84);}
+    /* 큰 동물과 부딪히면 멈춰요(동물을 뚫고 지나가지 않게) */
+    {const vr=RIDE.id.includes('jeep')?0.95:RIDE.id==='motorboat'?1.0:RIDE.id==='canoe'?0.6:0.45;for(const c of creatures){if(c.gone||c.dist>8||c.sp.mode==='fly'||c.sp.mode==='bird'&&c.st!=='ground'||c.sp.mode==='swim'||c.sp.mode==='stone'||c.sp.mode==='perch')continue;
+      if(c.len<0.35||Math.abs(c.pos.y-groundY(player.x,player.z))>2.5)continue;if(vehPush(c.pos.x,c.pos.z,vr+Math.max(0.2,c.len*0.45))){RIDE.v*=0.2;if(now-RIDE.warnT>2.5){RIDE.warnT=now;toast(`${c.sp.name}${josa(c.sp.name,'이','가')} 앞을 막고 있어요`,1.6);}}}}
     const moved=Math.hypot(player.x-ox,player.z-oz);if(moved<RIDE.v*dt*0.5)RIDE.v*=0.6;RIDE.dAcc+=moved;save.veh.dist+=moved;}else RIDE.v*=0.3;
   if(RIDE.dAcc>40){RIDE.dAcc=0;persist();achSoon();}
   RIDE.px=player.x;RIDE.pz=player.z;
@@ -5512,7 +5526,7 @@ const _rs17=renderShop;renderShop=function(){if(shopTab!=='veh')return _rs17();
       h+='</div>';}}
   $('#sBody').innerHTML=h;};
 $('#sBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||shopTab!=='veh')return;const d=b.dataset;
-  if(d.vbuy){const V=VEH[d.vbuy];if(save.veh.own[d.vbuy]||!canPay(V.c,V.s))return;pay(V.c,V.s);save.veh.own[d.vbuy]={s:0,q:0};save.veh.sel[V.reg]=d.vbuy;sfx('rare');vib([30,40,30]);toast(`${V.i} ${V.n}을(를) 샀어요! ${REGIONS[V.reg].name}에서 오른쪽 아래 탈것 버튼으로 타요`,3.4);achSoon();}
+  if(d.vbuy){const V=VEH[d.vbuy];if(save.veh.own[d.vbuy]||!canPay(V.c,V.s))return;pay(V.c,V.s);save.veh.own[d.vbuy]={s:0,q:0};save.veh.sel[V.reg]=d.vbuy;sfx('rare');vib([30,40,30]);toast(`${V.i} ${V.n}${josa(V.n,'을','를')} 샀어요! ${REGIONS[V.reg].name}에서 오른쪽 아래 탈것 버튼으로 타요`,3.4);achSoon();}
   else if(d.vup){const [id,k]=d.vup.split(':'),o=save.veh.own[id];if(!o||o[k]>=3)return;const c=vehCost(id,k,o[k]);if(!canPay(c))return;pay(c);o[k]++;sfx('rare');toast(`${VEH[id].i} ${VEH_UP[k].n} Lv.${o[k]}! ${VEH_UP[k].d(o[k])}`,2.6);achSoon();}
   else if(d.vride){if(RIDE.on&&RIDE.id===d.vride)return;save.veh.sel[REG.id]=d.vride;$('#shop').classList.remove('on');if(RIDE.on)rideToggle();setTimeout(()=>rideToggle(),60);return;}
   else return;persist();updCoins();renderShop();rideBtn();});
@@ -5523,7 +5537,71 @@ A13('vehtune',3,'튜닝 장인','탈것 하나를 속도 Lv.3까지 강화',()=>
 A13('ride1k',3,'씽씽 1km','탈것으로 1km 달리기',()=>Math.floor(save.veh.dist),1000,{c:250,s:6});
 /* 뒤로 버튼: 탑승 중이면 먼저 내려요(창이 없을 때) */
 const _ob17=onBack14;onBack14=function(){if(RIDE.on&&!paused()&&!document.querySelector('.ov.on')&&!(menuP&&menuP.classList.contains('open'))){rideToggle();return;}return _ob17();};
-if(window.__dbg)Object.assign(window.__dbg,{RIDE,VEH,rideToggle,vehModel,vehStats,back:()=>onBack14(),get joy(){return joy;}});
+if(window.__dbg)Object.assign(window.__dbg,{RIDE,VEH,rideToggle,vehModel,vehStats,back:()=>onBack14(),get joy(){return joy;},get W(){return W;}});
+/* END v17 */
+/* ================= v1.8 동물 움직임: 부드러운 방향 전환 · 경사 따라 눕기 · 개체별 템포 · 무리 이동 · 함께 도망 =================
+   - 그림(옆모습) 동물은 방향을 바꿀 때 종이 인형처럼 휙 뒤집히지 않고 얇아졌다 돌아서요. 비탈에서는 몸이 경사를 따라 기울어요.
+   - 위에서 본 그림·3D 동물은 보이는 방향을 부드럽게 따라 돌리고, 땅 기울기에 맞춰 눕혀요.
+   - 개체마다 걸음 템포(0.85~1.15배)가 달라요. 얼룩말·스프링복·미어캣·캥거루 등은 무리로 다니고, 하나가 놀라면 함께 도망가요.
+   - 물고기 떼는 앞선 친구를 따라 헤엄치고, 하나가 놀라면 같이 흩어져요. 도마뱀은 가끔 혼자 짧게 종종 뛰어다녀요. */
+const HERD18={zebra:4,springbok:5,meerkat:4,roo:3,capybara:3,emu:2,giraffe:2,elephant:3,warthog:2,bighorn:3,gorani:2,tapir:2,monkey:3,jackrabbit:2,wombat:2};
+const SCHOOL18={neon:1,piranha:1,medaka:1,pirami:1,angel:1,tilapia:1,rainbow:1,pupfish:1,bitterling:1,beodeul:1,tadpole:1};
+const M18={on:true,tilt:new T.Quaternion(),n:new T.Vector3(),a:new T.Vector3(),b:new T.Vector3(),cr:new T.Vector3(),up:new T.Vector3(0,1,0),fr:0};
+const GROUND18={walk:1,beast:1,run:1,hop:1,snake:1};
+function tnorm18(x,z,e,out){const hx=heightAt(x-e,z)-heightAt(x+e,z),hz=heightAt(x,z-e)-heightAt(x,z+e);return out.set(hx,2*e,hz).normalize();}
+/* 같은 종 무리: 태어날 때 근처 무리 곁에 서요 */
+const _mc18=makeCreature;makeCreature=function(sp,spot){const c=_mc18(sp,spot);try{
+  c.ind=R(0.85,1.15);
+  const n=HERD18[sp.id];if(n&&sp.mode==='beast'){let best=null,bd=40;for(const o of creatures){if(o===c||o.sp.id!==sp.id||o.gone)continue;const d=Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z);if(d<bd){const k=creatures.filter(q=>q.herd===(o.herd||o)&&!q.gone).length;if(k<n){bd=d;best=o;}}}
+    if(best){const L=best.herd||best;for(let i=0;i<8;i++){const a=R(0,6.283),r=R(1.6,4),x=L.pos.x+Math.sin(a)*r,z=L.pos.z+Math.cos(a)*r;if(Math.abs(x)<84&&Math.abs(z)<84&&!isWater(x,z)){c.pos.set(x,heightAt(x,z),z);c.home.copy(L.home);c.target.copy(c.pos);c.herd=L;c.heading=L.heading+R(-0.5,0.5);break;}}}}
+  }catch(e){}return c;};
+/* 무리는 우두머리 근처로 목적지를 잡아요 */
+const _nw18=newWalk;newWalk=function(c,r,away){_nw18(c,r,away);if(away||!c.herd||c.herd.gone)return;const L=c.herd;
+  const x=lerp(c.target.x,L.target.x+R(-2.5,2.5),0.7),z=lerp(c.target.z,L.target.z+R(-2.5,2.5),0.7);if(Math.abs(x)<84&&Math.abs(z)<84&&!isWater(x,z))c.target.set(x,heightAt(x,z),z);};
+/* 물고기 떼: 가까운 같은 종(먼저 태어난 친구)을 따라가요 */
+const _ns18=newSwim;newSwim=function(c){_ns18(c);if(!SCHOOL18[c.sp.id])return;let L=null,bd=4.5;for(const o of creatures){if(o===c)break;if(o.sp!==c.sp||o.gone)continue;const d=Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z);if(d<bd){bd=d;L=o;}}
+  if(L){const x=L.target.x+R(-0.8,0.8),z=L.target.z+R(-0.8,0.8);if(isDeep(x,z))c.target.set(x,c.pos.y,z);}};
+function alarm18(c){const sp=c.sp;
+  if(sp.mode==='beast'&&!sp.aggro){const L=c.herd||c;for(const o of creatures){if(o===c||o.gone||o.sp.id!==sp.id||o.stun>0)continue;if((o.herd||o)!==L&&Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z)>9)continue;
+      if(o.state==='wander'||o.state==='alert'||o.state==='look'||o.state==='curious'){o.state='flee';o.t=R(2.8,4.5);o.zig=0;const dx=c.target.x-c.pos.x,dz=c.target.z-c.pos.z,x=o.pos.x+dx*R(0.8,1.1)+R(-2,2),z=o.pos.z+dz*R(0.8,1.1)+R(-2,2);
+        if(Math.abs(x)<84&&Math.abs(z)<84&&!isWater(x,z))o.target.set(x,heightAt(x,z),z);else newWalk(o,14,true);}}}
+  else if(sp.mode==='swim'){for(const o of creatures){if(o===c||o.gone||o.sp!==sp||o.flee>0)continue;if(Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z)>3.5)continue;
+      const x=o.pos.x+(c.target.x-c.pos.x)+R(-0.6,0.6),z=o.pos.z+(c.target.z-c.pos.z)+R(-0.6,0.6);if(isDeep(x,z)){o.target.set(x,o.pos.y,z);o.flee=0.9;o.cool=0.6;}}}}
+/* 매 프레임: 원래 움직임 뒤에 보이는 자세만 다듬어요 */
+const _uc18=updCreature;updCreature=function(c,dt,t){
+  const sp=c.sp,m=sp.mode,pre=c.state,pf=c.flee||0;
+  /* 개체별 템포: 묶이거나 잡히는 중이 아닐 때만 */
+  let k=c.stun>0||m==='bird'||m==='stone'?1:(c.ind||1);
+  /* 도마뱀: 가끔 혼자 짧게 종종(겁먹지 않았을 때) */
+  if(m==='run'&&!c.dash&&c.stun<=0&&c.dist>4&&c.dist<40&&Math.random()<dt*0.07){let a=c.heading+R(-1.6,1.6);const d=R(0.6,1.6);for(let i=0;i<5;i++){const x=c.pos.x+Math.sin(a)*d,z=c.pos.z+Math.cos(a)*d;if(!isWater(x,z)&&Math.abs(x)<84&&Math.abs(z)<84){c.dash={a:c.pos.clone(),b:new T.Vector3(x,0,z),t:0,d:d/R(2,3.2),soft:1};c.heading=a;break;}a+=R(-1,1);}}
+  _uc18(c,dt*k,t);
+  if(c.gone||!c.mesh||!c.mesh.parent)return;
+  if((m==='beast'&&c.state==='flee'&&pre!=='flee')||(m==='swim'&&c.flee>0&&pf<=0))alarm18(c);
+  if(!M18.on||!c.mesh.visible||c.dist>55||c.stun>0)return;
+  const A=c.art,side=A&&A.side;
+  const ground=GROUND18[m]||(m==='perch'&&(c.state==='crawl'||c.state==='fall'));
+  if(!ground)return;
+  /* 땅 기울기(3프레임마다 새로 재고 부드럽게) */
+  const L=Math.max(0.25,c.len*0.5);
+  if(!c.sn)c.sn=new T.Vector3(0,1,0);
+  if((c.nT=(c.nT||0)-dt)<0){c.nT=0.07+Math.random()*0.04;tnorm18(c.pos.x,c.pos.z,L,M18.n);if(M18.n.y<0.5)M18.n.set(0,1,0);c.sn.lerp(M18.n,0.5).normalize();}
+  if(side){/* 옆모습 그림: 뒤집기를 부드럽게 + 비탈에서 앞쪽이 들리게 */
+    A.fx=A.fx===undefined?A.flip:A.fx;A.fx=lerp(A.fx,A.flip,Math.min(1,dt*9));const sx=Math.abs(A.fx)<0.12?Math.sign(A.fx||A.flip)*0.12:A.fx;A.child.scale.x=sx;
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading),hf=heightAt(c.pos.x+fx*L,c.pos.z+fz*L),hb=heightAt(c.pos.x-fx*L,c.pos.z-fz*L);
+    M18.cr.setFromMatrixColumn(camera.matrixWorld,0);const dx=(fx*M18.cr.x+fz*M18.cr.z)*2*L,dy=hf-hb;
+    const roll=clamp(Math.atan2(dy*Math.sign(dx||1),Math.max(Math.abs(dx),L*0.8)),-0.42,0.42);A.roll=lerp(A.roll||0,roll,Math.min(1,dt*6));A.child.rotation.z=A.roll;
+  }else{
+    /* 보이는 방향을 부드럽게 따라 돌기 */
+    if(c.vh===undefined)c.vh=c.heading;let dh=Math.atan2(Math.sin(c.heading-c.vh),Math.cos(c.heading-c.vh));const rate=m==='hop'||m==='run'?14:m==='snake'?5:7;
+    c.vh+=clamp(dh,-rate*dt,rate*dt);dh=Math.atan2(Math.sin(c.vh-c.heading),Math.cos(c.vh-c.heading));if(Math.abs(dh)>1e-3)c.mesh.rotateOnWorldAxis(M18.up,dh);
+    /* 경사 따라 눕기(서 있는 동물은 조금만) */
+    const amt=sp.upright?0.35:1;M18.a.copy(M18.up).lerp(c.sn,amt).normalize();M18.tilt.setFromUnitVectors(M18.up,M18.a);c.mesh.quaternion.premultiply(M18.tilt);
+    /* 네 발 동물: 걸을 때 살짝 들썩 */
+    if(m==='beast'&&c.moving>0.2&&!sp.hopGait)c.mesh.position.y+=Math.abs(Math.sin(c.walkPh))*Math.min(0.05,c.h*0.05);
+  }
+};
+if(window.__dbg)Object.assign(window.__dbg,{M18,HERD18,alarm18});
+/* END v18 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){

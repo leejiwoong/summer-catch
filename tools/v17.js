@@ -75,6 +75,9 @@ const deepAt=(x,z,d)=>heightAt(x,z)<WATER_Y-d;
 function nearWaterPt(x,z,maxR,depth){for(let r=0;r<=maxR;r+=0.75){const n=Math.max(1,Math.round(r*4));for(let i=0;i<n;i++){const a=i/n*6.283,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(Math.abs(px)<83&&Math.abs(pz)<83&&deepAt(px,pz,depth))return [px,pz];}}return null;}
 function nearLandPt(x,z,maxR){for(let r=0.5;r<=maxR;r+=0.5){const n=Math.max(4,Math.round(r*5));for(let i=0;i<n;i++){const a=i/n*6.283,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(Math.abs(px)<83&&Math.abs(pz)<83&&heightAt(px,pz)>WATER_Y+0.05)return [px,pz];}}return null;}
 const vmSet=()=>new Set(Object.values(vm17));
+/* 탈것 몸체(앞·가운데·뒤 점)가 기둥·동물에 박히지 않게 밀어내요 */
+function vehPush(cx,cz,m){const L=RIDE.id.includes('jeep')?1.25:RIDE.id==='motorboat'?1.2:RIDE.id==='canoe'?1.05:0;const sh=Math.sin(RIDE.h),ch=Math.cos(RIDE.h);let hit=false;
+  for(const o of L?[0,L,-L]:[0]){const px=player.x-sh*o,pz=player.z-ch*o,dx=px-cx,dz=pz-cz,d=Math.hypot(dx,dz);if(d<m&&d>0.001){player.x+=dx/d*(m-d);player.z+=dz/d*(m-d);hit=true;}}return hit;}
 function vehDrop(){if(RIDE.mesh){scene.remove(RIDE.mesh);const keep=vmSet();RIDE.mesh.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(!keep.has(o.material))o.material.dispose();}});RIDE.mesh=null;}RIDE.park=null;}
 function rideToggle(){const r=REG.id;
   if(RIDE.on){const V=VEH[RIDE.id];let tx=player.x,tz=player.z;
@@ -128,7 +131,10 @@ function rideFrame(dt){dustUpd(dt);rideBtn();
   const nx=player.x-Math.sin(RIDE.h)*RIDE.v*dt,nz=player.z-Math.cos(RIDE.h)*RIDE.v*dt;let ok=true;
   if(V.water){if(!deepAt(nx,nz,0.12)){ok=false;if(now-RIDE.warnT>3){RIDE.warnT=now;toast('얕은 물가예요. 내리려면 탈것 버튼을 눌러요',2.2);}}}
   else if(deepAt(nx,nz,0.4)){ok=false;if(now-RIDE.warnT>3){RIDE.warnT=now;toast('물이 깊어서 못 가요',1.8);}}
-  if(ok){const ox=player.x,oz=player.z;player.x=nx;player.z=nz;if(!V.water)collide();else{player.x=clamp(player.x,-84,84);player.z=clamp(player.z,-84,84);}
+  if(ok){const ox=player.x,oz=player.z;player.x=nx;player.z=nz;if(!V.water){collide();if(RIDE.id.includes('jeep'))for(const t of W.trees){if(Math.abs(t.x-player.x)>4||Math.abs(t.z-player.z)>4)continue;if(vehPush(t.x,t.z,t.rb+0.95))RIDE.v*=0.5;}}else{player.x=clamp(player.x,-84,84);player.z=clamp(player.z,-84,84);}
+    /* 큰 동물과 부딪히면 멈춰요(동물을 뚫고 지나가지 않게) */
+    {const vr=RIDE.id.includes('jeep')?0.95:RIDE.id==='motorboat'?1.0:RIDE.id==='canoe'?0.6:0.45;for(const c of creatures){if(c.gone||c.dist>8||c.sp.mode==='fly'||c.sp.mode==='bird'&&c.st!=='ground'||c.sp.mode==='swim'||c.sp.mode==='stone'||c.sp.mode==='perch')continue;
+      if(c.len<0.35||Math.abs(c.pos.y-groundY(player.x,player.z))>2.5)continue;if(vehPush(c.pos.x,c.pos.z,vr+Math.max(0.2,c.len*0.45))){RIDE.v*=0.2;if(now-RIDE.warnT>2.5){RIDE.warnT=now;toast(`${c.sp.name}${josa(c.sp.name,'이','가')} 앞을 막고 있어요`,1.6);}}}}
     const moved=Math.hypot(player.x-ox,player.z-oz);if(moved<RIDE.v*dt*0.5)RIDE.v*=0.6;RIDE.dAcc+=moved;save.veh.dist+=moved;}else RIDE.v*=0.3;
   if(RIDE.dAcc>40){RIDE.dAcc=0;persist();achSoon();}
   RIDE.px=player.x;RIDE.pz=player.z;
@@ -169,7 +175,7 @@ const _rs17=renderShop;renderShop=function(){if(shopTab!=='veh')return _rs17();
       h+='</div>';}}
   $('#sBody').innerHTML=h;};
 $('#sBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||shopTab!=='veh')return;const d=b.dataset;
-  if(d.vbuy){const V=VEH[d.vbuy];if(save.veh.own[d.vbuy]||!canPay(V.c,V.s))return;pay(V.c,V.s);save.veh.own[d.vbuy]={s:0,q:0};save.veh.sel[V.reg]=d.vbuy;sfx('rare');vib([30,40,30]);toast(`${V.i} ${V.n}을(를) 샀어요! ${REGIONS[V.reg].name}에서 오른쪽 아래 탈것 버튼으로 타요`,3.4);achSoon();}
+  if(d.vbuy){const V=VEH[d.vbuy];if(save.veh.own[d.vbuy]||!canPay(V.c,V.s))return;pay(V.c,V.s);save.veh.own[d.vbuy]={s:0,q:0};save.veh.sel[V.reg]=d.vbuy;sfx('rare');vib([30,40,30]);toast(`${V.i} ${V.n}${josa(V.n,'을','를')} 샀어요! ${REGIONS[V.reg].name}에서 오른쪽 아래 탈것 버튼으로 타요`,3.4);achSoon();}
   else if(d.vup){const [id,k]=d.vup.split(':'),o=save.veh.own[id];if(!o||o[k]>=3)return;const c=vehCost(id,k,o[k]);if(!canPay(c))return;pay(c);o[k]++;sfx('rare');toast(`${VEH[id].i} ${VEH_UP[k].n} Lv.${o[k]}! ${VEH_UP[k].d(o[k])}`,2.6);achSoon();}
   else if(d.vride){if(RIDE.on&&RIDE.id===d.vride)return;save.veh.sel[REG.id]=d.vride;$('#shop').classList.remove('on');if(RIDE.on)rideToggle();setTimeout(()=>rideToggle(),60);return;}
   else return;persist();updCoins();renderShop();rideBtn();});
@@ -180,4 +186,4 @@ A13('vehtune',3,'튜닝 장인','탈것 하나를 속도 Lv.3까지 강화',()=>
 A13('ride1k',3,'씽씽 1km','탈것으로 1km 달리기',()=>Math.floor(save.veh.dist),1000,{c:250,s:6});
 /* 뒤로 버튼: 탑승 중이면 먼저 내려요(창이 없을 때) */
 const _ob17=onBack14;onBack14=function(){if(RIDE.on&&!paused()&&!document.querySelector('.ov.on')&&!(menuP&&menuP.classList.contains('open'))){rideToggle();return;}return _ob17();};
-if(window.__dbg)Object.assign(window.__dbg,{RIDE,VEH,rideToggle,vehModel,vehStats,back:()=>onBack14(),get joy(){return joy;}});
+if(window.__dbg)Object.assign(window.__dbg,{RIDE,VEH,rideToggle,vehModel,vehStats,back:()=>onBack14(),get joy(){return joy;},get W(){return W;}});
