@@ -242,11 +242,11 @@ const _cc15=catchChance;catchChance=function(c){if(c.sp.mode!=='bird')return _cc
   let p=c.st==='ground'?c.sp.catch*(player.speed<0.25?1.15:1):c.sp.catch*0.5;if(gearOn('net','gold'))p*=1.08;if(gearOn('net','fast')&&b15Air(c))p*=1.2;return Math.min(0.95,p);};
 const _sw15=swingHit;swingHit=function(){camera.getWorldDirection(camDir);const c=findTarget(3.3,0.7);if(!c||c.sp.mode!=='bird')return _sw15();
   if(Math.random()<catchChance(c)){gotIt(c,'swing');return;}
-  sfx('miss');toast(c.sp.b.big&&c.stun<=0?`${c.sp.name}은(는) 그물로 먼저 묶어야 잡을 수 있어요!`:pick(['푸드덕! 날아가 버렸어요','놓쳤다! 앉아 있을 때 살금살금 다가가요','그물 발사기로 날고 있을 때도 잡을 수 있어요!']));
+  sfx('miss');toast(c.sp.b.big&&c.stun<=0?`${c.sp.name}${josa(c.sp.name,'은','는')} 그물로 먼저 묶어야 잡을 수 있어요!`:pick(['푸드덕! 날아가 버렸어요','놓쳤다! 앉아 있을 때 살금살금 다가가요','그물 발사기로 날고 있을 때도 잡을 수 있어요!']));
   if(c.stun<=0)b15Flush(c,true);};
 const _nc15=netCatch;netCatch=function(c,net){
   if(c.sp.mode==='bird'&&c.sp.b.big&&c.stun<=0){if(net){scene.remove(net.g);net.state='done';}qev('net',1);stunC(c,12);wrapC(c,12);c.vy=0;
-    toast(`그물에 꽁꽁! ${c.sp.name}이(가) 떨어졌어요. 다가가서 잡기 버튼!`,3);tip('bigbird','큰 맹금류는 그물에 묶여 떨어진 동안 가까이 가서 잡기 버튼을 눌러요!');return;}
+    toast(`그물에 꽁꽁! ${c.sp.name}${josa(c.sp.name,'이','가')} 떨어졌어요. 다가가서 잡기 버튼!`,3);tip('bigbird','큰 맹금류는 그물에 묶여 떨어진 동안 가까이 가서 잡기 버튼을 눌러요!');return;}
   if(c.sp.mode==='bird'){c.vy=0;if(c.dist<30)b15Call(c.sp.b.call,0.8);}
   return _nc15(c,net);};
 const _gi15=gotIt;gotIt=function(c,how){if(!cine&&!(typeof MG!=='undefined'&&MG.on)&&c&&!c.gone&&c.sp.mode==='bird'&&!c.q15){c.q15=1;qev('bird',1);}return _gi15(c,how);};
