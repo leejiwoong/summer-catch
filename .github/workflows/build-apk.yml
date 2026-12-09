@@ -4,7 +4,7 @@ name: APK 빌드
 # Actions 탭에서 "Run workflow"로 직접 돌릴 수도 있어요.
 on:
   push:
-    branches: [main]
+    branches: [main, store-api36]
     paths:
       - 'www/**'
       - 'android/**'
@@ -25,18 +25,21 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    env:
+      HAS_KS: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+      IS_MAIN: ${{ github.ref_name == 'main' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
           cache: gradle
 
       - name: 패키지 설치
@@ -60,6 +63,8 @@ jobs:
           TAG="v$V"
           # 같은 버전으로 다시 빌드하면 v1.1.0-build.15 처럼 붙여서 기존 릴리즈를 덮지 않아요
           if gh release view "$TAG" >/dev/null 2>&1; then TAG="v$V-build.${{ github.run_number }}"; fi
+          # main이 아닌 브랜치(예: store-api36)는 시험판(prerelease)으로만 올려서 QR 최신 링크를 바꾸지 않아요
+          if [ "$IS_MAIN" != "true" ]; then TAG="v$V-${{ github.ref_name }}-build.${{ github.run_number }}"; fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "버전 $V / 태그 $TAG / versionCode ${{ github.run_number }}"
 
@@ -68,6 +73,18 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk "summer-catch-${{ steps.ver.outputs.tag }}.apk"
           # QR용 고정 이름 (releases/latest/download/summer-catch.apk 가 항상 최신을 가리킴)
           cp android/app/build/outputs/apk/debug/app-debug.apk summer-catch.apk
+
+      - name: 스토어용 AAB 빌드 (정식 서명키가 Secrets에 있을 때만)
+        if: env.HAS_KS == 'true'
+        working-directory: android
+        env:
+          SC_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SC_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SC_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          SC_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore" ./gradlew bundleRelease --no-daemon --stacktrace
+          cp app/build/outputs/bundle/release/app-release.aab "../summer-catch-${{ steps.ver.outputs.tag }}.aab"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -85,4 +102,6 @@ jobs:
           files: |
             summer-catch-${{ steps.ver.outputs.tag }}.apk
             summer-catch.apk
-          make_latest: true
+            summer-catch-*.aab
+          prerelease: ${{ env.IS_MAIN != 'true' }}
+          make_latest: ${{ env.IS_MAIN == 'true' }}
