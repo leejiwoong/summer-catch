@@ -1,0 +1,11 @@
+const fs=require('fs');
+let t=fs.readFileSync('www/index.html','utf8');const b=fs.readFileSync('tools/v15.js','utf8'),sp=fs.readFileSync('tools/v15sp.js','utf8');
+if(t.includes('/* ================= v1.5 하늘을 나는 친구들'))throw 'already';
+const rep=(a,c)=>{const n=t.split(a).length-1;if(n!==1)throw 'count '+n+': '+a.slice(0,60);t=t.replace(a,c);};
+rep("const SPI={};SPECIES.forEach(",sp+"const SPI={};SPECIES.forEach(");
+rep("const GRP=['곤충·작은 친구들','파충류·양서류','포유류·새','물속 친구들'];","const GRP=['곤충·작은 친구들','파충류·양서류','포유류·새','물속 친구들','하늘을 나는 친구들'];");
+rep("const APP_VER='1.4.0'","const APP_VER='1.5.0'");
+const mk='\n/* ================= 메인 루프';const i=t.indexOf(mk);if(i<0||t.indexOf(mk,i+1)>=0)throw 'marker';
+t=t.slice(0,i)+'\n'+b+t.slice(i);
+fs.writeFileSync('www/index.html',t);
+const s=t.indexOf('<script type="module">'),e=t.indexOf('</script>',s);fs.writeFileSync(process.argv[2],t.slice(s+22,e));console.log('ok');
