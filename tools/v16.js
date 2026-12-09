@@ -101,7 +101,9 @@ function g16Apply(){const q=G16P[QL]||G16P[1];G16.q.value=QL;renderer.toneMappin
   if(q.shExt){const sc=sunL.shadow.camera;if(sc.right!==q.shExt){sc.left=sc.bottom=-q.shExt;sc.right=sc.top=q.shExt;sc.near=1;sc.far=200;sc.updateProjectionMatrix();}sunL.shadow.normalBias=QL>=2?0.03:0.045;sunL.shadow.bias=-0.0005;}
   if(G16C.cap!==q.carpet||!G16C.m)g16CarpetBuild();}
 const _sq16=setQuality;setQuality=function(q){_sq16(q);try{g16Apply();}catch(e){console.warn('g16Apply',e);}};
-const _br16=buildRegion;buildRegion=function(id,a){_br16(id,a);try{world.traverse(o=>{if(o.isInstancedMesh&&o.material&&!Array.isArray(o.material))g16Grass(o.material);});G16C.cap=-1;g16Apply();}catch(e){console.warn('g16Region',e);}};
+const _br16=buildRegion;buildRegion=function(id,a){_br16(id,a);try{world.traverse(o=>{if(o.isInstancedMesh&&o.material&&!Array.isArray(o.material))g16Grass(o.material);});G16C.cap=-1;g16Apply();
+  /* 최고화질 주변 그림자(GTAO)가 반투명 나뭇잎 카드 가장자리에 파란 조각을 남기지 않게, 카드는 AO 계산에서 뺍니다 */
+  aoHide=[];scene.traverse(o=>{if(o.isSprite||(o.material===leafCardMat))aoHide.push(o);});}catch(e){console.warn('g16Region',e);}};
 /* ---- 9) 빛: 해는 조금 더 또렷하게, 그늘은 하늘빛으로 — 날씨·밤과 함께 ---- */
 const _at16=applyTime;applyTime=function(){_at16();const k=nf;
   sunL.intensity*=1.12;hemi.intensity*=0.94;
