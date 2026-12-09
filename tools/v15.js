@@ -103,7 +103,8 @@ function b15Upd(c,dt,time){
   const sp=c.sp,b=sp.b,p=c.pos,dx=p.x-player.x,dz=p.z-player.z,hd=Math.hypot(dx,dz);c.dist=Math.hypot(hd,p.y-camera.position.y);c.cool-=dt;
   if(c.lead&&(c.lead.gone||c.lead.stun>0)){const L=c.lead;c.lead=null;if(c.st==='follow'){b15Center(c,true);c.st='soar';c.t=R(5,10);}}
   if(c.stun>0){b15Stun(c,dt,time);b15Pose(c,dt,time);return;}
-  const rad=b.shy*(player.speed<0.25?0.55:player.speed<2.4?1:1.5)*calmMul(sp),scare=c.cool<=0&&hd<rad&&!fainted;
+  /* 살금살금(느리게)·멈춰 있으면 채집망 거리(약 3m) 안까지 다가갈 수 있어요. 보통 걸음이면 멀리서 날아요 */
+  const rad=(player.speed<0.25?Math.min(b.shy*0.3,2.2):player.speed<2.4?Math.min(b.shy*0.5,2.7):b.shy*1.1)*calmMul(sp),scare=c.cool<=0&&hd<rad&&!fainted;
   /* 무리를 따르는 친구: 대장 상태를 따라 해요 */
   const L=c.lead;
   if(L){const la=b15Air(L)&&L.st!=='descend';
