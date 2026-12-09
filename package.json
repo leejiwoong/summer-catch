@@ -1,6 +1,6 @@
 {
   "name": "summer-catch",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "여름방학 채집왕 - 1인칭 곤충·동물 채집 게임",
   "scripts": {
