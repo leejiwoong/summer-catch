@@ -1,0 +1,190 @@
+// 여름방학 채집왕 자동 스모크 테스트
+// 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장)
+// 하는 일
+//  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
+//  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
+//  3) 한 바퀴: 5개 지역 → 숨은 구역 전부 → 이상 공간 → 집 안 → 땅 파기 → 깊은 물 잠수 를 돌며 오류가 없는지
+// 하나라도 실패하면 종료 코드 1.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { serve, launch, newPage, bootWith, sleep } from './lib.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '..');
+const ARGS = process.argv.slice(2);
+const QUICK = ARGS.includes('--quick');
+const SHOTS = (ARGS.find(a => a.startsWith('--shots=')) || '').slice(8) || null;
+const HTML = fs.readFileSync(path.join(REPO, 'www/index.html'), 'utf8');
+const SAVE_V = +(HTML.match(/const SAVE_V14=(\d+)/) || [])[1];
+const APP_VER = (HTML.match(/const APP_VER='([^']+)'/) || [])[1];
+
+// 게임이 켜질 때 정상적으로 바뀌는 칸(일일 미션 갱신, 도움말 표시, 이전 함수가 '채워 넣는' 새 칸).
+// 여기에 없는 칸이 바뀌면 실패예요. 새 버전에서 이전 함수를 추가하면 '새로 생기는 칸'만 FILL에 적어요.
+const VOLATILE = new Set(['q', 'wk', 'att', 'tips', 'achSeen', 'v', 'ql', 'cloud', 'soc', 'hp', 'region', 'tut', 'st']);
+// 안쪽까지 그대로여야 하는 핵심 기록
+const CORE = ['dex', 'pets', 'eggs', 'coins', 'dust', 'score', 'total', 'nature', 'tanks', 'gear', 'up', 'items', 'ach', 'title', 'rp', 'res', 'farm', 'furn', 'veh', 'zn', 'det', 'rift', 'home', 'dig', 'swim', 'uid', 'breedCD', 'lb', 'fx', 'gift12', 'mig13'];
+
+const results = [];
+const t0 = Date.now();
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+  console.log(`${ok ? '  통과' : '✗ 실패'}  ${name}${detail ? ' · ' + detail : ''}`);
+}
+// a의 값이 b에 그대로 있는지(b에 새 칸이 더 생기는 건 허용 = '채우기만' 이전)
+function contained(a, b, p = '') {
+  if (a === b) return [];
+  if (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-9) return [];
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    if (Array.isArray(a) !== Array.isArray(b)) return [`${p}: 배열/객체 형태가 바뀜`];
+    if (Array.isArray(a) && a.length !== b.length) return [`${p}: 길이 ${a.length}→${b.length}`];
+    const out = [];
+    for (const k of Object.keys(a)) out.push(...contained(a[k], b[k], p ? `${p}.${k}` : k));
+    return out;
+  }
+  return [`${p}: ${JSON.stringify(a)?.slice(0, 60)} → ${JSON.stringify(b)?.slice(0, 60)}`];
+}
+const fs_exists = p => fs.existsSync(path.join(REPO, 'www', p));
+const errDelta = (errs, from) => errs.slice(from).filter(e => !/AudioContext|play\(\) failed|net::ERR_FAILED|ERR_BLOCKED/.test(e));
+
+const { srv, url } = await serve(path.join(REPO, 'www'));
+const browser = await launch();
+console.log(`여름방학 채집왕 ${APP_VER} 스모크 테스트 (저장 버전 ${SAVE_V}) · ${url}`);
+try {
+  // ---------- 1) 새로 시작 ----------
+  {
+    const { page, errs, ctx } = await newPage(browser, url);
+    await bootWith(page, url, {});
+    const en = await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 }).then(() => true, () => false);
+    check('새로 시작: 로딩 후 모험 시작 버튼 켜짐', en);
+    if (en) await page.click('#bStart');
+    await sleep(2500);
+    const st = await page.evaluate(() => ({ reg: __dbg.reg().id, v: __dbg.save.v, start: document.querySelector('#start').classList.contains('on') }));
+    check('새로 시작: 한국 지역·최신 저장 버전', st.reg === 'korea' && st.v === SAVE_V, JSON.stringify(st));
+    const e = errDelta(errs, 0);
+    check('새로 시작: 오류 0', !e.length, e.slice(0, 5).join(' / '));
+    // 도감 그림 파일: 모든 종의 art/<지역>/sp/<id>.webp 가 있는지 (지역을 옮긴 종의 그림 누락 방지)
+    const sps = await page.evaluate(() => Object.values(__dbg.SPI).map(s => [s.reg || 'korea', s.id]));
+    const miss = sps.filter(([r, id]) => !fs_exists(`art/${r}/sp/${id}.webp`)).map(([r, id]) => `${r}/${id}`);
+    check(`도감 그림 파일 ${sps.length}종`, !miss.length, miss.slice(0, 8).join(', '));
+    await ctx.close();
+  }
+
+  // ---------- 2) 저장 이전 ----------
+  const fxDir = path.join(HERE, 'fixtures');
+  const fixtures = fs.readdirSync(fxDir).filter(f => /^save-v\d+.*\.json$/.test(f)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)));
+  for (const f of fixtures) {
+    const src = JSON.parse(fs.readFileSync(path.join(fxDir, f), 'utf8'));
+    const { page, errs, ctx } = await newPage(browser, url);
+    await bootWith(page, url, { 'summer-catch-v1': src });
+    await sleep(2500);
+    const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
+    const diffs = [];
+    for (const k of Object.keys(src)) {
+      if (VOLATILE.has(k)) continue;
+      diffs.push(...contained(src[k], out[k], k));
+    }
+    const coreLost = CORE.filter(k => k in src && !(k in out));
+    check(`저장 이전 ${f}: v${src.v} → v${out.v}`, out.v === SAVE_V, `코인 ${src.coins}→${out.coins}, 도감 ${Object.keys(src.dex).length}→${Object.keys(out.dex).length}, 사육장 ${src.pets.length}→${out.pets.length}`);
+    check(`저장 이전 ${f}: 기록 그대로`, !diffs.length && !coreLost.length, [...coreLost.map(k => k + ' 사라짐'), ...diffs].slice(0, 6).join(' / '));
+    const e = errDelta(errs, 0);
+    check(`저장 이전 ${f}: 오류 0`, !e.length, e.slice(0, 5).join(' / '));
+    await ctx.close();
+  }
+
+  // ---------- 3) 한 바퀴 ----------
+  if (!QUICK) {
+    const last = fixtures[fixtures.length - 1];
+    const src = JSON.parse(fs.readFileSync(path.join(fxDir, last), 'utf8'));
+    const { page, errs, ctx } = await newPage(browser, url);
+    await bootWith(page, url, { 'summer-catch-v1': src });
+    await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+    await page.click('#bStart');
+    await sleep(2000);
+    // 출석 보상 창 같은 팝업이 떠 있으면 게임이 멈춰 있어요. 실제로 받기 버튼을 누르고, 나머지는 닫아요.
+    const clearPopups = async () => {
+      if (await page.evaluate(() => document.querySelector('#att').classList.contains('on'))) { await page.click('#bAtt').catch(() => {}); await sleep(800); }
+      await page.evaluate(() => document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }));
+    };
+    await clearPopups();
+    const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 70 }); } };
+    let mark = errs.length;
+    const step = async (name, fn, okFn) => {
+      let info = '';
+      await clearPopups();
+      try { info = await fn(); } catch (e) { info = '예외: ' + e.message.split('\n')[0]; errs.push('[step] ' + name + ' ' + info); }
+      const ok = okFn ? await okFn(info) : true;
+      const e = errDelta(errs, mark); mark = errs.length;
+      check(name, ok && !e.length, [typeof info === 'string' ? info : JSON.stringify(info), ...e.slice(0, 4)].filter(Boolean).join(' / '));
+    };
+
+    for (const r of ['korea', 'jungle', 'desert', 'savanna', 'outback']) {
+      await step(`지역 ${r}`, async () => {
+        await page.evaluate(r => __dbg.travel(r), r); await sleep(2500);
+        await shot('reg-' + r);
+        return page.evaluate(() => ({ reg: __dbg.reg().id, crs: __dbg.crs().length, spots: __dbg.UND.spots.length, pools: __dbg.DP.pools.length }));
+      }, i => i.reg === r && i.crs > 0 && i.spots > 0 && i.pools > 0);
+      const nz = await page.evaluate(r => (__dbg.ZONES19[r] || []).length, r);
+      for (let k = 1; k < nz; k++) {
+        await step(`  숨은 구역 ${r}:${k}`, async () => {
+          await page.evaluate(([r, k]) => __dbg.zoneLoad(r, k), [r, k]); await sleep(1800);
+          return page.evaluate(() => ({ zk: __dbg.ZN.k, crs: __dbg.crs().length }));
+        }, i => i.zk === k && i.crs > 0);
+      }
+    }
+    await step('이상 공간 들어갔다 나오기', async () => {
+      await page.evaluate(() => __dbg.travel('korea')); await sleep(2000);
+      await page.evaluate(() => __dbg.anomEnter()); await sleep(4000);
+      const a = await page.evaluate(() => __dbg.ANOM.on); await shot('anom');
+      await page.evaluate(() => __dbg.anomExit()); await sleep(4000);
+      const b = await page.evaluate(() => __dbg.ANOM.on);
+      return { inside: a, after: b };
+    }, i => i.inside === true && i.after === false);
+    await step('집 안 들어갔다 나오기', async () => {
+      await page.evaluate(() => __dbg.travel('korea')); await sleep(2000);
+      const n = await page.evaluate(() => __dbg.HOMES.length);
+      await page.evaluate(() => __dbg.homeEnter(__dbg.HOMES[0])); await sleep(3500);
+      const a = await page.evaluate(() => __dbg.HOME.on); await shot('home');
+      await page.evaluate(() => __dbg.homeLeave(true)); await sleep(3500);
+      const b = await page.evaluate(() => __dbg.HOME.on);
+      return { homes: n, inside: a, after: b };
+    }, i => i.homes > 0 && i.inside === true && i.after === false);
+    await step('땅 파기', async () => {
+      await page.evaluate(() => __dbg.travel('korea')); await sleep(2500);
+      const n0 = await page.evaluate(() => __dbg.save.dig.n);
+      await page.evaluate(() => { const s = __dbg.UND.spots.find(s => !s.special) || __dbg.UND.spots[0]; const P = __dbg.player; P.x = s.x + 0.4; P.z = s.z; __dbg.digStart(s); });
+      for (let i = 0; i < 40; i++) { await sleep(500); if (await page.evaluate(() => !__dbg.UND.act)) break; }
+      await shot('dig');
+      await sleep(2500);
+      return { before: n0, after: await page.evaluate(() => __dbg.save.dig.n) };
+    }, i => i.after === i.before + 1);
+    await step('깊은 물 잠수', async () => {
+      await page.evaluate(() => { const p = __dbg.DP.pools[0]; const P = __dbg.player; P.x = p.x; P.z = p.z; });
+      await sleep(1500);
+      const on = await page.evaluate(() => __dbg.SW.on);
+      await page.keyboard.down('c'); await sleep(2500);
+      const under = await page.evaluate(() => __dbg.SW.under); await shot('swim');
+      await page.keyboard.up('c');
+      await page.keyboard.down('e'); await sleep(3000); await page.keyboard.up('e');
+      const up = await page.evaluate(() => __dbg.SW.under);
+      const n = await page.evaluate(() => __dbg.save.swim.n);
+      return { float: on, under, surfaced: !up, dives: n };
+    }, i => i.float === true && i.under === true && i.surfaced === true);
+    await step('한 바퀴 뒤 기록 그대로', async () => {
+      const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
+      const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
+      // 땅 파기·잠수로 코인이 늘 수는 있으니 코인은 '줄지 않음'만 본다
+      return d.filter(x => !x.startsWith('coins') && !x.startsWith('dex') && !x.startsWith('ach')).concat(out.coins < src.coins ? ['코인 줄어듦'] : []);
+    }, d => !d.length);
+    await ctx.close();
+  }
+} catch (e) {
+  check('테스트 실행', false, e.message.split('\n')[0]);
+} finally {
+  await browser.close(); srv.close();
+}
+const bad = results.filter(r => !r.ok);
+console.log(`\n결과: ${results.length - bad.length}/${results.length} 통과 · ${Math.round((Date.now() - t0) / 1000)}초`);
+fs.mkdirSync(path.join(HERE, 'out'), { recursive: true });
+fs.writeFileSync(path.join(HERE, 'out', 'smoke-result.json'), JSON.stringify({ ver: APP_VER, save: SAVE_V, at: new Date().toISOString(), results }, null, 1));
+process.exit(bad.length ? 1 : 0);

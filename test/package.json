@@ -1,0 +1,12 @@
+{
+  "name": "summer-catch-test",
+  "private": true,
+  "type": "module",
+  "description": "여름방학 채집왕 자동 스모크 테스트 (게임 APK에는 들어가지 않아요)",
+  "scripts": {
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

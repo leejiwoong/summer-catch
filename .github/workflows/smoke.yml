@@ -1,0 +1,41 @@
+name: 자동 스모크 테스트
+
+# 게임을 헤드리스 크롬으로 켜서 새로 시작 · 예전 저장 이전(v3~최신) · 5개 지역·숨은 구역·이상 공간·집 안·땅 파기·잠수를
+# 한 바퀴 돌며 오류가 없는지 확인해요. APK 빌드(build-apk.yml)는 이 테스트가 통과해야 진행돼요.
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+  push:
+    paths:
+      - 'test/**'
+      - '.github/workflows/smoke.yml'
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: test/package-lock.json
+
+      - name: 테스트 도구 설치
+        working-directory: test
+        run: npm ci
+
+      - name: 스모크 테스트 (시스템 크롬 · 소프트웨어 WebGL)
+        working-directory: test
+        run: node smoke.mjs --shots=out/shots
+
+      - name: 결과·화면 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-result
+          path: test/out
+          retention-days: 14
