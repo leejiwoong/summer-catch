@@ -165,11 +165,16 @@ try {
     await step('땅 파기', async () => {
       await goKorea();
       const n0 = await page.evaluate(() => __dbg.save.dig.n);
-      await page.evaluate(() => { const s = __dbg.UND.spots.find(s => !s.special && !s.hole) || __dbg.UND.spots[0]; const P = __dbg.player; P.x = s.x + 0.4; P.z = s.z; __dbg.digStart(s); });
-      const n1 = await until(() => __dbg.save.dig.n, null, v => v > n0, 45000);
+      // 느린 CI에서는 지역 이동 연출(cine)이 남아 있으면 digStart가 무시되거나, 파는 중에 플레이어가 밀려 멈출 수 있어요.
+      // 파기가 진행 중이 아니면 둔덕 옆에 다시 세우고 다시 누른다(최대 60초).
+      const dig = () => page.evaluate(n0 => { const U = __dbg.UND; if (__dbg.save.dig.n > n0) return { n: __dbg.save.dig.n };
+        const s = (U.act && U.act.s) || U.spots.find(s => !s.special && !s.hole) || U.spots[0]; const P = __dbg.player; P.x = s.x + 0.4; P.z = s.z;
+        if (!U.act) __dbg.digStart(s); return { n: __dbg.save.dig.n, act: !!U.act, t: U.act ? +U.act.t.toFixed(2) : 0 }; }, n0);
+      let n1 = n0, last = null; const end = Date.now() + 60000;
+      while (Date.now() < end) { last = await dig(); n1 = last.n; if (n1 > n0) break; await sleep(400); }
       await shot('dig');
       await until(() => !!__dbg.UND.view, null, v => v === false, 20000);
-      return { before: n0, after: n1 };
+      return { before: n0, after: n1, last };
     }, i => i.after === i.before + 1);
     await step('깊은 물 잠수', async () => {
       await page.evaluate(() => { const p = __dbg.DP.pools[0]; const P = __dbg.player; P.x = p.x; P.z = p.z; });
@@ -194,6 +199,15 @@ try {
       await page.evaluate(() => document.querySelector('#perfO').classList.remove('on'));
       return { regions: r && r.regions.length, fps: r && r.total.fps, back: st.reg, card: st.card, btn: st.btn, znSame: st.zn === zn0 };
     }, i => i.regions === 5 && i.back === 'korea' && i.card && i.btn && i.znSame);
+    await step('문제 알리기 (기기·버전·최근 오류 복사)', async () => {
+      await page.evaluate(() => { const s = document.createElement('script'); s.textContent = "console.warn('smoke-v115-check')"; document.head.appendChild(s); });
+      await page.evaluate(() => { document.querySelector('#bBug').click(); document.querySelector('#bugNote').value = '스모크 점검'; document.querySelector('#bugNote').dispatchEvent(new Event('input')); });
+      await sleep(400); await shot('bug');
+      const r = await page.evaluate(() => ({ open: document.querySelector('#bugO').classList.contains('on'), txt: document.querySelector('#bugPre').textContent }));
+      await page.evaluate(() => document.querySelector('#bugO').classList.remove('on'));
+      const has = k => r.txt.includes(k);
+      return { open: r.open, ver: has(APP_VER), note: has('무슨 일: 스모크 점검'), err: has('smoke-v115-check'), save: has('저장 버전 ' + SAVE_V), lines: r.txt.split('\n').length };
+    }, i => i.open && i.ver && i.note && i.err && i.save);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
