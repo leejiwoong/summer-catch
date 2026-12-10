@@ -184,6 +184,16 @@ try {
       const n = await page.evaluate(() => __dbg.save.swim.n);
       return { float: on, under, surfaced: !up, dives: n };
     }, i => i.float === true && i.under === true && i.surfaced === true);
+    await step('성능 측정 모드 (10초)', async () => {
+      await goKorea();
+      const zn0 = await page.evaluate(() => JSON.stringify(__dbg.save.zn));
+      await page.evaluate(() => { __dbg.perfRun(10); });
+      const r = await until(() => (__dbg.PERF.res && !__dbg.PERF.on) ? __dbg.PERF.res : null, null, v => !!v, 120000);
+      await sleep(800); await shot('perf');
+      const st = await page.evaluate(() => ({ reg: __dbg.reg().id, card: document.querySelector('#perfO').classList.contains('on'), zn: JSON.stringify(__dbg.save.zn), btn: !!document.querySelector('#bPerf') }));
+      await page.evaluate(() => document.querySelector('#perfO').classList.remove('on'));
+      return { regions: r && r.regions.length, fps: r && r.total.fps, back: st.reg, card: st.card, btn: st.btn, znSame: st.zn === zn0 };
+    }, i => i.regions === 5 && i.back === 'korea' && i.card && i.btn && i.znSame);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
