@@ -77,7 +77,8 @@ try {
     const src = JSON.parse(fs.readFileSync(path.join(fxDir, f), 'utf8'));
     const { page, errs, ctx } = await newPage(browser, url);
     await bootWith(page, url, { 'summer-catch-v1': src });
-    await sleep(2500);
+    await page.waitForFunction(v => { try { return JSON.parse(localStorage.getItem('summer-catch-v1')).v === v; } catch (e) { return false; } }, SAVE_V, { timeout: 30000 }).catch(() => {});
+    await sleep(1000);
     const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
     const diffs = [];
     for (const k of Object.keys(src)) {
@@ -118,55 +119,68 @@ try {
       check(name, ok && !e.length, [typeof info === 'string' ? info : JSON.stringify(info), ...e.slice(0, 4)].filter(Boolean).join(' / '));
     };
 
+    // 조건이 참이 될 때까지 기다린다(느린 CI에서도 고정 대기 대신 상태로 판단). 마지막 값을 돌려준다.
+    const until = async (fn, arg, ok, ms = 20000) => {
+      const end = Date.now() + ms; let v;
+      for (;;) { v = await page.evaluate(fn, arg); if (ok(v) || Date.now() > end) return v; await sleep(300); }
+    };
+    const regInfo = () => ({ reg: __dbg.reg().id, zk: __dbg.ZN.k, crs: __dbg.crs().length, spots: __dbg.UND.spots.length, pools: __dbg.DP.pools.length });
+
     for (const r of ['korea', 'jungle', 'desert', 'savanna', 'outback']) {
       await step(`지역 ${r}`, async () => {
-        await page.evaluate(r => __dbg.travel(r), r); await sleep(2500);
-        await shot('reg-' + r);
-        return page.evaluate(() => ({ reg: __dbg.reg().id, crs: __dbg.crs().length, spots: __dbg.UND.spots.length, pools: __dbg.DP.pools.length }));
+        await page.evaluate(r => __dbg.travel(r), r);
+        const i = await until(regInfo, null, i => i.reg === r && i.crs > 0 && i.spots > 0 && i.pools > 0);
+        await sleep(800); await shot('reg-' + r);
+        return i;
       }, i => i.reg === r && i.crs > 0 && i.spots > 0 && i.pools > 0);
       const nz = await page.evaluate(r => (__dbg.ZONES19[r] || []).length, r);
       for (let k = 1; k < nz; k++) {
         await step(`  숨은 구역 ${r}:${k}`, async () => {
-          await page.evaluate(([r, k]) => __dbg.zoneLoad(r, k), [r, k]); await sleep(1800);
-          return page.evaluate(() => ({ zk: __dbg.ZN.k, crs: __dbg.crs().length }));
+          await page.evaluate(([r, k]) => __dbg.zoneLoad(r, k), [r, k]);
+          return until(regInfo, null, i => i.zk === k && i.crs > 0);
         }, i => i.zk === k && i.crs > 0);
       }
     }
+    const goKorea = async () => { await page.evaluate(() => __dbg.travel('korea')); await until(regInfo, null, i => i.reg === 'korea' && !i.zk && i.spots > 0); await sleep(500); };
     await step('이상 공간 들어갔다 나오기', async () => {
-      await page.evaluate(() => __dbg.travel('korea')); await sleep(2000);
-      await page.evaluate(() => __dbg.anomEnter()); await sleep(4000);
-      const a = await page.evaluate(() => __dbg.ANOM.on); await shot('anom');
-      await page.evaluate(() => __dbg.anomExit()); await sleep(4000);
-      const b = await page.evaluate(() => __dbg.ANOM.on);
+      await goKorea();
+      await page.evaluate(() => __dbg.anomEnter());
+      const a = await until(() => __dbg.ANOM.on, null, v => v === true);
+      await sleep(1500); await shot('anom');
+      await page.evaluate(() => __dbg.anomExit());
+      const b = await until(() => __dbg.ANOM.on, null, v => v === false);
       return { inside: a, after: b };
     }, i => i.inside === true && i.after === false);
     await step('집 안 들어갔다 나오기', async () => {
-      await page.evaluate(() => __dbg.travel('korea')); await sleep(2000);
+      await goKorea();
       const n = await page.evaluate(() => __dbg.HOMES.length);
-      await page.evaluate(() => __dbg.homeEnter(__dbg.HOMES[0])); await sleep(3500);
-      const a = await page.evaluate(() => __dbg.HOME.on); await shot('home');
-      await page.evaluate(() => __dbg.homeLeave(true)); await sleep(3500);
-      const b = await page.evaluate(() => __dbg.HOME.on);
+      await page.evaluate(() => __dbg.homeEnter(__dbg.HOMES[0]));
+      const a = await until(() => __dbg.HOME.on, null, v => v === true);
+      await sleep(1500); await shot('home');
+      await page.evaluate(() => __dbg.homeLeave(true));
+      const b = await until(() => __dbg.HOME.on, null, v => v === false);
+      await sleep(1500);
       return { homes: n, inside: a, after: b };
     }, i => i.homes > 0 && i.inside === true && i.after === false);
     await step('땅 파기', async () => {
-      await page.evaluate(() => __dbg.travel('korea')); await sleep(2500);
+      await goKorea();
       const n0 = await page.evaluate(() => __dbg.save.dig.n);
-      await page.evaluate(() => { const s = __dbg.UND.spots.find(s => !s.special) || __dbg.UND.spots[0]; const P = __dbg.player; P.x = s.x + 0.4; P.z = s.z; __dbg.digStart(s); });
-      for (let i = 0; i < 40; i++) { await sleep(500); if (await page.evaluate(() => !__dbg.UND.act)) break; }
+      await page.evaluate(() => { const s = __dbg.UND.spots.find(s => !s.special && !s.hole) || __dbg.UND.spots[0]; const P = __dbg.player; P.x = s.x + 0.4; P.z = s.z; __dbg.digStart(s); });
+      const n1 = await until(() => __dbg.save.dig.n, null, v => v > n0, 45000);
       await shot('dig');
-      await sleep(2500);
-      return { before: n0, after: await page.evaluate(() => __dbg.save.dig.n) };
+      await until(() => !!__dbg.UND.view, null, v => v === false, 20000);
+      return { before: n0, after: n1 };
     }, i => i.after === i.before + 1);
     await step('깊은 물 잠수', async () => {
       await page.evaluate(() => { const p = __dbg.DP.pools[0]; const P = __dbg.player; P.x = p.x; P.z = p.z; });
-      await sleep(1500);
-      const on = await page.evaluate(() => __dbg.SW.on);
-      await page.keyboard.down('c'); await sleep(2500);
-      const under = await page.evaluate(() => __dbg.SW.under); await shot('swim');
+      const on = await until(() => __dbg.SW.on, null, v => v === true);
+      await page.keyboard.down('c');
+      const under = await until(() => __dbg.SW.under, null, v => v === true);
+      await shot('swim');
       await page.keyboard.up('c');
-      await page.keyboard.down('e'); await sleep(3000); await page.keyboard.up('e');
-      const up = await page.evaluate(() => __dbg.SW.under);
+      await page.keyboard.down('e');
+      const up = await until(() => __dbg.SW.under, null, v => v === false, 30000);
+      await page.keyboard.up('e');
       const n = await page.evaluate(() => __dbg.save.swim.n);
       return { float: on, under, surfaced: !up, dives: n };
     }, i => i.float === true && i.under === true && i.surfaced === true);
@@ -187,4 +201,9 @@ const bad = results.filter(r => !r.ok);
 console.log(`\n결과: ${results.length - bad.length}/${results.length} 통과 · ${Math.round((Date.now() - t0) / 1000)}초`);
 fs.mkdirSync(path.join(HERE, 'out'), { recursive: true });
 fs.writeFileSync(path.join(HERE, 'out', 'smoke-result.json'), JSON.stringify({ ver: APP_VER, save: SAVE_V, at: new Date().toISOString(), results }, null, 1));
+// GitHub Actions: 실패 항목을 주석(로그인 없이도 보임)과 요약으로 남긴다
+if (process.env.GITHUB_ACTIONS) {
+  for (const r of bad.slice(0, 10)) console.log(`::error title=스모크 실패::${(r.name + ' · ' + r.detail).replace(/[\r\n]+/g, ' ').slice(0, 900)}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## 스모크 테스트 ${APP_VER}: ${results.length - bad.length}/${results.length} 통과\n\n| 결과 | 점검 | 내용 |\n|-|-|-|\n` + results.map(r => `| ${r.ok ? '✅' : '❌'} | ${r.name.trim()} | ${String(r.detail).replace(/\|/g, '/').slice(0, 200)} |`).join('\n') + '\n');
+}
 process.exit(bad.length ? 1 : 0);
