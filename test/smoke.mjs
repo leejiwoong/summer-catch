@@ -208,6 +208,16 @@ try {
       const has = k => r.txt.includes(k);
       return { open: r.open, ver: has(APP_VER), note: has('무슨 일: 스모크 점검'), err: has('smoke-v115-check'), save: has('저장 버전 ' + SAVE_V), lines: r.txt.split('\n').length };
     }, i => i.open && i.ver && i.note && i.err && i.save);
+    await step('화면 버그 정리 (하늘 이음새·겹친 풀·창문·이름표)', async () => {
+      const r = await page.evaluate(() => {
+        const D = __dbg, A = D.artSprites.filter(s => s.parent && s.visible !== false);
+        let dup = 0; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) if (Math.hypot(A[i].position.x - A[j].position.x, A[i].position.z - A[j].position.z) < 0.3) dup++;
+        const tags = D.NPC.list.map(e => e.o && e.o.tag && e.o.tag.material.depthTest);
+        let sh = ''; D.scene.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.panOn && o.material.uniforms.overc) sh = o.material.fragmentShader; });
+        return { sky: D.V116.sky, water: D.V116.water, dup, sprites: A.length, moved: D.V116.lastMoved, tagsHidden: tags.filter(Boolean).length, npc: tags.length, skyFn: sh.includes('pan116(') };
+      });
+      return r;
+    }, i => i.sky === 1 && i.water === 1 && i.skyFn && i.dup === 0 && i.sprites > 50 && i.tagsHidden === 0);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
