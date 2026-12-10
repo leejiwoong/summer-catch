@@ -20,7 +20,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 자동 스모크 테스트가 통과해야 APK를 만들어 올려요
+  smoke:
+    uses: ./.github/workflows/smoke.yml
+
   build:
+    needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
