@@ -17,7 +17,7 @@ const HOME_SP=[
     fact:'1초에 날개를 200번 넘게 쳐요. 발에 난 털로 맛을 느낀대요.',hint:'낮 · 집 안 부엌 근처를 날아다녀요'},
   {t:'cricket',id:'camelcricket',name:'꼽등이',grp:0,tier:2,n:2,zones:['hfloor'],time:'night',min:1.5,max:2.5,catch:.75,
     fact:'날개가 없는 대신 뒷다리가 아주 길어서 높이 뛰어요. 어둡고 축축한 곳을 좋아해요.',hint:'밤 · 부엌과 어두운 구석 바닥'},
-  {t:'chameleon',id:'housegecko',name:'도마뱀붙이',grp:1,tier:2,n:1,zones:['hwall'],time:'night',min:8,max:12,ds:.03,mx:.42,catch:.7,sub:'beetle',
+  {t:'chameleon',id:'housegecko',name:'집도마뱀붙이',grp:1,tier:2,n:1,zones:['hwall'],time:'night',min:8,max:12,ds:.03,mx:.42,catch:.7,sub:'beetle',
     fact:'발가락 끝 수많은 털 덕분에 벽과 천장을 자유롭게 걸어요. 밤에 불빛에 모인 벌레를 잡아먹어요.',hint:'밤 · 정글·사막·초원·아웃백 텐트 벽 (불빛 근처)'},
   {t:'white',id:'tigermoth',name:'불나방',grp:0,tier:3,n:1,zones:['hair'],time:'night',min:4.5,max:6.5,speed:1.2,perch:0,catch:.6,fh:[1.0,1.9],
     fact:'앞날개는 갈색 무늬, 뒷날개는 주황색에 검은 점이 있어요. 새에게 “나 맛없어!” 하고 알리는 경고색이래요.',hint:'밤 · 집과 텐트 안 불빛 근처'},
