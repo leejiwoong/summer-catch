@@ -1,0 +1,129 @@
+# 여름방학 채집왕 구조 문서 (ARCH)
+
+> 다음 작업을 시작하는 사람·에이전트가 "어디를 고쳐야 하는지"를 5분 안에 찾도록 만든 지도예요.
+> 기준: v1.16.0 (2026-12-10). 줄 번호는 이 버전 `www/index.html` 기준이라 조금씩 밀릴 수 있어요. 블록 제목(`/* ===== ... */`)으로 찾으세요.
+
+## 1. 한눈에 보기
+
+| 항목 | 내용 |
+|-|-|
+| 게임 코드 | `www/index.html` 한 파일 (HTML + CSS + `<script type="module">` 하나, 약 7,200줄) |
+| 3D 엔진 | Three.js (`www/vendor/three/`, importmap으로 `three` 연결, WebGL2) |
+| 그림 | `www/art/<지역>/...` webp (지역 = korea·jungle·desert·savanna·outback, 그 밖에 home·under·deep·rift) |
+| 앱 포장 | Capacitor (`android/`), main 푸시마다 GitHub Actions가 APK를 만들어 Release에 올림 |
+| 버전 기능 | `tools/v{ver}.js`에 쓰고 `node tools/injectv.cjs <ver> [검사용.mjs]`로 `/* ================= 메인 루프` 바로 앞에 끼워 넣음. 같은 버전을 다시 넣으면 `/* END v{ver} */` 표식까지 제자리 교체 |
+| 버전 올리기 | `node tools/bump.cjs x.y.z` (APP_VER·package.json 등) |
+| 자동 테스트 | `test/smoke.mjs` (playwright-core + 시스템 크롬). `test/fixtures/save-v3~v10.json`으로 저장 이전 검사 |
+| 로컬 실행 | `node tools/serve.cjs www` → http://localhost:8765/?debug (`window.__dbg` 디버그 훅) |
+
+## 2. 파일 안 블록 순서
+
+앞쪽(1~3,500줄)은 v1.0 본체, 그 뒤는 버전별 블록이 쌓인 구조예요. 뒤 블록은 앞 함수를 **감싸서(wrapper)** 기능을 더해요(3장).
+
+| 줄(대략) | 블록 | 하는 일 |
+|-|-|-|
+| 9 | `<head>` 오류 기록 (v1.15) | `window.__errs`에 시작부터 오류 모음 |
+| 679 | 저장 | `PROF`(프로필 여러 개), `save` 기본값, `persist()` |
+| 699 | 렌더러 | renderer·scene·camera·빛 |
+| 844 | 지역 | `REGIONS`, `heightAt()`·`isWater()` 땅 높이 |
+| 924 | AI 그림 환경 | `artTex()`·`artSprite()`·`artSprites`(나무·풀·꽃 그림), 지역별 배치 |
+| 998 | 하늘 | `skyU`·`sky` 셰이더(하늘 그림 `sky_day/night`) |
+| 1027 | 땅·물 재질 | `waterU`·`waterMat` |
+| 1085 | 월드 만들기 | 지형·연못·강·길 |
+| 1383~1975 | 생물 모델·데이터 | `SPECIES`(현실 도감 126종), 희귀도·출현 확률, 필드 동물 셰이더 |
+| 1915~2558 | 플레이어·채·그물·HUD·입력·행동 | 이동, 잡기, 그물 발사 |
+| 2558~3009 | 포획 연출·잡았다 화면·도감 | 3D 연출, 디오라마 |
+| 3009~3430 | 사육장·채집통 꾸미기·여행 | |
+| 3430~3505 | 낮·밤, 화질, 지역 만들기 | `applyTime()`, `buildRegion()` |
+| 3505 | v1.1 | 설정·소리·진동·화질 프리셋·튜토리얼 |
+| 3730 | v1.2 | 소품(`PROPA` 매 프레임 갱신 목록, `pmat()` 공용 재질 `PM`), 날씨 `WX`, 재화·미션·출석·장비·미니게임 |
+| 4266 | v1.3 | 사육장 육성·연구소·가구·업적·카드·친구 사육장·랭킹 |
+| 4680 | v1.4 | 백업·불러오기(`SAVE_V14`), 뒤로 버튼, 개인정보 안내 |
+| 4922 | v1.5 | 하늘을 나는 친구들, 그물 조준 |
+| 5239 | v1.6 | 그래픽(톤매핑·그림자·안개·물 반사) — 하늘·물 셰이더를 다시 씀 |
+| 5353 | v1.7 | 탈것 6종 (`RIDE`·`VEH`) |
+| 5543 | v1.8 | 동물 움직임(무리·도망) |
+| 5606 | v1.9 | 숨은 구역 10곳(`ZONES19`), 거점 이동, 감지 지도 |
+| 5835 | v1.10 | 이상 공간·이상 생물(`ANOM`·`RIFT`, SPECIES에 넣지 않음) |
+| 5981 | v1.11 | 집·텐트 실내(`HOME`·`HOMES`·`HM` 재질), NPC 13명(`NPC`·`npcFrame`) |
+| 6559 | v1.12 | 돌 들추기·땅 파기(`UND`·`SHOVEL`) |
+| 6770 | v1.13 | 깊은 물·잠수(`DP`·`SW`) |
+| 6980 | v1.14 | 성능 측정(`PERF`·`perfRun`), 떠난 지역 텍스처 해제(`texTrim`) |
+| 7062 | v1.15 | 문제 알리기(`BUG115`·`bugOpen`) |
+| 7132 | v1.16 | 화면 버그 정리(하늘 이음새·겹친 풀·창문 불빛·이름표) |
+| 7189 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+
+## 3. 감싼 함수(wrapper) 체인
+
+`const _xx=fn; fn=function(){ _xx(); ... }` 형태로 뒤 버전이 앞 함수를 감싸요. **새 기능은 가장 바깥에 한 겹 더 감싸는 게 기본**이고, 안쪽 함수를 직접 고치면 뒤 버전들이 기대하는 순서가 깨질 수 있어요. 자주 쓰는 체인(안쪽 → 바깥쪽):
+
+| 함수 | 체인 | 언제 불리나 |
+|-|-|-|
+| `buildRegion(id, arrive)` | `_buildRegion0 > _br1 > _br16 > _br17 > _br19 > _br110 > _br111 > _br112 > _br113 > _br114 > _br116` | 지역·숨은 구역 들어갈 때 (구역 이동도 이것) |
+| `applyTime()` | `_applyTime0 > _at16 > _at111 > _at116` | 매 프레임 (낮·밤 빛, 집 안 빛) |
+| `uxFrame` | `_uxFrame0 > _ux16 > _ux19 > _ux110 > _ux111 > _ux112 > _ux113` | 매 프레임 UI |
+| `updCreature` | `_upd15 > _uc17 > _uc18 > _uc110c > _uc111` | 생물마다 매 프레임 |
+| `updContext` | `_uc15 > _ux111c > _uc112 > _uc113` | 상황 버튼(잠수·땅 파기 등) |
+| `ecoMul` | `_eco15 > _eco19 > _eco110 > _eco111` | 출현 배수 |
+| `heightAt(x,z)` | `_ha111 > _h113` | 땅 높이 (집 안이면 바닥 높이, 깊은 웅덩이는 파임) |
+| `doAction` | `_da111 > _da112 > _da113` | 잡기 버튼 |
+| `renderDex` | `_rd110 > _rd111 > _rd112 > _rd113` | 도감 탭(이상·집 안·땅속·물속) |
+| `drawMini` | `_dm19 > _dm110 > _dm112 > _dm113` | 미니맵 |
+| `openCatch`/`closeCatch` | `_openCatch0 > _openCatch1 > _openCatch13` / `_closeCatch0 > _closeCatch1 > _cc110` | 잡았다 화면 |
+| `npcFrame(dt)` | `_nf116` | NPC 매 프레임 |
+
+전체 목록은 아래 명령으로 다시 뽑을 수 있어요.
+
+```
+node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};const re=/const (_\w+)=(\w+);\s*\2=function/g;let m;while((m=re.exec(s)))(W[m[2]]=W[m[2]]||[]).push(m[1]);for(const k in W)console.log(k+': '+W[k].join(' > '))"
+```
+
+## 4. 저장
+
+| 항목 | 내용 |
+|-|-|
+| 저장 키 | `SAVE_KEY = saveKeyOf(PROF.cur)` (프로필마다 따로). 프로필 목록 `PROF_KEY`, 설정 `UXS_KEY`, 친구 방 `ROOM_KEY`, 되돌리기 `UNDO_KEY`(7일), 기기 id `DEV_KEY` |
+| 저장 함수 | `persist()` = `localStorage.setItem(SAVE_KEY, JSON.stringify(save))` |
+| 버전 | `const SAVE_V14 = 11` (v1.4에서 만든 이름이라 '14'가 붙어 있어요) |
+| 이전 규칙 | 버전 블록마다 `if((save.v||0) < N){ 빠진 칸만 채우기; save.v=N; }`. 기존 값은 절대 지우거나 덮지 않아요 |
+| 테스트 | `test/fixtures/save-v<N>.json` → 스모크가 최신으로 이전한 뒤 코인·도감·사육장 수가 같은지 확인 |
+
+| 저장 버전 | 들어온 버전 | 더한 것 |
+|-|-|-|
+| v3 | v1.2.0 | 코어 루프(재화·장비 등) |
+| v4 | v1.3.0 | 사육장 육성 등 |
+| v5 | v1.4.0 | 백업·불러오기 무렵 (칸은 해당 블록의 이전 코드 참고) |
+| v6 | v1.7.0 | 탈것 |
+| v7 | v1.9.0 | 숨은 구역·감지 지도 |
+| v8 | v1.10.0 | 이상 도감·이상 생물 사육 |
+| v9 | v1.11.0 | 집 (`save.home`) |
+| v10 | v1.12.0 | 땅 파기 (`save.dig`) |
+| v11 | v1.13.0 | 잠수 |
+
+저장 구조를 바꿀 때: 채우기만 하는 이전 코드 + `SAVE_V14` 1 올리기 + `node test/make-fixtures.mjs <이전 커밋> <입력> test/fixtures/save-v<이전>.json`.
+
+## 5. 디버그 훅 (`?debug` 일 때 `window.__dbg`)
+
+| 묶음 | 이름 |
+|-|-|
+| 기본 | `player`(x·z·yaw·pitch), `camera`, `scene`, `world`, `renderer`, `save`, `persist`, `reg()`, `SPI`(종 정보), `heightAt`, `isWater`, `WATER_Y` |
+| 시간·날씨 | `nf`(밤 정도), `setNight(0/1)`, `WX`(rk 비·fk 안개·ck 구름), `setWx(id, quiet)` |
+| 이동 | `travel`, `zoneGo`, `zoneLoad(reg, key)`, `ZONES19`, `rideToggle` |
+| 이상 공간 | `ANOM`, `RIFT`, `riftOpen`, `anomEnter`, `anomExit` |
+| 집·NPC | `HOME`, `HOMES`, `homeEnter`, `homeLeave`, `NPC`, `NPCS`, `npcRefresh`, `npcTalk` |
+| 땅·물 | `UND`, `digStart`, `digNear`, `stones`, `stoneResult`, `DP`, `SW`, `boatDive`, `swUnder` |
+| 측정·문제 | `PERF`, `perfRun`, `perfStats`, `texTrim`, `BUG115`, `bugOpen`, `bugText` |
+| v1.16 | `V116`(하늘 패치 여부·옮긴 그림 수), `sprDedupe116`, `win116`, `artSprites` |
+
+헤드리스 테스트 팁: 출석 보상 창(`#att`)이 열려 있으면 게임이 멈춰요(`#bAtt` 클릭). 백그라운드 탭·swiftshader는 프레임이 느려 게임 시간도 느리게 가요.
+
+## 6. 자주 하는 작업 위치
+
+| 하고 싶은 일 | 볼 곳 |
+|-|-|
+| 새 지역 소품·풀 배치 | 924 AI 그림 환경(`artSprite`) + 3751 맵 소품 |
+| 날씨에 반응하는 빛 | `applyTime` 체인 바깥에 한 겹 (v1.16 `win116` 참고) |
+| 새 생물 종 | 1724 생물 데이터(`SPECIES`) + `www/art/<지역>/` 그림. id가 기존과 겹치지 않게 |
+| 새 도감 탭 | `renderDex` 체인 바깥에 한 겹 |
+| 버튼·HUD | `uxFrame`·`updContext` 체인, CSS는 파일 앞쪽 `<style>` |
+| 셰이더 수정 | v1.6이 하늘·물 셰이더를 다시 쓰므로 런타임에 `material.fragmentShader` 문자열을 바꾸고 `needsUpdate=true` (v1.16 `pan116Patch` 참고) |
