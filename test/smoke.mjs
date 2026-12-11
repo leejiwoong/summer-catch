@@ -157,7 +157,7 @@ try {
   // 누르는 영역은 버튼 가운데에서 위아래·양옆 23.5px 지점을 눌렀을 때도 그 버튼이 눌리는지로 재요(보이는 크기보다 넓은 터치 영역 포함).
   // 스크롤 영역에 걸쳐 반만 보이는 버튼은 제외. 창: HUD·미션·도감·사육장·자랑 게시판·업적·순위·카드·기록 백업·상점·동네 사람·설정·쉬는 시간
   if (!QUICK && (!PART || PART === 3)) {
-    const bad = [], seen = {};
+    const bad = [], seen = {}, dsBad = [], dsSeen = new Set();
     for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
       const { page, errs, ctx } = await newPage(browser, url, vp);
       try {
@@ -179,6 +179,7 @@ try {
             await sleep(350);
             const a = await page.evaluate(AUDIT118);
             seen[a.ov] = (seen[a.ov] || 0) + 1;
+            if (fsv === 0 && vp.width === 1280) { const d = await page.evaluate(() => window.__dbg.dsAudit1210 ? __dbg.dsAudit1210() : { ov: '?', bad: ['dsAudit1210 없음'] }); dsSeen.add(d.ov); if (d.bad.length) dsBad.push(d.ov + ': ' + d.bad.join(', ')); }
             if (a.small.length || a.ovl.length || a.off.length) bad.push(`${vp.width}x${vp.height} 글자${fsv} ${id || 'HUD'}→${a.ov}: ${a.small.length ? '작음 ' + a.small.join(',') : ''} ${a.ovl.length ? '겹침 ' + a.ovl.join(',') : ''} ${a.off.length ? '화면 밖 ' + a.off.join(',') : ''}`);
           }
         }
@@ -188,6 +189,8 @@ try {
       await ctx.close();
     }
     const opened = Object.keys(seen).filter(k => k !== 'HUD').length;
+    // v1.21 D1: 디자인 토큰(창 모서리·제목 아이콘·버튼 모서리/색/글꼴·시스템 글꼴 없음) — docs/DESIGN.md
+    check('디자인 규칙: 창 12개 토큰 밖 값 없음', !dsBad.length && dsSeen.size >= 12, dsBad.length ? dsBad.slice(0, 6).join(' / ') : JSON.stringify({ 창: dsSeen.size }));
     check('아동 사용성: 화면 3종·글자 2종 창별 누르는 영역 48dp·겹침 없음', !bad.length && opened >= 12, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 창: opened, 검사: Object.values(seen).reduce((s, v) => s + v, 0) }));
   }
 
