@@ -402,6 +402,18 @@ try {
       });
       return { fsh, ...r };
     }, i => i.fsh > 0 && i.sw && !i.bug && !i.sw1 && i.bug1 && i.box && i.btns === 2 && !i.err);
+    await step('잠자리 날개 보이기·도감 축제 표시', async () => {
+      await goKorea();
+      const gl = await until(() => __dbg.GL120.n, null, v => v > 0, 8000);
+      const r = await page.evaluate(() => {
+        const D = __dbg; D.festSet(0); document.querySelector('#bDex').click();
+        const k = document.querySelector('#dTabs button[data-r="korea"]'); if (k) k.click();
+        const marks = document.querySelectorAll('#dGrid .fb120').length, legend = !!document.querySelector('#dex .fl120');
+        D.festSet(null); document.querySelector('#dex').classList.remove('on');
+        return { marks, legend, err: D.GL120.err || null };
+      });
+      return { gl, ...r };
+    }, i => i.gl > 0 && i.marks > 0 && i.legend && !i.err);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
