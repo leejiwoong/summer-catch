@@ -56,6 +56,7 @@
 | 7310 | v1.18.0 (`tools/v1180.js`) | 아동 사용성: 창 안 버튼 누르는 영역 48dp(CSS), 글자 크기(스타일 규칙 font-size 배수, HUD 제외), 쉬는 시간 알림(`#restO`), 창이 열리면 안내 상자 숨김(`body.ovOn118`) |
 | 7570 | v1.22.0 (`tools/v1220.js`) | HUD 정리: 알림(토스트) 빈자리 찾기(`place1220`), 세로 화면 숨 막대·땅속 보기 자리, HUD 감사(`hudAudit1220`, 스모크 4부) |
 | 7672 | v1.23.0 (`tools/v1230.js`) | 연출 일관성: 잡았다 카드 장소별 디오라마(`place1230`·`dioTheme1230`, openDio·closeDio·updDio 감쌈), 장소 표시 `#cPlace`·`#ddPlace`, 도감 특수 탭 사는 곳 오류 수정, toolOf 장소(reg) 우선, 🏆 토스트 `.cele`, 점검 `d6Audit1230`(스모크 4부) |
+| 7839 | v1.24.0 (`tools/v1240.js`) | 물가 시야·빌린 모델(#5): artUpdate 감싸 카메라 바로 앞 서 있는 그림 숨김(`near1240`, buildRegion 때 되돌림), showPreview·openDio·closeDio 감싸 잡았다 카드 절차 모델 대신 자리 표시(`.pvw.wait`), thumb 감싸 도감 대체 그림을 필드 그림으로, 점검 `nearAudit1240`·`pvState1240`(스모크 4부) |
 | 7408 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인

@@ -301,6 +301,51 @@ try {
       await ctx.close();
       check('연출 일관성: 장소 6곳 잡았다 카드 배경·장소 표시, 도감 장소 탭 6개, 업적 축하 알림', !bad5.length && seen5.length >= 19, bad5.length ? bad5.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen5.length }));
     }
+
+    // ---------- 1-6) 물가 시야·빌린 모델 (v1.24, D3·#5): 웅덩이 한가운데 수면에서 물풀 그림이 화면을 덮지 않고, 잡았다 카드에 다른 동물 모양 절차 모델이 안 보임 ----------
+    {
+      const bad6 = [], got6 = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await page.route('**/art/**', async r => { const u = r.request().url(); if (/\/sp\/strider\./.test(u)) await sleep(4000); await r.continue(); }); // 그림이 늦게 오는 폰 흉내
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        // (가) 수면 시야: 웅덩이마다 한가운데로 가서 떠 있을 때 카메라 바로 앞 서 있는 그림이 없는지
+        const pools = await P(() => __dbg.DP.pools.length);
+        for (let i = 0; i < Math.min(pools, 3); i++) {
+          await P(i => { const p = __dbg.DP.pools[i]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; }, i);
+          const on = await page.waitForFunction(() => __dbg.SW.on === true, null, { timeout: 20000 }).then(() => true).catch(() => false);
+          await sleep(700); await P(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+          const near = await P(() => window.__dbg.nearAudit1240 ? __dbg.nearAudit1240() : null);
+          got6['pool' + i] = { on, near: near && near.length, hid: await P(() => window.__dbg.V1240 ? __dbg.V1240.n : null) };
+          if (!on) bad6.push(`웅덩이 ${i}: 물에 안 뛸`); else if (!near) bad6.push('nearAudit1240 없음'); else if (near.length) bad6.push(`웅덩이 ${i}: 카메라 앞 그림 ${near.length}개 (${JSON.stringify(near[0])})`);
+          if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `pool-surface-${i}.jpg`), type: 'jpeg', quality: 55 }).catch(() => {});
+        }
+        // (나) 잡았다 카드: 그림이 오기 전에는 자리 표시만, 오면 3D 카드
+        await P(() => { const sp = __dbg.SPI.strider; __dbg.openCatch({ sp, size: (sp.min + sp.max) / 2, rare: false }); });
+        await sleep(300);
+        const s0 = await P(() => window.__dbg.pvState1240 ? __dbg.pvState1240() : { model: !!(window.__dbg.pvModel ?? true), wait: false });
+        await page.waitForFunction(() => __dbg.DIO.on, null, { timeout: 20000 }).catch(() => {});
+        await sleep(300);
+        const s1 = await P(() => window.__dbg.pvState1240 ? __dbg.pvState1240() : null);
+        got6.card = { before: s0, after: s1 };
+        if (s0.model) bad6.push('그림 오기 전 절차 모델이 보임');
+        if (!s0.wait && !s0.dio) bad6.push('그림 오기 전 자리 표시 없음');
+        if (!s1 || !s1.dio || s1.wait) bad6.push('그림이 온 뒤 3D 카드로 안 바뀜 ' + JSON.stringify(s1));
+        await P(() => document.querySelector('#bFree').click()); await sleep(300);
+        // (다) 도감 그림을 못 읽을 때 대신 보여 주는 그림이 절차 모델 사진이 아닌지
+        const th = await P(() => ['strider', 'waterbug', 'diving'].map(id => String(window.__th(id)).slice(0, 40)));
+        got6.thumb = th;
+        if (th.some(u => u.startsWith('data:'))) bad6.push('도감 대체 그림이 절차 모델: ' + th.join(', '));
+        const e = errDelta(errs, 0);
+        if (e.length) bad6.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+      } catch (e) { bad6.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('물가 시야·빌린 모델: 웅덩이 수면 앞 그림 없음, 잡았다 카드 절차 모델 없음, 도감 대체 그림', !bad6.length, bad6.length ? bad6.slice(0, 5).join(' / ') : JSON.stringify(got6).slice(0, 300));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
