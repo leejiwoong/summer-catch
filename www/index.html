@@ -114,7 +114,7 @@ button:disabled{opacity:.45;cursor:default}
     <button class="mi" id="bBrag" aria-label="자랑 게시판"><svg viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z" fill="#ff5a8a"/><path d="M7.5 8.2a2.4 2.4 0 0 1 2.6-2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>자랑 게시판</span></button>
     <button class="mi" id="bTime" aria-label="낮 밤 바꾸기"><svg id="iTime" viewBox="0 0 24 24"></svg><span>낮·밤 바꾸기 <b id="lTime">낮</b></span></button>
     <button class="mi" id="bSnd" aria-label="소리"><svg id="iSnd" viewBox="0 0 24 24"></svg><span id="lSnd">소리 켜짐</span></button>
-    <button class="mi" id="bShop"><svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9z" fill="#ff8a3d"/><rect x="5" y="9" width="14" height="11" rx="1.5" fill="#ffe2c2" stroke="#c94a08" stroke-width="1.3"/><rect x="10" y="13" width="4" height="7" fill="#c94a08"/></svg><span>장비점 (장비·강화·소모품)</span></button>
+    <button class="mi" id="bShop"><svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9z" fill="#ff8a3d"/><rect x="5" y="9" width="14" height="11" rx="1.5" fill="#ffe2c2" stroke="#c94a08" stroke-width="1.3"/><rect x="10" y="13" width="4" height="7" fill="#c94a08"/></svg><span>장비점 (장비·강화·아이템)</span></button>
     <button class="mi" id="bSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#3a5244" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#3a5244" stroke-width="2" stroke-linecap="round"/></svg><span>설정 (소리·진동·화질)</span></button>
     <button class="mi" id="bHelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#2fb4e8"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.6 2.6c-.7.3-1 .8-1 1.5v.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#fff"/></svg><span>도움말·튜토리얼</span></button>
   </div>
@@ -630,7 +630,7 @@ body.cine .hud,body.cine #toast{opacity:0!important;transition:opacity .2s}
   <div class="card">
     <div class="dh"><h2>장비점</h2><button class="x" id="bShopX" aria-label="닫기">✕</button></div>
     <div class="wallet" id="sWallet"></div>
-    <div class="tabs" id="sTabs"><button data-t="net" class="on">채집채</button><button data-t="scoop">뜰채</button><button data-t="gun">그물 발사기</button><button data-t="up">강화</button><button data-t="item">소모품</button><button data-t="mix">미끼 조합</button></div>
+    <div class="tabs" id="sTabs"><button data-t="net" class="on">채집채</button><button data-t="scoop">뜰채</button><button data-t="gun">그물 발사기</button><button data-t="up">강화</button><button data-t="item">아이템</button><button data-t="mix">미끼 조합</button></div>
     <div id="sBody"></div>
   </div>
 </div>
@@ -2858,7 +2858,7 @@ function openCatch(o){
   o.first=first;o.rec=best&&!first;o.stars=stars;
   const ch=chanceOf(sp,o.rare),pts=luckPts(sp,o.rare,o.size);o.pts=pts;
   $('#cHead').textContent=sp.tier>=5?'전설의 친구를 만났어요!!':o.rare?'우와, 희귀종이다!':sp.tier>=4?'엄청 귀한 친구예요!':stars===3?'대물이다!':sp.mode==='beast'?'포획 성공!':'잡았다!';
-  $('#cLuck').innerHTML=`${tierBadge(sp)}<div class="lk"><span>출현 확률 <b>${fmtPct(ch)}</b></span><span class="pt">행운 점수 <b>+${pts.toLocaleString()}</b></span></div>`;
+  $('#cLuck').innerHTML=`${tierBadge(sp)}<div class="lk"><span>만날 확률 <b>${fmtPct(ch)}</b></span><span class="pt">행운 점수 <b>+${pts.toLocaleString()}</b></span></div>`;
   {const im=$('#cArt');im.style.display='none';im.onload=()=>{im.style.display='block';};im.onerror=()=>{im.style.display='none';};im.className=o.rare?'rare':'';im.style.setProperty('--tc',tierOf(sp).col);im.src=artURL(sp,o.rare);}
   $('#cName').textContent=name;
   $('#cSize').innerHTML=`${o.size>=100?(o.size/100).toFixed(2)+' m':o.size.toFixed(1)+' cm'}<span class="st">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>`;
@@ -3011,7 +3011,7 @@ $('#dTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#dGrid').addEventListener('click',e=>{const b=e.target.closest('.dc');if(!b)return;const sp=SPI[b.dataset.s],r=save.dex[sp.id];sfx('tap');
   $('#ddName').textContent=r?sp.name:'??? (아직 못 만났어요)';{const im=$('#ddImg'),rr=!!(r&&r.rare&&sp.rare);im.onerror=()=>{im.onerror=null;im.src=thumb(sp);};im.src=artURL(sp,rr);}$('#ddImg').style.filter=r?'':'brightness(0) opacity(.3)';
   const pets=save.pets.filter(p=>p.id===sp.id).length;const fmt=v=>v>=100?(v/100).toFixed(2)+' m':v.toFixed(1)+' cm';
-  $('#ddRow').innerHTML=`<div>등급<b>${tierBadge(sp)}</b></div><div>출현 확률<b>${fmtPct(chanceOf(sp,false))}</b></div><div>행운 점수<b>${luckPts(sp,false).toLocaleString()}점~</b></div><div>내 최고 점수<b>${r&&r.pts?r.pts.toLocaleString()+'점':'-'}</b></div><div>사는 곳<b>${REGIONS[sp.reg].name}</b></div><div>잡는 도구<b style="font-size:15px">${toolOf(sp).t}</b></div><div>나오는 때<b style="font-size:15px">${sp.time==='night'?'밤':sp.time==='day'?'낮':'낮·밤 언제나'}</b></div><div>찾는 법<b style="font-size:15px">${sp.hint}</b></div><div>잡은 수<b>${r?r.n:0}마리</b></div><div>최고 기록<b>${r?fmt(r.best):'-'}</b></div><div>크기 범위<b>${fmt(sp.min)}~${fmt(sp.max)}</b></div><div>사육 중<b>${pets}마리</b></div><div>좋아하는 먹이<b>${FOOD[sp.food][0]}</b></div>${sp.rare?`<div>희귀종<b style="font-size:15px">${r&&r.rare?sp.rare.name:'???'}</b></div>`:''}`;
+  $('#ddRow').innerHTML=`<div>등급<b>${tierBadge(sp)}</b></div><div>만날 확률<b>${fmtPct(chanceOf(sp,false))}</b></div><div>행운 점수<b>${luckPts(sp,false).toLocaleString()}점~</b></div><div>내 최고 점수<b>${r&&r.pts?r.pts.toLocaleString()+'점':'-'}</b></div><div>사는 곳<b>${REGIONS[sp.reg].name}</b></div><div>잡는 도구<b style="font-size:15px">${toolOf(sp).t}</b></div><div>나오는 때<b style="font-size:15px">${sp.time==='night'?'밤':sp.time==='day'?'낮':'낮·밤 언제나'}</b></div><div>찾는 법<b style="font-size:15px">${sp.hint}</b></div><div>잡은 수<b>${r?r.n:0}마리</b></div><div>최고 기록<b>${r?fmt(r.best):'-'}</b></div><div>크기 범위<b>${fmt(sp.min)}~${fmt(sp.max)}</b></div><div>사육 중<b>${pets}마리</b></div><div>좋아하는 먹이<b>${FOOD[sp.food][0]}</b></div>${sp.rare?`<div>희귀종<b style="font-size:15px">${r&&r.rare?sp.rare.name:'???'}</b></div>`:''}`;
   $('#ddFact').textContent=r?sp.fact:'잡으면 이 친구에 대한 이야기가 나와요!';$('#dd').classList.add('on');$('#dd').scrollTop=0;});
 function closeDex(){$('#dex').classList.remove('on');}
 $('#bDexX').addEventListener('click',closeDex);$('#bDdX').addEventListener('click',()=>$('#dd').classList.remove('on'));
@@ -3514,7 +3514,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.20.0';
+const APP_VER='1.21.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -4003,7 +4003,7 @@ const GEAR={
 const UPS=[{id:'reach',n:'채집채 길이',i:'📏',d:l=>`닿는 거리 +${(l*0.12).toFixed(2)}m`,base:80},
   {id:'scoop',n:'뜰채 손놀림',i:'🤲',d:l=>`뜨기 ${l*8}% 빠르게 · 범위 +${(l*0.1).toFixed(1)}m`,base:80},
   {id:'range',n:'그물 사거리',i:'🔭',d:l=>`최대 ${20+l*2}m`,base:100},
-  {id:'bag',n:'가방 확장',i:'🎒',d:l=>`소모품 최대 ${5+l*3}개 · 사육장 ${80+l*10}칸`,base:120,dust:true}];
+  {id:'bag',n:'가방 확장',i:'🎒',d:l=>`아이템 최대 ${5+l*3}개 · 사육장 ${80+l*10}칸`,base:120,dust:true}];
 const upCost=(u,l)=>({c:Math.round(u.base*Math.pow(l+1,1.6)),s:u.dust&&l>=1?l*4:0});
 const ITEMS={
   honey:{n:'꿀 미끼',i:'🍯',d:'3분 동안 곤충이 1.8배 많이 나와요',c:40,dur:180},
@@ -4174,7 +4174,7 @@ function renderShop(){$('#sWallet').innerHTML=`<span>🪙 ${save.coins.toLocaleS
     const own=save.gear.own.detector;h+=`<div class="gi${own?' eq':''}"><div class="ic">${DET.i}</div><div class="tx">${DET.n}<small>${DET.d} (한 번 사면 계속 써요)</small></div>${own?'<button disabled class="eqb">갖고 있음</button>':`<button data-det="1" ${canPay(DET.c,DET.s)?'':'disabled'}>${price(DET.c,DET.s)}</button>`}</div>`;}
   else{for(const k of['golden','sparkle']){const it=ITEMS[k],ok=Object.entries(it.mix).every(([a,n])=>(save.items[a]||0)>=n)&&save.dust>=it.s;
     h+=`<div class="gi"><div class="ic">${it.i}</div><div class="tx">${it.n}<small>${it.d}<br>재료: ${Object.keys(it.mix).map(a=>`${ITEMS[a].i} ${ITEMS[a].n}(${save.items[a]||0})`).join(' + ')} + ✨${it.s} · 가방 ${save.items[k]||0}</small></div><button data-mix="${k}" ${ok?'':'disabled'}>조합하기</button></div>`;}
-    h+=`<p class="sn">재료 미끼는 '소모품' 탭에서 살 수 있어요. 조합한 미끼는 가방에서 써요.</p>`;}
+    h+=`<p class="sn">재료 미끼는 '아이템' 탭에서 살 수 있어요. 조합한 미끼는 가방에서 써요.</p>`;}
   $('#sBody').innerHTML=h;}
 $('#bShop').addEventListener('click',openShop);$('#bShopX').addEventListener('click',()=>$('#shop').classList.remove('on'));
 $('#sTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shopTab=b.dataset.t;renderShop();});
@@ -5799,7 +5799,7 @@ function renderZmap(){const r=REG.id,Z=ZONES19[r]||[{}];$('#zmT').textContent=`�
     if(m.i!=='📡'){g.font='bold '+F(12)+' sans-serif';g.lineWidth=3*q;g.strokeStyle='#fff';g.strokeText(m.n,x,y+24*q);g.fillStyle='#3a2a10';g.fillText(m.n,x,y+24*q);}}
   ZN.secrets.forEach(sc=>{if(sc.found)return;if(det19Lv()>=2&&Math.hypot(sc.x-player.x,sc.z-player.z)<DET19[det19Lv()].r*0.5){const [x,y]=M(sc.x,sc.z);g.font='bold 22px sans-serif';g.fillStyle='#ffd21a';g.strokeStyle='#5a3a0a';g.lineWidth=3;g.strokeText('?',x,y);g.fillText('?',x,y);}});
   {const [x,y]=M(player.x,player.z);g.save();g.translate(x,y);g.scale(q,q);g.rotate(-player.yaw+Math.PI);g.fillStyle='#ff6a1a';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(0,16);g.lineTo(11,-11);g.lineTo(0,-4);g.lineTo(-11,-11);g.closePath();g.stroke();g.fill();g.restore();}
-  let h=`<div class="zc"><b>📡 감지 지도 Lv.${det19Lv()}</b><small>${det19Lv()?DET19[det19Lv()].d+(det19Lv()<4?' · 장비점에서 강화':''):'장비점 "소모품" 탭에서 감지 지도를 사면 귀한 친구 신호가 미니맵에 떠요'}</small></div>`;
+  let h=`<div class="zc"><b>📡 감지 지도 Lv.${det19Lv()}</b><small>${det19Lv()?DET19[det19Lv()].d+(det19Lv()<4?' · 장비점에서 강화':''):'장비점 "아이템" 탭에서 감지 지도를 사면 귀한 친구 신호가 미니맵에 떠요'}</small></div>`;
   Z.forEach((z,k)=>{const key=zKey(r,k),seen=save.zn.seen[key],camp=k===0||save.zn.camps[key],secN=(z.secrets||[]).length,secF=(z.secrets||[]).filter((_,i)=>save.zn.sec[r+':'+k+':'+i]).length,cur=k===ZN.k;
     h+=`<div class="zc${cur?' cur':''}">${k?'🌿':'🏠'} ${zName(r,k)}${cur?' · 지금 여기':''}<small>${k?(seen?z.d:'아직 가 보지 않은 구역 · 길 끝 🚩 입구로 가요'):REGIONS[r].desc}${secN?` · 비밀 장소 ${secF}/${secN}`:''}</small><div class="zb">`;
     if(camp&&(cur||seen))h+=`<button data-zgo="${k}">⛺ ${cur?'거점으로':'거점으로 이동'}</button>`;
@@ -7502,6 +7502,71 @@ document.head.insertAdjacentHTML('beforeend',`<style>.dc .ph{position:relative}.
   const st=$('#dStat');if(st&&n&&!document.querySelector('#dex .fl120'))st.insertAdjacentHTML('afterend',`<div class="fl120">${th.i} 표시 = 이번 주 축제 친구(${th.n}) · 더 자주 나와요</div>`);
   else if(!n)document.querySelectorAll('#dex .fl120').forEach(e=>e.remove());GL120.dexMarks=n;}catch(e){console.warn('dex fest',e);}};}
 /* END v120 */
+/* ================= v1.21 디자인 시스템 1단계 (ROADMAP D1, docs/DESIGN.md) =================
+   - 색·모서리·버튼 역할을 토큰(CSS 변수)으로 정하고, 창마다 조금씩 달랐던 값을 토큰에 맞춰요.
+   - 창 제목마다 아이콘을 하나씩(HUD 버튼과 같은 뜻) 붙여 어떤 창인지 바로 알게 해요.
+   - 설명 글씨 중 시스템 글꼴로 나오던 곳(구역·이상 공간·집·땅속·잠수 안내, 동네 사람 소개)을 본문 글꼴로 맞춰요.
+   - 저장 데이터는 건드리지 않아요(화면 모양만).
+*/
+const DS1210={
+  r:{sm:12,lg:18,pill:999,card:26,seg:11,tile:16},
+  /* 창 제목 아이콘: HUD·메뉴 버튼과 같은 뜻으로 */
+  ti:{quest:'📋',dex:'📖',pets:'🐸',feed:'📣',achO:'🏆',cardO:'🪪',shop:'🛒',settings:'⚙️'},
+  /* 버튼 바탕색으로 쓸 수 있는 색(역할별). 이 밖의 색은 감사에서 '토큰 밖'으로 잡아요 */
+  bg:['rgba(0, 0, 0, 0)','rgb(255, 255, 255)',
+    'rgb(255, 106, 26)',  /* 주황: 가장 중요한 행동(받기·사기·만들기) */
+    'rgb(47, 138, 58)',   /* 풀색: 고른 탭·확인 */
+    'rgb(31, 143, 208)',  /* 파랑: 친구 방·함께하기 */
+    'rgb(255, 122, 168)', /* 분홍: 짝짓기(특별) */
+    'rgb(230, 245, 223)', /* 연한 풀색: 두 번째 행동 */
+    'rgb(238, 243, 234)', /* 회녹색: 고르지 않은 탭·보통 버튼 */
+    'rgb(227, 239, 253)', /* 연한 파랑: 정보·연구소·측정 */
+    'rgb(255, 241, 232)', /* 연한 주황: 문제 알리기 */
+    'rgb(217, 223, 214)', /* 회색: 진행 중·장착 중(못 누름) */
+    'rgb(246, 250, 243)'  /* 도감 칸 */
+  ]
+};
+document.head.insertAdjacentHTML('beforeend',`<style id="ds1210">
+:root{--r-sm:12px;--r-lg:18px;--r-pill:999px;--r-card:26px;
+  --c-primary:#ff6a1a;--c-ok:#2f8a3a;--c-ok-bg:#e6f5df;--c-ok-ink:#1f6128;--c-blue:#1f8fd0;
+  --c-neutral-bg:#eef3ea;--c-neutral-ink:#3a5244;--c-info-bg:#e3effd;--c-info-ink:#11649a;--c-warn-bg:#fff1e8;--c-warn-ink:#d4540c;--c-off-bg:#d9dfd6;--c-off-ink:#7a8a7e}
+/* 설명 글씨: 시스템 글꼴 → 본문 글꼴 */
+.zc small,.riftIntro small,.npcT small,.mt small,.homeIntro small,.undIntro small,.dpIntro small{font-family:'Gowun Dodum',system-ui,sans-serif!important}
+/* 모서리: 작은 버튼 12 · 큰 버튼 18 · 알약 999 */
+#pets .pr>button{border-radius:var(--r-sm)!important}
+#restO .rBtns button{border-radius:var(--r-lg)!important}
+.ttls button{border-radius:var(--r-pill)!important}
+/* 설정의 측정·알리기: 버튼 글꼴(Jua)과 게임 색으로 */
+#bPerf,#bBug{font-family:'Jua',sans-serif!important;font-size:15px!important;border-radius:var(--r-sm)!important}
+#bPerf{background:var(--c-info-bg)!important;color:var(--c-info-ink)!important}
+#bBug{background:var(--c-warn-bg)!important;color:var(--c-warn-ink)!important}
+#settings .info14 button{background:var(--c-ok-bg)!important;color:var(--c-ok-ink)!important}
+/* 친구 방 버튼: 흰 글씨가 잘 보이는 진한 파랑 */
+#bRoomNew,#bRoomIn{background:var(--c-blue)!important}
+/* 창 제목 아이콘 */
+${Object.entries(DS1210.ti).map(([id,i])=>`#${id} .dh h2::before{content:'${i}';margin-right:6px}`).join('\n')}
+</style>`);
+/* 감사: 열린 창의 디자인이 토큰 안에 있는지(스모크가 사용). 고칠 게 없으면 bad 빈 배열 */
+function dsAudit1210(){
+  const ov=[...document.querySelectorAll('.ov.on')].filter(o=>o.id!=='start').pop();if(!ov)return{ov:'HUD',bad:[]};
+  const card=ov.firstElementChild,cs=e=>getComputedStyle(e),bad=[];const px=v=>Math.round(parseFloat(v));
+  if(px(cs(card).borderTopLeftRadius)!==DS1210.r.card)bad.push('창 모서리 '+cs(card).borderTopLeftRadius);
+  const h2=ov.querySelector('.dh h2')||card.querySelector('h2');
+  if(h2){if(!/Jua/.test(cs(h2).fontFamily))bad.push('제목 글꼴');
+    if(DS1210.ti[ov.id]){const b=getComputedStyle(h2,'::before').content;if(!b||b==='none'||b==='normal')bad.push('제목 아이콘 없음');
+      if(/^\p{Extended_Pictographic}/u.test(h2.textContent.trim()))bad.push('제목 아이콘 두 번');}}
+  const okR=new Set(Object.values(DS1210.r)),okBg=new Set(DS1210.bg);
+  card.querySelectorAll('button').forEach(b=>{if(!b.offsetParent||b.classList.contains('x')||b.classList.contains('tg'))return;const s=cs(b);
+    const nm=(b.id?'#'+b.id:'')+(b.textContent.trim().slice(0,8)||b.className);
+    const r=px(s.borderTopLeftRadius);if(!okR.has(r)&&!(r>=99))bad.push(nm+' 모서리 '+r);
+    if(!b.classList.contains('dc')&&!/Jua/.test(s.fontFamily))bad.push(nm+' 글꼴');
+    if(!b.classList.contains('dc')&&s.backgroundImage==='none'&&!okBg.has(s.backgroundColor))bad.push(nm+' 색 '+s.backgroundColor);});
+  card.querySelectorAll('small,p,span,div').forEach(e=>{if(!e.offsetParent)return;if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))return;
+    const f=cs(e).fontFamily.split(',')[0].replace(/["']/g,'').trim();if(f==='sans-serif'||f==='system-ui')bad.push('시스템 글꼴 '+e.tagName+'.'+e.className);});
+  return{ov:ov.id,bad:[...new Set(bad)].slice(0,12)};
+}
+if(window.__dbg)Object.assign(window.__dbg,{DS1210,dsAudit1210});
+/* END v1210 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
