@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -259,6 +259,48 @@ try {
     } catch (e) { bad.push(e.message.split('\n')[0]); }
     await ctx.close();
     check('HUD 배치: 화면 6종·상황 10가지 안전 영역·겹침·알림 자리·창 탭 줄', !bad.length && seen.size >= 60, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
+
+    // ---------- 1-5) 연출 일관성 (v1.23, D6): 장소 6곳 잡았다 카드 배경·장소 표시, 도감 장소 탭 6개 자세히 보기, 업적 축하 알림 ----------
+    {
+      const bad5 = [], seen5 = [];
+      const { page, errs, ctx } = await newPage(browser, url, { width: 1280, height: 720 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll();
+        const IDS = { field: 'mantis', water: 'medaka', home: 'housegecko', under: 'mole', deep: 'eel', rift: 'starfox' };
+        for (const [k, id] of Object.entries(IDS)) for (const vp of [{ width: 1280, height: 720 }, { width: 800, height: 360 }]) {
+          try {
+            await page.setViewportSize(vp);
+            await P(id => { const sp = __dbg.SPI[id]; __dbg.openCatch({ sp, size: (sp.min + sp.max) / 2, rare: false }); }, id);
+            await page.waitForFunction(() => __dbg.DIO.on, null, { timeout: 15000 }).catch(() => {});
+            await sleep(400);
+            const a = await P(() => window.__dbg.d6Audit1230 ? __dbg.d6Audit1230() : { bad: ['d6Audit1230 없음'] });
+            if (a.k !== undefined && a.k !== k) a.bad.push(`장소 ${a.k} (기대 ${k})`);
+            if (a.bad.length) bad5.push(`${k} ${vp.width}: ${a.bad.join(', ')}`); else seen5.push(k + vp.width);
+            if (SHOTS && vp.width === 800) await page.screenshot({ path: path.join(SHOTS, `d6-catch-${k}.jpg`), type: 'jpeg', quality: 55 }).catch(() => {});
+            await P(() => document.querySelector('#bFree').click()); await sleep(300); await closeAll();
+          } catch (e) { bad5.push(`${k} ${vp.width}: ${e.message.split('\n')[0]}`); }
+        }
+        await page.setViewportSize({ width: 1280, height: 720 });
+        for (const [k, id] of Object.entries(IDS)) {
+          const e0 = errs.length;
+          const r = await P(({ k, id }) => { const reg = { field: 'korea', water: 'korea' }[k] || k; document.querySelector('#bDex').click(); document.querySelector(`#dTabs [data-r="${reg}"]`)?.click(); const c = document.querySelector(`#dGrid .dc[data-s="${id}"]`); if (!c) return 'no cell'; c.click();
+            const dd = document.querySelector('#dd'), pl = document.querySelector('#ddPlace'); let out = dd.classList.contains('on') ? (pl && pl.textContent.trim() ? 'ok' : '장소 없음') : '안 열림'; if (out === 'ok' && k === 'under' && !document.querySelector('#ddRow').textContent.includes('땅 파기')) out = '잡는 도구 틀림'; dd.classList.remove('on'); document.querySelector('#dex').classList.remove('on'); return out; }, { k, id }).catch(e => e.message.split('\n')[0]);
+          const e = errDelta(errs, e0);
+          if (r !== 'ok' || e.length) bad5.push(`도감 ${k}: ${r}${e.length ? ' / ' + e[0].slice(0, 120) : ''}`); else seen5.push('dd-' + k);
+        }
+        const cele = await P(() => { __dbg.toast('🏆 업적 달성! 첫 잠수 · 메뉴 → 업적에서 보상 받기', 3); const a = document.querySelector('#toast').classList.contains('cele'); __dbg.toast('보통 알림', 1); const b = document.querySelector('#toast').classList.contains('cele'); return a && !b; });
+        if (!cele) bad5.push('업적 축하 알림 모양 없음'); else seen5.push('cele');
+        const e = errDelta(errs, 0);
+        if (e.length) bad5.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+      } catch (e) { bad5.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('연출 일관성: 장소 6곳 잡았다 카드 배경·장소 표시, 도감 장소 탭 6개, 업적 축하 알림', !bad5.length && seen5.length >= 19, bad5.length ? bad5.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen5.length }));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------

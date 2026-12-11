@@ -55,6 +55,7 @@
 | 7187 | v1.16.0 (`tools/v1160.js`) | 첫 실행 경험: 잡았다 카드 버튼 고정(`.cR`·`.cInfo`), 첫 친구 전 맑은 날(`wxPick`), 튜토리얼 중 토스트 모으기(`TQ1160`), 첫 친구 도우미(`FH`) |
 | 7310 | v1.18.0 (`tools/v1180.js`) | 아동 사용성: 창 안 버튼 누르는 영역 48dp(CSS), 글자 크기(스타일 규칙 font-size 배수, HUD 제외), 쉬는 시간 알림(`#restO`), 창이 열리면 안내 상자 숨김(`body.ovOn118`) |
 | 7570 | v1.22.0 (`tools/v1220.js`) | HUD 정리: 알림(토스트) 빈자리 찾기(`place1220`), 세로 화면 숨 막대·땅속 보기 자리, HUD 감사(`hudAudit1220`, 스모크 4부) |
+| 7672 | v1.23.0 (`tools/v1230.js`) | 연출 일관성: 잡았다 카드 장소별 디오라마(`place1230`·`dioTheme1230`, openDio·closeDio·updDio 감쌈), 장소 표시 `#cPlace`·`#ddPlace`, 도감 특수 탭 사는 곳 오류 수정, toolOf 장소(reg) 우선, 🏆 토스트 `.cele`, 점검 `d6Audit1230`(스모크 4부) |
 | 7408 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
@@ -73,7 +74,7 @@
 | `doAction` | `_da111 > _da112 > _da113` | 잡기 버튼 |
 | `renderDex` | `_rd110 > _rd111 > _rd112 > _rd113` | 도감 탭(이상·집 안·땅속·물속) |
 | `drawMini` | `_dm19 > _dm110 > _dm112 > _dm113` | 미니맵 |
-| `openCatch`/`closeCatch` | `_openCatch0 > _openCatch1 > _openCatch13` / `_closeCatch0 > _closeCatch1 > _cc110` | 잡았다 화면 |
+| `openCatch`/`closeCatch` | `_openCatch0 > _openCatch1 > _openCatch13 > … > _oc1230` / `_closeCatch0 > _closeCatch1 > _cc110` | 잡았다 화면 |
 | `npcFrame(dt)` | `_nf116` | NPC 매 프레임 |
 
 전체 목록은 아래 명령으로 다시 뽑을 수 있어요.
