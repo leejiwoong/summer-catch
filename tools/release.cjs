@@ -57,10 +57,10 @@ if (!flag('no-smoke')) {
   say('스모크 테스트 (약 12분, 나눠 실행했으면 건너뜀)');
   const T = path.join(ROOT, 'test');
   if (!fs.existsSync(path.join(T, 'node_modules', 'playwright-core'))) run('npm', ['ci'], { cwd: T });
-  // 스모크가 도구 시간 제한(10분)보다 길 때: node smoke.mjs --part=1 / --part=2 / --part=3 을 따로 돌려 통과 표시를 남긴 뒤 다시 실행하면 같은 index.html은 건너뜀
+  // 스모크가 도구 시간 제한(10분)보다 길 때: node smoke.mjs --part=1 / --part=2 / --part=3 / --part=4 를 따로 돌려 통과 표시를 남긴 뒤 다시 실행하면 같은 index.html은 건너뜀
   const hh = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8')).digest('hex');
   const okm = k => { try { return JSON.parse(fs.readFileSync(path.join(T, 'out', `smoke-pass-${k}.json`), 'utf8')).hash === hh; } catch (e) { return false; } };
-  if (okm('all') || (okm('1') && okm('2') && okm('3'))) console.log('스모크 ✓ (같은 index.html로 이미 통과: test/out/smoke-pass-*.json)');
+  if (okm('all') || (okm('1') && okm('2') && okm('3') && okm('4'))) console.log('스모크 ✓ (같은 index.html로 이미 통과: test/out/smoke-pass-*.json)');
   else { run('node', ['smoke.mjs'], { cwd: T }); console.log('스모크 ✓'); }
 } else console.log('\n(스모크 건너뜀 --no-smoke)');
 

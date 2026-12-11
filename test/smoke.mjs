@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -192,6 +192,73 @@ try {
     // v1.21 D1: 디자인 토큰(창 모서리·제목 아이콘·버튼 모서리/색/글꼴·시스템 글꼴 없음) — docs/DESIGN.md
     check('디자인 규칙: 창 12개 토큰 밖 값 없음', !dsBad.length && dsSeen.size >= 12, dsBad.length ? dsBad.slice(0, 6).join(' / ') : JSON.stringify({ 창: dsSeen.size }));
     check('아동 사용성: 화면 3종·글자 2종 창별 누르는 영역 48dp·겹침 없음', !bad.length && opened >= 12, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 창: opened, 검사: Object.values(seen).reduce((s, v) => s + v, 0) }));
+  }
+
+  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 10가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
+  // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
+  // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간. 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
+  if (!QUICK && (!PART || PART === 4)) {
+    const VPS = [{ n: '폰 가로', width: 800, height: 360 }, { n: '20:9 폰', width: 915, height: 412, sa: { left: 34, bottom: 20 } }, { n: '노트북', width: 1280, height: 720 },
+      { n: '태블릿', width: 1024, height: 768 }, { n: '세로 폰', width: 390, height: 844, sa: { top: 36, bottom: 24 } }, { n: '세로 태블릿', width: 800, height: 1280 }];
+    const LONG = '🏆 업적 달성! 첫 잠수 · 메뉴 → 업적에서 보상 받기 · 가방에서 삽을 강화하면 더 빨리 깊이 파요';
+    const bad = [], seen = new Set(), picks = {};
+    const { page, errs, ctx } = await newPage(browser, url, { width: 915, height: 412 });
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await sleep(1500);
+      if (process.env.SMOKE_NOPLACE) await page.evaluate(() => { __dbg.HUD1220.on = 0; const t = document.getElementById('toast'); for (const k of ['left', 'top', 'maxWidth', 'transform']) t.style[k] = ''; }); // 고치기 전 비교용
+      const P = (f, a) => page.evaluate(f, a);
+      const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+      await closeAll();
+      const sizes = async st => {
+        for (const vp of VPS) {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          await P(sa => { for (const k of ['top', 'left', 'right', 'bottom']) document.documentElement.style.setProperty('--safe-area-inset-' + k, (sa[k] || 0) + 'px'); }, vp.sa || {});
+          await P(() => { const a = document.querySelector('#att.on'); if (a) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+          await P(t => __dbg.toast(t, 60), LONG);
+          await sleep(450);
+          const a = await P(() => __dbg.hudAudit1220());
+          seen.add(st + '/' + vp.n); if (a.toast) picks[a.toast.at] = (picks[a.toast.at] || 0) + 1;
+          if (a.bad.length) bad.push(`${vp.n} ${st}: ${a.bad.slice(0, 4).join(', ')}`);
+          if (SHOTS && (vp.n === '세로 폰' || vp.n === '20:9 폰')) await page.screenshot({ path: path.join(SHOTS, `hud-${st}-${vp.width}.jpg`), type: 'jpeg', quality: 55 }).catch(() => {});
+        }
+        await page.setViewportSize({ width: 915, height: 412 });
+      };
+      const go = async (st, setup) => { try { await setup(); await sizes(st); } catch (e) { bad.push(`${st}: ${e.message.split('\n')[0]}`); } };
+      await go('기본', async () => {});
+      await go('메뉴', async () => { await P(() => document.querySelector('#bMenu').click()); await sleep(300); });
+      await P(() => { if (document.querySelector('#menuP.open')) document.querySelector('#bMenu').click(); }); await closeAll();
+      await go('탈것', async () => { await P(() => __dbg.rideToggle()); await page.waitForFunction(() => document.querySelector('#bRide.on'), null, { timeout: 15000 }); });
+      await P(() => { if (document.querySelector('#bRide.on')) __dbg.rideToggle(); }); await closeAll(); await sleep(800);
+      await go('물 위', async () => { await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; }); await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 15000 }); });
+      await go('물속', async () => { await closeAll(); await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; }); await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 15000 }); await page.keyboard.down('c'); await page.waitForFunction(() => __dbg.SW.under, null, { timeout: 30000 }); });
+      await page.keyboard.up('c'); await page.keyboard.down('e'); await page.waitForFunction(() => !__dbg.SW.under, null, { timeout: 30000 }).catch(() => {}); await page.keyboard.up('e');
+      const nearMound = () => P(() => { const U = __dbg.UND; const s = U.spots.find(s => !s.special && !s.hole) || U.spots[0]; const Pl = __dbg.player; Pl.x = s.x + 0.4; Pl.z = s.z; return s.x; });
+      await go('흙 둔덕 앞', async () => { await nearMound(); await sleep(900); });
+      await go('땅 파는 중', async () => { await nearMound(); await P(() => { const U = __dbg.UND; const s = U.spots.find(s => !s.special && !s.hole) || U.spots[0]; __dbg.digStart(s); }); await page.waitForFunction(() => __dbg.UND.act, null, { timeout: 15000 }); });
+      await go('땅속 보기', async () => { const end = Date.now() + 90000; while (Date.now() < end) { const v = await P(() => { const U = __dbg.UND; if (U.view) return true; if (!U.act) { const s = U.spots.find(s => !s.special && !s.hole) || U.spots[0]; const Pl = __dbg.player; Pl.x = s.x + 0.4; Pl.z = s.z; __dbg.digStart(s); } else { const Pl = __dbg.player; Pl.x = U.act.s.x + 0.4; Pl.z = U.act.s.z; } return false; }); if (v) break; await sleep(150); } await page.waitForFunction(() => __dbg.UND.view, null, { timeout: 5000 }); });
+      await page.waitForFunction(() => !__dbg.UND.view, null, { timeout: 30000 }).catch(() => {}); await closeAll();
+      await go('집 안', async () => { await P(() => __dbg.homeEnter(__dbg.HOMES[0])); await page.waitForFunction(() => __dbg.HOME.on, null, { timeout: 15000 }); await sleep(800); });
+      await P(() => __dbg.homeLeave(true)); await sleep(1200); await closeAll();
+      await go('이상 공간', async () => { await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.ANOM.on, null, { timeout: 15000 }); await sleep(800); });
+      await P(() => __dbg.anomExit()); await sleep(800);
+      // 창 안 탭 줄이 낮은 화면에서 눌려 잘리지 않는지(v1.22: 800×360 상점 탭이 36px 칸에 48px 버튼)
+      await page.setViewportSize({ width: 800, height: 360 });
+      for (const id of ['bQuest', 'bDex', 'bPet', 'bBrag', 'bAch', 'bLb', 'bCard', 'bCloud', 'bShop', 'bMet', 'bSet']) {
+        await closeAll(); await P(i => document.getElementById(i)?.click(), id); await sleep(350);
+        const c = await P(() => { const ov = [...document.querySelectorAll('.ov.on')].filter(o => o.id !== 'start').pop(); if (!ov) return null; const out = [];
+          for (const e of ov.querySelectorAll('.tabs,.seg')) { if (!e.offsetParent) continue; const mx = Math.max(0, ...[...e.children].map(c => c.offsetHeight)); if (e.clientHeight + 1 < mx) out.push(ov.id + ' ' + (e.id || e.className) + ' ' + e.clientHeight + '<' + mx); }
+          return out; });
+        if (c && c.length) bad.push('탭 줄 잘림 ' + c.join(', '));
+      }
+      await closeAll();
+      const e = errDelta(errs, 0);
+      if (e.length) bad.push(`오류 ${e.slice(0, 3).join(' / ')}`);
+    } catch (e) { bad.push(e.message.split('\n')[0]); }
+    await ctx.close();
+    check('HUD 배치: 화면 6종·상황 10가지 안전 영역·겹침·알림 자리·창 탭 줄', !bad.length && seen.size >= 60, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
   }
 
   // ---------- 2) 저장 이전 ----------
