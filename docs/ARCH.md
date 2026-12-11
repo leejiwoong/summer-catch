@@ -88,7 +88,7 @@ node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};
 
 | 항목 | 내용 |
 |-|-|
-| 저장 키 | `SAVE_KEY = saveKeyOf(PROF.cur)` (프로필마다 따로). 프로필 목록 `PROF_KEY`, 설정 `UXS_KEY`, 친구 방 `ROOM_KEY`, 되돌리기 `UNDO_KEY`(7일), 기기 id `DEV_KEY`, 기기 안 자동 백업 `summer-catch-bak:<SAVE_KEY>`(최근 3개+최고 기록 1개, v1.17), 망가진 기록 보관 `<SAVE_KEY>:broken:<시각>`(최근 2개). 저장 불러오기는 `loadSaveSafe()`(저장 부분 코어에 있음: 예전 이전 코드가 덮어쓰기 전에 돌아야 함) |
+| 저장 키 | `SAVE_KEY = saveKeyOf(PROF.cur)` (프로필마다 따로). 프로필 목록 `PROF_KEY`, 설정 `UXS_KEY`, 친구 방 `ROOM_KEY`, 보호자 확인·온라인 기능 `GUARD_KEY`=`summer-catch-guard`(기기 전체, v1.25: `{on,gf,t}`, 꺼지면 `FeedStore.online`·`lbSync`·`giftCheck`가 서버로 안 보냄), 되돌리기 `UNDO_KEY`(7일), 기기 id `DEV_KEY`, 기기 안 자동 백업 `summer-catch-bak:<SAVE_KEY>`(최근 3개+최고 기록 1개, v1.17), 망가진 기록 보관 `<SAVE_KEY>:broken:<시각>`(최근 2개). 저장 불러오기는 `loadSaveSafe()`(저장 부분 코어에 있음: 예전 이전 코드가 덮어쓰기 전에 돌아야 함) |
 | 저장 함수 | `persist()` = `localStorage.setItem(SAVE_KEY, JSON.stringify(save))` |
 | 버전 | `const SAVE_V14 = 11` (v1.4에서 만든 이름이라 '14'가 붙어 있어요) |
 | 이전 규칙 | 버전 블록마다 `if((save.v||0) < N){ 빠진 칸만 채우기; save.v=N; }`. 기존 값은 절대 지우거나 덮지 않아요 |

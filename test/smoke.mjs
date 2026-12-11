@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -345,6 +345,53 @@ try {
       } catch (e) { bad6.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('물가 시야·빌린 모델: 웅덩이 수면 앞 그림 없음, 잡았다 카드 절차 모델 없음, 도감 대체 그림', !bad6.length, bad6.length ? bad6.slice(0, 5).join(' / ') : JSON.stringify(got6).slice(0, 300));
+    }
+
+    // ---------- 1-7) 보호자 확인·온라인 안전 (v1.25, S4·#10): 새 설치는 온라인 기능 꺼짐, 보호자 확인 뒤 켜짐, 설정에서 끄기, 예전 사용자는 그대로, 글 거르기 ----------
+    {
+      const bad7 = [], got7 = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        got7.fresh = await P(() => ({ on: __dbg.guardOn(), online: __dbg.feedOnline() }));
+        if (got7.fresh.on) bad7.push('새 설치인데 온라인 기능이 켜져 있음');
+        await P(() => __dbg.openFeed()); await sleep(600);
+        got7.feed = await P(() => ({ lock: !!document.querySelector('#profBar .lock1250'), roomBtn: !!document.querySelector('#bRoomNew') }));
+        if (!got7.feed.lock || got7.feed.roomBtn) bad7.push('꺼져 있을 때 친구 방 만들기가 보임');
+        await page.click('#bGuardFeed'); await sleep(300);
+        if (!(await P(() => document.querySelector('#guardO').classList.contains('on')))) bad7.push('보호자 확인 창이 안 열림');
+        const sz = await P(() => [...document.querySelectorAll('#guardO button,#guardO input')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id, Math.round(Math.min(r.width, r.height)), Math.round(r.bottom)]; }));
+        for (const [id, m, bt] of sz) { if (m < 47) bad7.push(`${id} 작음 ${m}px`); if (bt > 360) bad7.push(`${id} 화면 밖 ${bt}`); }
+        await page.fill('#gYear', '2017'); await page.fill('#gAns', '1'); await page.click('#bGuardOk'); await sleep(200);
+        if (await P(() => __dbg.guardOn())) bad7.push('아이 나이·틀린 답으로 켜짐');
+        const ans = await P(() => __dbg.G1250.q.ans);
+        await page.fill('#gYear', '1984'); await page.fill('#gAns', String(ans)); await page.click('#bGuardOk'); await sleep(500);
+        got7.after = await P(() => ({ on: __dbg.guardOn(), roomBtn: !!document.querySelector('#bRoomNew') }));
+        if (!got7.after.on || !got7.after.roomBtn) bad7.push('맞게 답해도 안 켜짐');
+        await page.click('#bRoomNew'); await sleep(800);
+        got7.room = await P(() => ({ online: __dbg.feedOnline(), safe: !!document.querySelector('#profBar .safe1250') }));
+        if (!got7.room.online || !got7.room.safe) bad7.push('친구 방 연결·안전 안내 없음');
+        await P(() => { document.querySelector('#feed').classList.remove('on'); document.querySelector('#settings').classList.add('on'); });
+        await page.click('#on1250 button[data-v="0"]'); await sleep(300);
+        got7.off = await P(() => ({ on: __dbg.guardOn(), online: __dbg.feedOnline(), room: !!localStorage.getItem('summer-catch-room') }));
+        if (got7.off.on || got7.off.online || !got7.off.room) bad7.push('설정에서 끄기 실패 또는 방 코드가 지워짐 ' + JSON.stringify(got7.off));
+        if (await P(async () => await __dbg.lbSync()) !== false) bad7.push('꺼져 있는데 랭킹을 보냄');
+        got7.txt = await P(() => ['우리집 010-1234-5678', 'a.b@naver.com 연락', '병 신', '새끼 고양이'].map(s => __dbg.safeText1250(s).t));
+        if (/\d{4}/.test(got7.txt[0]) || /@/.test(got7.txt[1]) || /병/.test(got7.txt[2]) || got7.txt[3] !== '새끼 고양이') bad7.push('글 거르기: ' + got7.txt.join(' | '));
+        const e = errDelta(errs, 0).filter(x => !/ERR_FAILED/.test(x));
+        if (e.length) bad7.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+        // 예전부터 친구 방·랭킹을 쓰던 기기는 켜진 채로
+        await bootWith(page, url, { 'summer-catch-v1': fx, 'summer-catch-room': 'ABCD23' });
+        const s2 = JSON.parse(fx); s2.lb = { on: true, name: '테스트' };
+        got7.oldRoom = await P(() => __dbg.guardOn());
+        await bootWith(page, url, { 'summer-catch-v1': JSON.stringify(s2) });
+        got7.oldLb = await P(() => __dbg.guardOn());
+        if (!got7.oldRoom || !got7.oldLb) bad7.push('예전 사용자인데 꺼짐');
+      } catch (e) { bad7.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('보호자 확인·온라인 안전: 새 설치 꺼짐, 확인 뒤 켜짐, 설정 끄기, 예전 사용자 유지, 글 거르기', !bad7.length, bad7.length ? bad7.slice(0, 5).join(' / ') : JSON.stringify(got7).slice(0, 300));
     }
   }
 
