@@ -27,6 +27,38 @@ const CORE = ['dex', 'pets', 'eggs', 'coins', 'dust', 'score', 'total', 'nature'
 
 const results = [];
 const t0 = Date.now();
+// v1.18 Q7: 열린 창(없으면 HUD)의 누를 수 있는 것들을 검사(들어가는 영역 48dp · 서로 겹침 · 스크롤 없는 곳에서 화면 밖)
+function AUDIT118() {
+  const scrollAnc = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p; } return null; };
+  const ov = document.querySelector('.ov.on:not(#start)');
+  const root = ov || document.body;
+  const vis = [], small = [], off = [], ovl = [];
+  const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : '')) + '「' + (e.textContent || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 10) + '」';
+  for (const e of root.querySelectorAll('button,[role=button],input,select,.mi')) {
+    if (!ov && e.closest('.ov')) continue;
+    const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+    const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.pointerEvents === 'none') continue;
+    if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
+    const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    const hit = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); };
+    if (!hit(cx, cy)) continue;
+    if (vis.some(v => v.e.contains(e))) continue;
+    const sa = scrollAnc(e), sr = sa ? sa.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    const full = r.left >= Math.max(0, sr.left) - 1 && r.top >= Math.max(0, sr.top) - 1 && r.right <= Math.min(innerWidth, sr.right) + 1 && r.bottom <= Math.min(innerHeight, sr.bottom) + 1;
+    vis.push({ e, r });
+    if (!sa && !full) off.push(name(e));
+    if (!full) continue;
+    // 크기는 레이아웃 크기(offset)로 재요. 뜨는 애니메이션(scale .92) 중이면 화면 사각형이 잠깐 작게 나와요
+    const W = Math.max(r.width, e.offsetWidth || 0), H = Math.max(r.height, e.offsetHeight || 0);
+    if (Math.min(W, H) < 47.5) {
+      const okH = H >= 47.5 || (hit(cx, cy - 23.5) && hit(cx, cy + 23.5));
+      const okW = W >= 47.5 || (hit(cx - 23.5, cy) && hit(cx + 23.5, cy));
+      if (!okH || !okW) small.push(name(e) + Math.round(W) + 'x' + Math.round(H));
+    }
+  }
+  for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) { const a = vis[i].r, b = vis[j].r; if (vis[i].e.contains(vis[j].e) || vis[j].e.contains(vis[i].e)) continue; const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (ix > 2 && iy > 2) ovl.push(name(vis[i].e) + '×' + name(vis[j].e)); }
+  return { ov: ov ? ov.id : 'HUD', n: vis.length, small, off, ovl };
+}
 function check(name, ok, detail = '') {
   results.push({ name, ok: !!ok, detail });
   console.log(`${ok ? '  통과' : '✗ 실패'}  ${name}${detail ? ' · ' + detail : ''}`);
@@ -90,14 +122,16 @@ try {
       info.target = await page.evaluate(() => __dbg.FH.c.sp.id);
       // 친구 1.4m 앞으로 옮겨 바라보고 잡기 (느린 CI라 걷기 대신 순간 이동)
       for (let k = 0; k < 8 && !(await page.isVisible('#catch.on')); k++) {
+        // 놓쳐서 친구가 사라졌으면 도우미가 새 친구를 고를 때까지 기다려요
+        await page.waitForFunction(() => __dbg.FH.c && !__dbg.FH.c.gone, null, { timeout: 20000 }).catch(() => {});
         // 시험에서는 친구가 도망가지 않게(튜토리얼 친구와 같은 방식) 하고, 1.4m 앞으로 옮겨 친구 쪽을 계속 바라봐요
-        await page.evaluate(() => { const c = __dbg.FH.c, p = __dbg.player; if (!c || c.gone) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { near: 0, far: 0, perch: 0 }); c._still = 1; } const a = Math.random() * 6.283; p.x = c.pos.x + Math.sin(a) * 1.4; p.z = c.pos.z + Math.cos(a) * 1.4; });
+        await page.evaluate(() => { const c = __dbg.FH.c, p = __dbg.player; if (!c || c.gone) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { near: 0, far: 0, perch: 0, catch: 1 }); c._still = 1; } const a = Math.random() * 6.283; p.x = c.pos.x + Math.sin(a) * 1.4; p.z = c.pos.z + Math.cos(a) * 1.4; });
         for (let j = 0; j < 30; j++) {
           const f = await page.evaluate(() => { const c = __dbg.FH.c, p = __dbg.player, cam = __dbg.camera.position; if (!c || c.gone) return 'gone'; const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(0.5, Math.atan2(c.pos.y + (c.h || 0.3) * 0.5 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
           if (f) break; await sleep(300);
         }
         await page.keyboard.press('Space');
-        await page.waitForSelector('#catch.on', { timeout: 5000 }).catch(() => {});
+        await page.waitForSelector('#catch.on', { timeout: 9000 }).catch(() => {});
         if (await page.isVisible('#mg.on')) { info.mg = 1; break; }
       }
       info.caught = await page.isVisible('#catch.on');
@@ -113,6 +147,44 @@ try {
     const e = errDelta(errs, 0);
     check('첫 실행: 맑은 날씨·건너뛰기 후 첫 친구 도우미·카드 버튼 화면 안', !e.length && !info.err && ['clear', 'moon'].includes(info.wx) && /있어요/.test(info.coach || '') && (info.mg || (info.caught && info.keep && info.done === 1)), [JSON.stringify(info), ...e.slice(0, 4)].join(' / '));
     await ctx.close();
+  }
+
+  // ---------- 1-3) 아동 사용성 (v1.18, Q7): 화면 3종 × 글자 크기 2종에서 창별 버튼 누르는 영역 48dp·겹침·화면 밖 ----------
+  // 누르는 영역은 버튼 가운데에서 위아래·양옆 23.5px 지점을 눌렀을 때도 그 버튼이 눌리는지로 재요(보이는 크기보다 넓은 터치 영역 포함).
+  // 스크롤 영역에 걸쳐 반만 보이는 버튼은 제외. 창: HUD·미션·도감·사육장·자랑 게시판·업적·순위·카드·기록 백업·상점·동네 사람·설정·쉬는 시간
+  if (!QUICK) {
+    const bad = [], seen = {};
+    for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart');
+        await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 20000 }).catch(() => {});
+        // 튜토리얼 중 HUD(건너뛰기 버튼 포함)
+        const hud0 = await page.evaluate(AUDIT118);
+        if (hud0.small.length || hud0.ovl.length || hud0.off.length) bad.push(`${vp.width}x${vp.height} 튜토리얼 HUD ${JSON.stringify(hud0)}`);
+        await page.click('#cSkip').catch(() => {});
+        await sleep(800);
+        for (const fsv of [0, 2]) {
+          await page.evaluate(v => { __dbg.UX118.fs = v; __dbg.fsApply118(true); }, fsv);
+          for (const id of ['', 'bQuest', 'bDex', 'bPet', 'bBrag', 'bAch', 'bLb', 'bCard', 'bCloud', 'bShop', 'bMet', 'bSet', 'REST']) {
+            await page.evaluate(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+            if (id === 'REST') await page.evaluate(() => { __dbg.V118.sess = 1800; __dbg.restShow118(); });
+            else if (id) await page.evaluate(i => document.getElementById(i)?.click(), id);
+            await sleep(350);
+            const a = await page.evaluate(AUDIT118);
+            seen[a.ov] = (seen[a.ov] || 0) + 1;
+            if (a.small.length || a.ovl.length || a.off.length) bad.push(`${vp.width}x${vp.height} 글자${fsv} ${id || 'HUD'}→${a.ov}: ${a.small.length ? '작음 ' + a.small.join(',') : ''} ${a.ovl.length ? '겹침 ' + a.ovl.join(',') : ''} ${a.off.length ? '화면 밖 ' + a.off.join(',') : ''}`);
+          }
+        }
+        const e = errDelta(errs, 0);
+        if (e.length) bad.push(`${vp.width}x${vp.height} 오류 ${e.slice(0, 3).join(' / ')}`);
+      } catch (e) { bad.push(`${vp.width}x${vp.height} ${e.message.split('\n')[0]}`); }
+      await ctx.close();
+    }
+    const opened = Object.keys(seen).filter(k => k !== 'HUD').length;
+    check('아동 사용성: 화면 3종·글자 2종 창별 누르는 영역 48dp·겹침 없음', !bad.length && opened >= 12, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 창: opened, 검사: Object.values(seen).reduce((s, v) => s + v, 0) }));
   }
 
   // ---------- 2) 저장 이전 ----------
@@ -260,9 +332,11 @@ try {
       // 파기가 진행 중이 아니면 둔덕 옆에 다시 세우고 다시 누른다(최대 60초).
       const dig = () => page.evaluate(n0 => { const U = __dbg.UND; if (__dbg.save.dig.n > n0) return { n: __dbg.save.dig.n };
         const s = (U.act && U.act.s) || U.spots.find(s => !s.special && !s.hole) || U.spots[0]; const P = __dbg.player; P.x = s.x + 0.4; P.z = s.z;
-        if (!U.act) __dbg.digStart(s); return { n: __dbg.save.dig.n, act: !!U.act, t: U.act ? +U.act.t.toFixed(2) : 0 }; }, n0);
-      let n1 = n0, last = null; const end = Date.now() + 60000;
-      while (Date.now() < end) { last = await dig(); n1 = last.n; if (n1 > n0) break; await sleep(400); }
+        if (!U.act) { __dbg.digStart(s); U._starts = (U._starts || 0) + 1; } return { n: __dbg.save.dig.n, act: !!U.act, t: U.act ? +U.act.t.toFixed(2) : 0, dur: U.act ? U.act.dur : 0, starts: U._starts || 0 }; }, n0);
+      // 둔덕 옆에 자주(0.15초마다) 다시 세워서 지나가는 동물·NPC에 밀려 파기가 끊기지 않게 해요(최대 90초)
+      let n1 = n0, last = null, polls = 0; const end = Date.now() + 90000;
+      while (Date.now() < end) { last = await dig(); polls++; n1 = last.n; if (n1 > n0) break; await sleep(150); }
+      if (last) last.polls = polls;
       await shot('dig');
       await until(() => !!__dbg.UND.view, null, v => v === false, 20000);
       return { before: n0, after: n1, last };

@@ -53,7 +53,8 @@
 | 7062 | v1.15 | 문제 알리기(`BUG115`·`bugOpen`) |
 | 7132 | v1.16 | 화면 버그 정리(하늘 이음새·겹친 풀·창문 불빛·이름표) |
 | 7187 | v1.16.0 (`tools/v1160.js`) | 첫 실행 경험: 잡았다 카드 버튼 고정(`.cR`·`.cInfo`), 첫 친구 전 맑은 날(`wxPick`), 튜토리얼 중 토스트 모으기(`TQ1160`), 첫 친구 도우미(`FH`) |
-| 7249 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 7310 | v1.18.0 (`tools/v1180.js`) | 아동 사용성: 창 안 버튼 누르는 영역 48dp(CSS), 글자 크기(스타일 규칙 font-size 배수, HUD 제외), 쉬는 시간 알림(`#restO`), 창이 열리면 안내 상자 숨김(`body.ovOn118`) |
+| 7408 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
@@ -117,6 +118,7 @@ node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};
 | 측정·문제 | `PERF`, `perfRun`, `perfStats`, `texTrim`, `BUG115`, `bugOpen`, `bugText` |
 | v1.16 | `V116`(하늘 패치 여부·옮긴 그림 수), `sprDedupe116`, `win116`, `artSprites` |
 | v1.16.0 | `V1160`(토스트 모음·도우미 횟수), `FH`(첫 친구 도우미, `FH.delay` 초), `TQ1160`, `fhPick`, `wxPick` |
+| v1.18.0 | `UX118`(글자 크기 `fs` 0~2·쉬는 시간 `rest`분·오늘 논 시간, localStorage `sc_ux118`), `V118`(이어서 논 초 `sess`·알림 횟수), `fsApply118(true)`, `restShow118()` |
 
 헤드리스 테스트 팁: 출석 보상 창(`#att`)이 열려 있으면 게임이 멈춰요(`#bAtt` 클릭). 백그라운드 탭·swiftshader는 프레임이 느려 게임 시간도 느리게 가요.
 
