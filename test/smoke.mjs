@@ -138,6 +138,52 @@ try {
     await ctx.close();
   }
 
+  // ---------- 2-2) 저장 안전 (v1.17: 망가진 기록 되살리기·기기 안 백업) ----------
+  {
+    const last = fixtures[fixtures.length - 1];
+    const good = JSON.parse(fs.readFileSync(path.join(fxDir, last), 'utf8'));
+    const BROKEN = '{"dex":{"redfly":{"n":9,"be';
+    const nDex = Object.keys(good.dex).length;
+    // (가) 기록 파일이 깨졌고 백업이 있음 → 백업으로 되살림
+    {
+      const { page, errs, ctx } = await newPage(browser, url);
+      await bootWith(page, url, { 'summer-catch-v1': BROKEN, 'summer-catch-bak:summer-catch-v1': JSON.stringify([{ at: Date.now() - 3600e3, v: good.v, n: nDex, t: good.total, s: JSON.stringify(good) }]) });
+      await page.waitForFunction(v => { try { return JSON.parse(localStorage.getItem('summer-catch-v1')).v === v; } catch (e) { return false; } }, SAVE_V, { timeout: 30000 }).catch(() => {});
+      const r = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); const br = Object.keys(localStorage).filter(k => k.startsWith('summer-catch-v1:broken:')); return { rec: __dbg.SAVE_RECOVER, dex: Object.keys(o.dex).length, pets: o.pets.length, coins: o.coins, v: o.v, broken: br.length, brokenSame: br.length ? localStorage.getItem(br[0]) : null }; });
+      const ok = r.rec && r.rec.from === 'bak' && r.dex === nDex && r.pets === good.pets.length && r.coins === good.coins && r.v === SAVE_V && r.broken === 1 && r.brokenSame === BROKEN;
+      const e = errDelta(errs, 0);
+      check('저장 안전: 망가진 기록 → 백업으로 되살림·망가진 파일 보관', ok && !e.length, JSON.stringify({ ...r, brokenSame: r.brokenSame === BROKEN }) + (e.length ? ' / ' + e.slice(0, 3).join(' / ') : ''));
+      await ctx.close();
+    }
+    // (나) 백업도 없음 → 새로 시작하되 망가진 파일은 지우지 않음
+    {
+      const { page, errs, ctx } = await newPage(browser, url);
+      await bootWith(page, url, { 'summer-catch-v1': BROKEN });
+      await sleep(2500);
+      const r = await page.evaluate(() => { const br = Object.keys(localStorage).filter(k => k.startsWith('summer-catch-v1:broken:')); return { rec: __dbg.SAVE_RECOVER, broken: br.length, kept: br.length ? localStorage.getItem(br[0]) : null, v: __dbg.save.v }; });
+      const e = errDelta(errs, 0);
+      check('저장 안전: 백업 없이 망가짐 → 새로 시작·망가진 파일 보관', r.rec && r.rec.from === 'none' && r.broken === 1 && r.kept === BROKEN && r.v === SAVE_V && !e.length, JSON.stringify({ ...r, kept: r.kept === BROKEN }) + (e.length ? ' / ' + e.slice(0, 3).join(' / ') : ''));
+      await ctx.close();
+    }
+    // (다) 자동 백업: 최근 3개 + 잡은 수가 줄어든 기록이 계속 들어와도 가장 좋았던 백업은 남음
+    {
+      const { page, errs, ctx } = await newPage(browser, url);
+      await bootWith(page, url, { 'summer-catch-v1': good });
+      await sleep(1500);
+      const r = await page.evaluate(() => {
+        const S = __dbg.save, t0 = S.total, d0 = JSON.stringify(S.dex);
+        __dbg.bakTake117(true);
+        for (let i = 0; i < 4; i++) { S.total = i; S.dex = {}; __dbg.bakTake117(true); }
+        const a = __dbg.bakList117();
+        S.total = t0; S.dex = JSON.parse(d0);
+        return { len: a.length, recent: a.filter(b => !b.best).length, best: a.filter(b => b.best).map(b => b.t), t0, line: __dbg.bakLine117() };
+      });
+      const e = errDelta(errs, 0);
+      check('저장 안전: 자동 백업 최근 3개 + 최고 기록 보관', r.recent === 3 && r.best.length === 1 && r.best[0] === r.t0 && !e.length, JSON.stringify(r));
+      await ctx.close();
+    }
+  }
+
   // ---------- 3) 한 바퀴 ----------
   if (!QUICK) {
     const last = fixtures[fixtures.length - 1];
