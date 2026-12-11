@@ -13,6 +13,7 @@
 | 앱 포장 | Capacitor (`android/`), main 푸시마다 GitHub Actions가 APK를 만들어 Release에 올림 |
 | 버전 기능 | `tools/v{ver}.js`에 쓰고 `node tools/injectv.cjs <ver> [검사용.mjs]`로 `/* ================= 메인 루프` 바로 앞에 끼워 넣음. 같은 버전을 다시 넣으면 `/* END v{ver} */` 표식까지 제자리 교체 |
 | 버전 올리기 | `node tools/bump.cjs x.y.z` (APP_VER·package.json 등) |
+| 릴리즈 한 명령 | `node tools/release.cjs x.y.z --block=<블록> [--add=새파일] [--msg=설명] [--dry] [--wait]` (주입→bump→노트 확인→문법→스모크→커밋·푸시→store-api36 병합) |
 | 자동 테스트 | `test/smoke.mjs` (playwright-core + 시스템 크롬). `test/fixtures/save-v3~v10.json`으로 저장 이전 검사 |
 | 로컬 실행 | `node tools/serve.cjs www` → http://localhost:8765/?debug (`window.__dbg` 디버그 훅) |
 
@@ -51,7 +52,8 @@
 | 6980 | v1.14 | 성능 측정(`PERF`·`perfRun`), 떠난 지역 텍스처 해제(`texTrim`) |
 | 7062 | v1.15 | 문제 알리기(`BUG115`·`bugOpen`) |
 | 7132 | v1.16 | 화면 버그 정리(하늘 이음새·겹친 풀·창문 불빛·이름표) |
-| 7189 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 7187 | v1.16.0 (`tools/v1160.js`) | 첫 실행 경험: 잡았다 카드 버튼 고정(`.cR`·`.cInfo`), 첫 친구 전 맑은 날(`wxPick`), 튜토리얼 중 토스트 모으기(`TQ1160`), 첫 친구 도우미(`FH`) |
+| 7249 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
@@ -61,7 +63,7 @@
 |-|-|-|
 | `buildRegion(id, arrive)` | `_buildRegion0 > _br1 > _br16 > _br17 > _br19 > _br110 > _br111 > _br112 > _br113 > _br114 > _br116` | 지역·숨은 구역 들어갈 때 (구역 이동도 이것) |
 | `applyTime()` | `_applyTime0 > _at16 > _at111 > _at116` | 매 프레임 (낮·밤 빛, 집 안 빛) |
-| `uxFrame` | `_uxFrame0 > _ux16 > _ux19 > _ux110 > _ux111 > _ux112 > _ux113` | 매 프레임 UI |
+| `uxFrame` | `_uxFrame0 > _ux16 > _ux19 > _ux110 > _ux111 > _ux112 > _ux113 > _uxFrame1160` | 매 프레임 UI |
 | `updCreature` | `_upd15 > _uc17 > _uc18 > _uc110c > _uc111` | 생물마다 매 프레임 |
 | `updContext` | `_uc15 > _ux111c > _uc112 > _uc113` | 상황 버튼(잠수·땅 파기 등) |
 | `ecoMul` | `_eco15 > _eco19 > _eco110 > _eco111` | 출현 배수 |
@@ -114,6 +116,7 @@ node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};
 | 땅·물 | `UND`, `digStart`, `digNear`, `stones`, `stoneResult`, `DP`, `SW`, `boatDive`, `swUnder` |
 | 측정·문제 | `PERF`, `perfRun`, `perfStats`, `texTrim`, `BUG115`, `bugOpen`, `bugText` |
 | v1.16 | `V116`(하늘 패치 여부·옮긴 그림 수), `sprDedupe116`, `win116`, `artSprites` |
+| v1.16.0 | `V1160`(토스트 모음·도우미 횟수), `FH`(첫 친구 도우미, `FH.delay` 초), `TQ1160`, `fhPick`, `wxPick` |
 
 헤드리스 테스트 팁: 출석 보상 창(`#att`)이 열려 있으면 게임이 멈춰요(`#bAtt` 클릭). 백그라운드 탭·swiftshader는 프레임이 느려 게임 시간도 느리게 가요.
 

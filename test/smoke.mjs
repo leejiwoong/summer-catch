@@ -70,6 +70,51 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
+  if (!QUICK) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    let info = {};
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 20000 });
+      info.wx = await page.evaluate(() => __dbg.WX.id);
+      await page.click('#cSkip');
+      await sleep(1500);
+      if (await page.evaluate(() => document.querySelector('#att').classList.contains('on'))) { await page.click('#bAtt').catch(() => {}); await sleep(800); }
+      await page.evaluate(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.FH.delay = 1; });
+      await page.waitForFunction(() => __dbg.FH.on && __dbg.FH.c && !__dbg.FH.c.gone, null, { timeout: 60000 });
+      info.coach = await page.evaluate(() => document.querySelector('#cText').innerText.split('\n')[0]);
+      info.target = await page.evaluate(() => __dbg.FH.c.sp.id);
+      // 친구 1.4m 앞으로 옮겨 바라보고 잡기 (느린 CI라 걷기 대신 순간 이동)
+      for (let k = 0; k < 8 && !(await page.isVisible('#catch.on')); k++) {
+        // 시험에서는 친구가 도망가지 않게(튜토리얼 친구와 같은 방식) 하고, 1.4m 앞으로 옮겨 친구 쪽을 계속 바라봐요
+        await page.evaluate(() => { const c = __dbg.FH.c, p = __dbg.player; if (!c || c.gone) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { near: 0, far: 0, perch: 0 }); c._still = 1; } const a = Math.random() * 6.283; p.x = c.pos.x + Math.sin(a) * 1.4; p.z = c.pos.z + Math.cos(a) * 1.4; });
+        for (let j = 0; j < 30; j++) {
+          const f = await page.evaluate(() => { const c = __dbg.FH.c, p = __dbg.player, cam = __dbg.camera.position; if (!c || c.gone) return 'gone'; const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(0.5, Math.atan2(c.pos.y + (c.h || 0.3) * 0.5 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
+          if (f) break; await sleep(300);
+        }
+        await page.keyboard.press('Space');
+        await page.waitForSelector('#catch.on', { timeout: 5000 }).catch(() => {});
+        if (await page.isVisible('#mg.on')) { info.mg = 1; break; }
+      }
+      info.caught = await page.isVisible('#catch.on');
+      if (info.caught) {
+        await sleep(600);
+        info.keep = await page.evaluate(() => { const r = document.querySelector('#bKeep').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 30; });
+        await page.click('#bKeep');
+        await page.waitForFunction(() => __dbg.FH.done === 1, null, { timeout: 15000 }).catch(() => {});
+      }
+      info.done = await page.evaluate(() => __dbg.FH.done);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'firstrun.jpg'), type: 'jpeg', quality: 70 });
+    } catch (e) { info.err = e.message.split('\n')[0]; }
+    const e = errDelta(errs, 0);
+    check('첫 실행: 맑은 날씨·건너뛰기 후 첫 친구 도우미·카드 버튼 화면 안', !e.length && !info.err && ['clear', 'moon'].includes(info.wx) && /있어요/.test(info.coach || '') && (info.mg || (info.caught && info.keep && info.done === 1)), [JSON.stringify(info), ...e.slice(0, 4)].join(' / '));
+    await ctx.close();
+  }
+
   // ---------- 2) 저장 이전 ----------
   const fxDir = path.join(HERE, 'fixtures');
   const fixtures = fs.readdirSync(fxDir).filter(f => /^save-v\d+.*\.json$/.test(f)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)));
