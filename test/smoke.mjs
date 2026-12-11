@@ -1,11 +1,14 @@
 // 여름방학 채집왕 자동 스모크 테스트
-// 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장)
+// 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분). 전체가 10분을 넘는 환경에서 나눠 실행)
+// 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
 //  3) 한 바퀴: 5개 지역 → 숨은 구역 전부 → 이상 공간 → 집 안 → 땅 파기 → 깊은 물 잠수 를 돌며 오류가 없는지
 // 하나라도 실패하면 종료 코드 1.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve, launch, newPage, bootWith, sleep } from './lib.mjs';
@@ -14,6 +17,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
 const ARGS = process.argv.slice(2);
 const QUICK = ARGS.includes('--quick');
+const PART = +((ARGS.find(a => a.startsWith('--part=')) || '').slice(7)) || 0;
 const SHOTS = (ARGS.find(a => a.startsWith('--shots=')) || '').slice(8) || null;
 const HTML = fs.readFileSync(path.join(REPO, 'www/index.html'), 'utf8');
 const SAVE_V = +(HTML.match(/const SAVE_V14=(\d+)/) || [])[1];
@@ -84,7 +88,7 @@ const browser = await launch();
 console.log(`여름방학 채집왕 ${APP_VER} 스모크 테스트 (저장 버전 ${SAVE_V}) · ${url}`);
 try {
   // ---------- 1) 새로 시작 ----------
-  {
+  if (!PART || PART === 1) {
     const { page, errs, ctx } = await newPage(browser, url);
     await bootWith(page, url, {});
     const en = await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 }).then(() => true, () => false);
@@ -104,7 +108,7 @@ try {
 
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
-  if (!QUICK) {
+  if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
     let info = {};
     try {
@@ -152,7 +156,7 @@ try {
   // ---------- 1-3) 아동 사용성 (v1.18, Q7): 화면 3종 × 글자 크기 2종에서 창별 버튼 누르는 영역 48dp·겹침·화면 밖 ----------
   // 누르는 영역은 버튼 가운데에서 위아래·양옆 23.5px 지점을 눌렀을 때도 그 버튼이 눌리는지로 재요(보이는 크기보다 넓은 터치 영역 포함).
   // 스크롤 영역에 걸쳐 반만 보이는 버튼은 제외. 창: HUD·미션·도감·사육장·자랑 게시판·업적·순위·카드·기록 백업·상점·동네 사람·설정·쉬는 시간
-  if (!QUICK) {
+  if (!QUICK && (!PART || PART === 3)) {
     const bad = [], seen = {};
     for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
       const { page, errs, ctx } = await newPage(browser, url, vp);
@@ -190,7 +194,7 @@ try {
   // ---------- 2) 저장 이전 ----------
   const fxDir = path.join(HERE, 'fixtures');
   const fixtures = fs.readdirSync(fxDir).filter(f => /^save-v\d+.*\.json$/.test(f)).sort((a, b) => parseInt(a.slice(6)) - parseInt(b.slice(6)));
-  for (const f of fixtures) {
+  for (const f of (PART && PART !== 2 ? [] : fixtures)) {
     const src = JSON.parse(fs.readFileSync(path.join(fxDir, f), 'utf8'));
     const { page, errs, ctx } = await newPage(browser, url);
     await bootWith(page, url, { 'summer-catch-v1': src });
@@ -211,7 +215,7 @@ try {
   }
 
   // ---------- 2-2) 저장 안전 (v1.17: 망가진 기록 되살리기·기기 안 백업) ----------
-  {
+  if (!PART || PART === 2) {
     const last = fixtures[fixtures.length - 1];
     const good = JSON.parse(fs.readFileSync(path.join(fxDir, last), 'utf8'));
     const BROKEN = '{"dex":{"redfly":{"n":9,"be';
@@ -257,7 +261,7 @@ try {
   }
 
   // ---------- 3) 한 바퀴 ----------
-  if (!QUICK) {
+  if (!QUICK && (!PART || PART === 2)) {
     const last = fixtures[fixtures.length - 1];
     const src = JSON.parse(fs.readFileSync(path.join(fxDir, last), 'utf8'));
     const { page, errs, ctx } = await newPage(browser, url);
@@ -383,6 +387,21 @@ try {
       });
       return r;
     }, i => i.sky === 1 && i.water === 1 && i.skyFn && i.dup === 0 && i.sprites > 50 && i.tagsHidden === 0);
+    await step('물고기 그림자·이번 주 축제', async () => {
+      await goKorea();
+      await page.evaluate(() => { const c = __dbg.crs().find(c => c.sp.mode === 'swim' && !c.gone); if (c) { const P = __dbg.player; P.x = c.pos.x + 1.5; P.z = c.pos.z; } });
+      const fsh = await until(() => __dbg.FSH.n, null, v => v > 0, 8000);
+      await shot('fish-shadow');
+      const r = await page.evaluate(() => {
+        const D = __dbg; D.festSet(0); const sw = D.festHit(D.SPI.medaka), bug = D.festHit(D.SPI.redfly);
+        D.festSet(1); const sw1 = D.festHit(D.SPI.medaka), bug1 = D.festHit(D.SPI.redfly); D.festSet(null);
+        const f = D.festSave(); document.querySelector('#bQuest').click();
+        const box = !!document.querySelector('#qBody .fest119'), btns = document.querySelectorAll('#qBody button[data-fest]').length;
+        document.querySelector('#quest').classList.remove('on');
+        return { sw, bug, sw1, bug1, w: f.w, n: f.n, box, btns, err: D.FSH.err || null };
+      });
+      return { fsh, ...r };
+    }, i => i.fsh > 0 && i.sw && !i.bug && !i.sw1 && i.bug1 && i.box && i.btns === 2 && !i.err);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
@@ -399,6 +418,7 @@ try {
 const bad = results.filter(r => !r.ok);
 console.log(`\n결과: ${results.length - bad.length}/${results.length} 통과 · ${Math.round((Date.now() - t0) / 1000)}초`);
 fs.mkdirSync(path.join(HERE, 'out'), { recursive: true });
+if (!bad.length && !QUICK && results.length) fs.writeFileSync(path.join(HERE, 'out', `smoke-pass-${PART || 'all'}.json`), JSON.stringify({ ver: APP_VER, part: PART || 'all', hash: crypto.createHash('sha1').update(HTML).digest('hex'), n: results.length, at: new Date().toISOString() }));
 fs.writeFileSync(path.join(HERE, 'out', 'smoke-result.json'), JSON.stringify({ ver: APP_VER, save: SAVE_V, at: new Date().toISOString(), results }, null, 1));
 // GitHub Actions: 실패 항목을 주석(로그인 없이도 보임)과 요약으로 남긴다
 if (process.env.GITHUB_ACTIONS) {

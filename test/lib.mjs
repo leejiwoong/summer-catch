@@ -48,7 +48,7 @@ export async function newPage(browser, base, { width = 960, height = 540 } = {})
 export async function bootWith(page, base, storage = {}) {
   await page.goto(base + '/__blank.html', { waitUntil: 'load' });
   await page.evaluate(st => { localStorage.clear(); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, storage);
-  await page.goto(base + '/?debug', { waitUntil: 'load' });
+  for (let k = 0; ; k++) { try { await page.goto(base + '/?debug', { waitUntil: 'load', timeout: 60000 }); break; } catch (e) { if (k >= 1) throw e; } } // 처음 켤 때 큰 그림 파일로 느린 경우 한 번 더
   await page.waitForFunction(() => window.__dbg && window.__dbg.save && typeof window.__dbg.reg === 'function' && window.__dbg.reg(), null, { timeout: 60000 });
 }
 
