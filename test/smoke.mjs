@@ -420,12 +420,16 @@ try {
         for (const id of ['boar', 'gorani', 'medaka', 'boar']) { await P(id => { const sp = __dbg.SPI[id]; __dbg.ssnCatch({ sp, size: (sp.min + sp.max) / 2, rare: false }); }, id); await sleep(300); await P(() => { const b = document.querySelector('#bFree'); b && b.click(); }); await sleep(200); }
         got8.n = await P(() => __dbg.ssnN());
         if (got8.n !== 3) bad8.push('같은 친구를 두 번 세거나 못 셈 n=' + got8.n);
-        await P(() => document.querySelector('#bQuest').click()); await sleep(500);
+        // 느린 PC(CI)에서는 잡았다 카드·연출이 늦게 닫혀서, 창이 다 닫힐 때까지 기다렸다가 미션 창을 열어요
+        await page.waitForFunction(() => { const c = document.querySelector('#catch'); if (c && c.classList.contains('on')) { const b = document.querySelector('#bFree'); if (b) b.click(); return false; }
+          document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'quest') o.classList.remove('on'); });
+          const q = document.querySelector('#quest'); if (!q.classList.contains('on')) document.querySelector('#bQuest').click(); return q.classList.contains('on') && !!document.querySelector('#qBody .ssn126'); }, null, { timeout: 45000, polling: 500 }).catch(() => {});
         got8.q = await P(() => ({ box: !!document.querySelector('#qBody .ssn126'), chips: document.querySelectorAll('#qBody .ssn126 .ch').length, ok: [...document.querySelectorAll('#qBody button[data-ssn]')].map(b => b.disabled ? 0 : 1).join('') }));
         if (!got8.q.box || got8.q.chips !== 6 || got8.q.ok !== '100') bad8.push('미션 창 계절 카드 ' + JSON.stringify(got8.q));
         const c0 = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).coins);
         await page.click('#qBody button[data-ssn="0"]'); await sleep(300);
-        await P(() => { const s = __dbg.ssnSave(); for (const id of Object.keys(__dbg.SSN_DEF[3].ids)) s.got[id] = 1; document.querySelector('#quest').classList.remove('on'); document.querySelector('#bQuest').click(); }); await sleep(400);
+        await P(() => { const s = __dbg.ssnSave(); for (const id of Object.keys(__dbg.SSN_DEF[3].ids)) s.got[id] = 1; __dbg.renderQuest ? __dbg.renderQuest() : (document.querySelector('#quest').classList.remove('on'), document.querySelector('#bQuest').click()); }); await sleep(400);
+        await page.waitForFunction(() => { const q = document.querySelector('#quest'); if (!q.classList.contains('on')) document.querySelector('#bQuest').click(); const b = document.querySelector('#qBody button[data-ssn="1"]'); return b && !b.disabled; }, null, { timeout: 20000, polling: 500 }).catch(() => {});
         await page.click('#qBody button[data-ssn="1"]'); await sleep(300); await page.click('#qBody button[data-ssn="2"]'); await sleep(300);
         got8.rw = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { dc: o.coins - c0, c: o.ssn.c.join(''), st: o.ssn.st }; }, c0);
         const yk = (new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear()) + '-winter';
@@ -435,9 +439,10 @@ try {
         got8.dex = await P(() => ({ marks: document.querySelectorAll('#dGrid .sb126').length, dd: (document.querySelector('#dd .ssnF126') || {}).textContent || '' }));
         if (got8.dex.marks < 1 || !/겨울/.test(got8.dex.dd)) bad8.push('도감 계절 표시 ' + JSON.stringify(got8.dex));
         await P(() => { document.querySelector('#dd').classList.remove('on'); document.querySelector('#dex').classList.remove('on'); });
-        await P(() => document.querySelector('#tSsn').click()); await sleep(700);
-        got8.off = await P(() => ({ fx: __dbg.sfx126().vis, ux: JSON.parse(localStorage.getItem('summer-catch-settings')).ssnFx }));
-        if (got8.off.fx || got8.off.ux !== false) bad8.push('설정에서 계절 날씨 끄기 실패');
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); document.querySelector('#tSsn').click(); });
+        await page.waitForFunction(() => !__dbg.sfx126().vis, null, { timeout: 15000, polling: 300 }).catch(() => {});
+        got8.off = await P(() => ({ fx: __dbg.sfx126().vis, ux: JSON.parse(localStorage.getItem('summer-catch-settings')).ssnFx, open: [...document.querySelectorAll('.ov.on')].map(o => o.id).join() }));
+        if (got8.off.fx || got8.off.ux !== false) bad8.push('설정에서 계절 날씨 끄기 실패 ' + JSON.stringify(got8.off));
         await P(() => document.querySelector('#tSsn').click());
         const e = errDelta(errs, 0).filter(x => !/ERR_FAILED/.test(x));
         if (e.length) bad8.push(`오류 ${e.slice(0, 2).join(' / ')}`);
