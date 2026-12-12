@@ -408,11 +408,23 @@ try {
         await P(() => __dbg.travel('korea')); await sleep(4000);
         got8.mig = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: o.v, ssn: !!o.ssn && typeof o.ssn.got === 'object' }; });
         if (!got8.mig.ssn) bad8.push('save.ssn 칸이 안 생김');
+        await P(() => __dbg.setWx('clear')); // 비가 오면 계절 날씨는 쉬어요(날씨는 무작위라 맑게 고정)
         const seasons = [];
-        for (const m of [4, 7, 10, 1]) { await P(m => __dbg.ssnSet(m), m); await sleep(900); seasons.push(await P(() => ({ i: __dbg.ssnIdx(), k: __dbg.ssnKey(), fx: __dbg.sfx126() }))); }
+        // 계절 날씨는 화면 한 장면이 그려질 때 바뀌어요. 느린 PC(CI 소프트웨어 WebGL)를 위해 바뀔 때까지 기다려요
+        for (const [m, k] of [[4, 'petal'], [7, null], [10, 'leaf'], [1, 'snow']]) {
+          await P(m => __dbg.ssnSet(m), m);
+          // 날짜가 바뀌면 출석 창 같은 창이 늦게 떠서 게임이 멈춰요. 기다리는 동안 열린 창을 닫아요
+          await page.waitForFunction(k => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const f = __dbg.sfx126(); return k ? f.kind === k && f.vis : !f.vis; }, k, { timeout: 30000, polling: 300 }).catch(() => {});
+          seasons.push(await P(() => ({ i: __dbg.ssnIdx(), k: __dbg.ssnKey(), fx: __dbg.sfx126(), wx: __dbg.WX.id })));
+        }
         got8.seasons = seasons.map(x => x.i + ':' + x.fx.kind + (x.fx.vis ? '+' : '-'));
+        await P(() => __dbg.setWx('rain'));
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.sfx126().vis; }, null, { timeout: 30000, polling: 300 }).catch(() => {});
+        got8.rain = await P(() => __dbg.sfx126().vis);
+        if (got8.rain) bad8.push('비 올 때도 계절 날씨가 보임');
+        await P(() => __dbg.setWx('clear'));
         if (seasons.map(x => x.i).join() !== '0,1,2,3') bad8.push('달→계절 계산 틀림 ' + got8.seasons);
-        if (!seasons[0].fx.vis || seasons[1].fx.vis || !seasons[2].fx.vis) bad8.push('계절 날씨 표시 틀림 ' + got8.seasons);
+        if (!seasons[0].fx.vis || seasons[1].fx.vis || !seasons[2].fx.vis) bad8.push('계절 날씨 표시 틀림 ' + got8.seasons + ' 날씨 ' + seasons[0].wx);
         if (!/^\d{4}-winter$/.test(seasons[3].k) || +seasons[3].k.slice(0, 4) !== new Date().getFullYear() - 1) bad8.push('1월 겨울 열쇠가 지난해가 아님 ' + seasons[3].k);
         await P(() => __dbg.ssnSet(12));
         got8.hit = await P(() => ['boar', 'otter', 'redfly', 'herc'].map(id => __dbg.ssnHit(__dbg.SPI[id])).join());
