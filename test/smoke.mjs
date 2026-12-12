@@ -347,6 +347,55 @@ try {
       check('물가 시야·빌린 모델: 웅덩이 수면 앞 그림 없음, 잡았다 카드 절차 모델 없음, 도감 대체 그림', !bad6.length, bad6.length ? bad6.slice(0, 5).join(' / ') : JSON.stringify(got6).slice(0, 300));
     }
 
+    // ---------- 1-6b) 물속 화면 (v1.28, D3): 잠수하면 세상에 고정된 3D 빛기둥·떠다니는 알갱이가 보이고(화면에 붙은 줄무늬는 꺼짐), 얕은 곳엔 빛기둥 없음, 물 위로 오면 모두 꺼짐 ----------
+    {
+      const badU = [], gotU = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.setNight && __dbg.setNight(false); });
+        const audit = () => P(() => window.__dbg.uwAudit1280 ? __dbg.uwAudit1280() : null);
+        await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; Pl.pitch = -0.1; });
+        await page.waitForFunction(() => __dbg.SW.on === true, null, { timeout: 20000 });
+        await page.keyboard.down('c');
+        const dove = await page.waitForFunction(() => __dbg.SW.under === true, null, { timeout: 20000 }).then(() => true).catch(() => false);
+        await sleep(1200); await page.keyboard.up('c'); await sleep(2500);
+        const a1 = await audit(); gotU.under = a1;
+        if (!dove) badU.push('잠수가 안 됨');
+        else if (!a1) badU.push('uwAudit1280 없음 (3D 물속 화면 없음)');
+        else {
+          if (a1.rays < 3) badU.push(`물속 빛기둥 ${a1.rays}개 (3개 이상이어야 함)`);
+          if (!a1.pts || a1.ptsOp < 0.2) badU.push('물속 알갱이가 안 보임');
+          if (a1.cssRays !== 'none') badU.push('화면에 붙은 줄무늬 빛줄기가 그대로 보임');
+          if (a1.shallow) badU.push(`얕은 곳에 빛기둥 ${a1.shallow}개`);
+          // 고개를 돌려도 빛기둥은 세상 같은 자리에 있어야 해요
+          await P(() => { __dbg.player.yaw += 1.4; }); await sleep(400);
+          const a2 = await audit(); gotU.turned = a2 && a2.pos.slice(0, 3);
+          const same = a2 && a1.pos.filter(p => a2.pos.some(q => Math.abs(q[0] - p[0]) < 0.6 && Math.abs(q[1] - p[1]) < 0.01)).length;
+          if (!a2 || same < Math.min(2, a1.pos.length)) badU.push('고개를 돌리니 빛기둥이 따라 움직임');
+          if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'underwater-1280.jpg'), type: 'jpeg', quality: 55 }).catch(() => {});
+        }
+        // 밤에는 약해져요
+        await P(() => __dbg.setNight && __dbg.setNight(true)); await sleep(2500);
+        const an = await audit(); gotU.night = an && an.lvl;
+        if (an && a1 && !(an.lvl < a1.lvl * 0.5)) badU.push(`밤인데 빛기둥이 안 약해짐 (${a1.lvl} → ${an.lvl})`);
+        await P(() => __dbg.setNight && __dbg.setNight(false));
+        // 물 위로 올라오면 모두 꺼져요
+        await page.keyboard.down('e');
+        await page.waitForFunction(() => __dbg.SW.under === false, null, { timeout: 30000 }).catch(() => {});
+        await page.keyboard.up('e'); await sleep(600);
+        const a3 = await audit(); gotU.surface = a3 && { on: a3.on, rays: a3.rays, pts: a3.pts };
+        if (a3 && (a3.on || a3.rays || a3.pts)) badU.push('물 위인데 물속 빛기둥·알갱이가 남음');
+        const e = errDelta(errs, 0);
+        if (e.length) badU.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+      } catch (e) { badU.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('물속 화면: 세상에 고정된 빛기둥·알갱이, 얕은 곳 없음, 밤에 약해짐, 물 위에서 꺼짐', !badU.length, badU.length ? badU.slice(0, 5).join(' / ') : JSON.stringify(gotU).slice(0, 300));
+    }
+
     // ---------- 1-7) 보호자 확인·온라인 안전 (v1.25, S4·#10): 새 설치는 온라인 기능 꺼짐, 보호자 확인 뒤 켜짐, 설정에서 끄기, 예전 사용자는 그대로, 글 거르기 ----------
     {
       const bad7 = [], got7 = {};
