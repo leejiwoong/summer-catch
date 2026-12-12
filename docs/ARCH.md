@@ -59,6 +59,7 @@
 | 7839 | v1.24.0 (`tools/v1240.js`) | 물가 시야·빌린 모델(#5): artUpdate 감싸 카메라 바로 앞 서 있는 그림 숨김(`near1240`, buildRegion 때 되돌림), showPreview·openDio·closeDio 감싸 잡았다 카드 절차 모델 대신 자리 표시(`.pvw.wait`), thumb 감싸 도감 대체 그림을 필드 그림으로, 점검 `nearAudit1240`·`pvState1240`(스모크 4부) |
 | 8022 | v1.26.0 (`tools/v1260.js`) | 진짜 계절 친구(C2): `SSN_DEF`(계절별 제철 친구·이야기), `save.ssn` 이전(v12), renderQuest·updQDot·ecoMul·openCatch·renderDex·artUpdate·uxSetUI 감쌈, 계절 날씨 `SFX126`(Points, 한국 시골만), 설정 `#tSsn`·`UXS.ssnFx` |
 | 8385 | v1.27.0 (`tools/v1270.js`) | 탐험 업데이트: `HIDE127`(숨는 동물·숨은 곳·발자국·단서), 숨기·흔적(`hide127`, `trail127`, `den127`, InstancedMesh), `reveal127`(조용히·뛰쳐나옴·그물), `save.trk` 이전(v13), updCreature·removeCreature·netHitTest·det19Want·drawMini 감쌈, 일일 미션 `track`. 새 채집채 `makeNet127`(장비별 `NET127_SKIN`·`SCOOP127_SKIN`), netPose 감싸 그물 흔들림 |
+| 8386 | v1.28.0 (`tools/v1280.js`) | 물속 화면(D3): `UW1280`(세상에 고정된 3D 빛기둥 9개·물속 알갱이 Points 240개), swFrame 감싸 `uw1280(dt)`, buildRegion 때 끔, `body.uw1280`이면 예전 CSS 줄무늬(#uwO::after) 숨김, 점검 `__dbg.uwAudit1280()` |
 | 7408 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
