@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -462,6 +462,72 @@ try {
       } catch (e) { bad8.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('진짜 계절 친구: 달→계절, 제철 판단, 처음 잡을 때만 칸 채움, 보상·도장, 도감 표시, 계절 날씨 끄기', !bad8.length, bad8.length ? bad8.slice(0, 5).join(' / ') : JSON.stringify(got8).slice(0, 300));
+    }
+
+    // ---------- 1-9) 탐험 업데이트 (v1.27): 큰 동물이 숨고, 발자국을 따라가 살금살금 다가가면 나와요. 새 채집채 모양 ----------
+    {
+      const bad9 = [], got9 = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await P(() => __dbg.travel('korea')); await sleep(4000);
+        await P(() => __dbg.setWx('clear'));
+        got9.mig = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: o.v, trk: !!o.trk && o.trk.n === 0 }; });
+        if (got9.mig.v !== 13 || !got9.mig.trk) bad9.push('저장 이전 v13 ' + JSON.stringify(got9.mig));
+        // 채집채 모양: 장비를 바꾸면 모양도 바뀌어요
+        await P(() => { __dbg.save.gear.net = 'gold'; });
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return __dbg.NET127.fly === 'gold'; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        got9.net = await P(() => ({ fly: __dbg.NET127.fly, scoop: __dbg.NET127.scoop, err: __dbg.NET127.err }));
+        await P(() => { __dbg.save.gear.net = 'basic'; });
+        if (got9.net.fly !== 'gold' || got9.net.scoop !== 'basic' || got9.net.err) bad9.push('채집채 모양 ' + JSON.stringify(got9.net));
+        // 숨은 멧돼지 하나: 레이더에도 안 잡혀요
+        let s = null; for (let i = 0; i < 6 && !s; i++) s = await P(() => __dbg.hidSpawn127('boar'));
+        if (!s) throw new Error('숨은 멧돼지를 못 만듦');
+        got9.h0 = await P(() => __dbg.last127());
+        if (!got9.h0.hid || got9.h0.vis || got9.h0.radar || !got9.h0.den || !got9.h0.tr) bad9.push('숨기 ' + JSON.stringify(got9.h0));
+        const c0 = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).coins);
+        // 흔적 시작점에 서면 발자국을 찾아요
+        await P(s => { const pl = __dbg.player; pl.x = s.sx; pl.z = s.sz; }, s);
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return __dbg.last127().picked; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        got9.pick = await P(() => __dbg.last127().picked);
+        if (!got9.pick) bad9.push('발자국을 못 찾음');
+        // 11m 떨어져 멈춰 있으면 아직 숨어 있어요
+        await P(s => { const pl = __dbg.player, a = Math.atan2(s.sx - s.x, s.sz - s.z); pl.x = s.x + Math.sin(a) * 11; pl.z = s.z + Math.cos(a) * 11; }, s); await sleep(2000);
+        got9.far = await P(() => __dbg.last127().hid);
+        if (!got9.far) bad9.push('멀리서도 나와 버림');
+        // 6m까지 조용히 다가가면 고개를 내밀어요 + 보상
+        await P(s => { const pl = __dbg.player, a = Math.atan2(s.sx - s.x, s.sz - s.z); pl.x = s.x + Math.sin(a) * 6; pl.z = s.z + Math.cos(a) * 6; }, s);
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.last127().hid; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        await sleep(600);
+        got9.rev = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')), h = __dbg.last127(); return { hid: h.hid, vis: h.vis, radar: h.radar, out: Math.hypot(h.x - __dbg.player.x, h.z - __dbg.player.z) < 6, dc: o.coins - c0, trk: o.trk }; }, c0);
+        if (got9.rev.hid || !got9.rev.vis || got9.rev.dc < 80 || got9.rev.trk.n !== 1 || got9.rev.trk.sp.boar !== 1) bad9.push('조용히 나오기·보상 ' + JSON.stringify(got9.rev));
+        // 뛰어서 바짝 다가가면 놀라 뛰쳐나와요(보상 없음)
+        let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => __dbg.hidSpawn127('gorani'));
+        if (g) { const c1 = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).coins);
+          await P(g => { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; }, g);
+          await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.last127().hid; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+          got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: JSON.parse(localStorage.getItem('summer-catch-v1')).coins - c1 }; }, c1);
+          if (got9.burst.hid || got9.burst.st !== 'flee' || got9.burst.dc !== 0) bad9.push('뛰쳐나오기 ' + JSON.stringify(got9.burst));
+          // 없어지면 덤불·발자국도 치워요
+          got9.clean = await P(() => { __dbg.rmLast127(); const h2 = __dbg.last127(); return { gone: h2.gone, den: h2.den, tr: h2.tr }; });
+          if (!got9.clean.gone || got9.clean.den || got9.clean.tr) bad9.push('치우기 ' + JSON.stringify(got9.clean));
+        } else bad9.push('숨은 고라니를 못 만듦');
+        // 도감: 숨는 동물 안내
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); document.querySelector('#bDex').click(); document.querySelector('#dTabs button[data-r="korea"]').click(); }); await sleep(500);
+        await P(() => document.querySelector('#dGrid .dc[data-s="boar"]').click()); await sleep(300);
+        got9.dex = await P(() => (document.querySelector('#dd .trk127') || {}).textContent || '');
+        if (!/숨는 동물/.test(got9.dex) || !/1번/.test(got9.dex)) bad9.push('도감 숨는 동물 ' + got9.dex);
+        const e = errDelta(errs, 0).filter(x => !/ERR_FAILED/.test(x));
+        if (e.length) bad9.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+        if (await P(() => __dbg.H127.err || null)) bad9.push('탐험 코드 오류 ' + await P(() => __dbg.H127.err));
+      } catch (e) { bad9.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('탐험 업데이트: 큰 동물 숨기, 발자국 찾기, 조용히 다가가면 나오기·보상, 뛰면 뛰쳐나오기, 치우기, 도감 안내, 채집채 모양', !bad9.length, bad9.length ? bad9.slice(0, 5).join(' / ') : JSON.stringify(got9).slice(0, 300));
     }
   }
 

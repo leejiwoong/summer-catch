@@ -58,6 +58,7 @@
 | 7672 | v1.23.0 (`tools/v1230.js`) | 연출 일관성: 잡았다 카드 장소별 디오라마(`place1230`·`dioTheme1230`, openDio·closeDio·updDio 감쌈), 장소 표시 `#cPlace`·`#ddPlace`, 도감 특수 탭 사는 곳 오류 수정, toolOf 장소(reg) 우선, 🏆 토스트 `.cele`, 점검 `d6Audit1230`(스모크 4부) |
 | 7839 | v1.24.0 (`tools/v1240.js`) | 물가 시야·빌린 모델(#5): artUpdate 감싸 카메라 바로 앞 서 있는 그림 숨김(`near1240`, buildRegion 때 되돌림), showPreview·openDio·closeDio 감싸 잡았다 카드 절차 모델 대신 자리 표시(`.pvw.wait`), thumb 감싸 도감 대체 그림을 필드 그림으로, 점검 `nearAudit1240`·`pvState1240`(스모크 4부) |
 | 8022 | v1.26.0 (`tools/v1260.js`) | 진짜 계절 친구(C2): `SSN_DEF`(계절별 제철 친구·이야기), `save.ssn` 이전(v12), renderQuest·updQDot·ecoMul·openCatch·renderDex·artUpdate·uxSetUI 감쌈, 계절 날씨 `SFX126`(Points, 한국 시골만), 설정 `#tSsn`·`UXS.ssnFx` |
+| 8385 | v1.27.0 (`tools/v1270.js`) | 탐험 업데이트: `HIDE127`(숨는 동물·숨은 곳·발자국·단서), 숨기·흔적(`hide127`, `trail127`, `den127`, InstancedMesh), `reveal127`(조용히·뛰쳐나옴·그물), `save.trk` 이전(v13), updCreature·removeCreature·netHitTest·det19Want·drawMini 감쌈, 일일 미션 `track`. 새 채집채 `makeNet127`(장비별 `NET127_SKIN`·`SCOOP127_SKIN`), netPose 감싸 그물 흔들림 |
 | 7408 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
@@ -91,7 +92,7 @@ node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};
 |-|-|
 | 저장 키 | `SAVE_KEY = saveKeyOf(PROF.cur)` (프로필마다 따로). 프로필 목록 `PROF_KEY`, 설정 `UXS_KEY`, 친구 방 `ROOM_KEY`, 보호자 확인·온라인 기능 `GUARD_KEY`=`summer-catch-guard`(기기 전체, v1.25: `{on,gf,t}`, 꺼지면 `FeedStore.online`·`lbSync`·`giftCheck`가 서버로 안 보냄), 되돌리기 `UNDO_KEY`(7일), 기기 id `DEV_KEY`, 기기 안 자동 백업 `summer-catch-bak:<SAVE_KEY>`(최근 3개+최고 기록 1개, v1.17), 망가진 기록 보관 `<SAVE_KEY>:broken:<시각>`(최근 2개). 저장 불러오기는 `loadSaveSafe()`(저장 부분 코어에 있음: 예전 이전 코드가 덮어쓰기 전에 돌아야 함) |
 | 저장 함수 | `persist()` = `localStorage.setItem(SAVE_KEY, JSON.stringify(save))` |
-| 버전 | `const SAVE_V14 = 12` (v1.4에서 만든 이름이라 '14'가 붙어 있어요) |
+| 버전 | `const SAVE_V14 = 13` (v1.4에서 만든 이름이라 '14'가 붙어 있어요) |
 | 이전 규칙 | 버전 블록마다 `if((save.v||0) < N){ 빠진 칸만 채우기; save.v=N; }`. 기존 값은 절대 지우거나 덮지 않아요 |
 | 테스트 | `test/fixtures/save-v<N>.json` → 스모크가 최신으로 이전한 뒤 코인·도감·사육장 수가 같은지 확인 |
 
@@ -107,6 +108,7 @@ node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};
 | v10 | v1.12.0 | 땅 파기 (`save.dig`) |
 | v11 | v1.13.0 | 잠수 |
 | v12 | v1.26.0 | 진짜 계절 친구 (`save.ssn` = {k, got, c, st, seen}) |
+| v13 | v1.27.0 | 탐험 기록 (`save.trk` = {n, sp}) |
 
 저장 구조를 바꿀 때: 채우기만 하는 이전 코드 + `SAVE_V14` 1 올리기 + `node test/make-fixtures.mjs <이전 커밋> <입력> test/fixtures/save-v<이전>.json`.
 
