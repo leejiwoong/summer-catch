@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -392,6 +392,59 @@ try {
       } catch (e) { bad7.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('보호자 확인·온라인 안전: 새 설치 꺼짐, 확인 뒤 켜짐, 설정 끄기, 예전 사용자 유지, 글 거르기', !bad7.length, bad7.length ? bad7.slice(0, 5).join(' / ') : JSON.stringify(got7).slice(0, 300));
+    }
+
+    // ---------- 1-8) 진짜 계절 친구 (v1.26, C2): 달에 따라 제철 친구·계절 날씨, 처음 잡으면 칸 채움, 미션 보상·도장, 도감 표시, 설정 끄기 ----------
+    {
+      const bad8 = [], got8 = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v11.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await P(() => __dbg.travel('korea')); await sleep(4000);
+        got8.mig = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: o.v, ssn: !!o.ssn && typeof o.ssn.got === 'object' }; });
+        if (!got8.mig.ssn) bad8.push('save.ssn 칸이 안 생김');
+        const seasons = [];
+        for (const m of [4, 7, 10, 1]) { await P(m => __dbg.ssnSet(m), m); await sleep(900); seasons.push(await P(() => ({ i: __dbg.ssnIdx(), k: __dbg.ssnKey(), fx: __dbg.sfx126() }))); }
+        got8.seasons = seasons.map(x => x.i + ':' + x.fx.kind + (x.fx.vis ? '+' : '-'));
+        if (seasons.map(x => x.i).join() !== '0,1,2,3') bad8.push('달→계절 계산 틀림 ' + got8.seasons);
+        if (!seasons[0].fx.vis || seasons[1].fx.vis || !seasons[2].fx.vis) bad8.push('계절 날씨 표시 틀림 ' + got8.seasons);
+        if (!/^\d{4}-winter$/.test(seasons[3].k) || +seasons[3].k.slice(0, 4) !== new Date().getFullYear() - 1) bad8.push('1월 겨울 열쇠가 지난해가 아님 ' + seasons[3].k);
+        await P(() => __dbg.ssnSet(12));
+        got8.hit = await P(() => ['boar', 'otter', 'redfly', 'herc'].map(id => __dbg.ssnHit(__dbg.SPI[id])).join());
+        if (got8.hit !== 'true,true,false,false') bad8.push('제철 판단 틀림 ' + got8.hit);
+        for (const id of ['boar', 'gorani', 'medaka', 'boar']) { await P(id => { const sp = __dbg.SPI[id]; __dbg.ssnCatch({ sp, size: (sp.min + sp.max) / 2, rare: false }); }, id); await sleep(300); await P(() => { const b = document.querySelector('#bFree'); b && b.click(); }); await sleep(200); }
+        got8.n = await P(() => __dbg.ssnN());
+        if (got8.n !== 3) bad8.push('같은 친구를 두 번 세거나 못 셈 n=' + got8.n);
+        await P(() => document.querySelector('#bQuest').click()); await sleep(500);
+        got8.q = await P(() => ({ box: !!document.querySelector('#qBody .ssn126'), chips: document.querySelectorAll('#qBody .ssn126 .ch').length, ok: [...document.querySelectorAll('#qBody button[data-ssn]')].map(b => b.disabled ? 0 : 1).join('') }));
+        if (!got8.q.box || got8.q.chips !== 6 || got8.q.ok !== '100') bad8.push('미션 창 계절 카드 ' + JSON.stringify(got8.q));
+        const c0 = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).coins);
+        await page.click('#qBody button[data-ssn="0"]'); await sleep(300);
+        await P(() => { const s = __dbg.ssnSave(); for (const id of Object.keys(__dbg.SSN_DEF[3].ids)) s.got[id] = 1; document.querySelector('#quest').classList.remove('on'); document.querySelector('#bQuest').click(); }); await sleep(400);
+        await page.click('#qBody button[data-ssn="1"]'); await sleep(300); await page.click('#qBody button[data-ssn="2"]'); await sleep(300);
+        got8.rw = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { dc: o.coins - c0, c: o.ssn.c.join(''), st: o.ssn.st }; }, c0);
+        const yk = (new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear()) + '-winter';
+        if (got8.rw.dc !== 2600 || got8.rw.c !== '111' || got8.rw.st[yk] !== 2) bad8.push('보상·도장 ' + JSON.stringify(got8.rw));
+        await P(() => { document.querySelector('#quest').classList.remove('on'); document.querySelector('#bDex').click(); document.querySelector('#dTabs button[data-r="korea"]').click(); }); await sleep(500);
+        await P(() => document.querySelector('#dGrid .dc[data-s="boar"]').click()); await sleep(300);
+        got8.dex = await P(() => ({ marks: document.querySelectorAll('#dGrid .sb126').length, dd: (document.querySelector('#dd .ssnF126') || {}).textContent || '' }));
+        if (got8.dex.marks < 1 || !/겨울/.test(got8.dex.dd)) bad8.push('도감 계절 표시 ' + JSON.stringify(got8.dex));
+        await P(() => { document.querySelector('#dd').classList.remove('on'); document.querySelector('#dex').classList.remove('on'); });
+        await P(() => document.querySelector('#tSsn').click()); await sleep(700);
+        got8.off = await P(() => ({ fx: __dbg.sfx126().vis, ux: JSON.parse(localStorage.getItem('summer-catch-settings')).ssnFx }));
+        if (got8.off.fx || got8.off.ux !== false) bad8.push('설정에서 계절 날씨 끄기 실패');
+        await P(() => document.querySelector('#tSsn').click());
+        const e = errDelta(errs, 0).filter(x => !/ERR_FAILED/.test(x));
+        if (e.length) bad8.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+        if (await P(() => __dbg.SSN.err || __dbg.SSN.fxErr || null)) bad8.push('계절 코드 오류 ' + await P(() => __dbg.SSN.err || __dbg.SSN.fxErr));
+      } catch (e) { bad8.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('진짜 계절 친구: 달→계절, 제철 판단, 처음 잡을 때만 칸 채움, 보상·도장, 도감 표시, 계절 날씨 끄기', !bad8.length, bad8.length ? bad8.slice(0, 5).join(' / ') : JSON.stringify(got8).slice(0, 300));
     }
   }
 
