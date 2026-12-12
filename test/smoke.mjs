@@ -360,9 +360,11 @@ try {
         const audit = () => P(() => window.__dbg.uwAudit1280 ? __dbg.uwAudit1280() : null);
         await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; Pl.pitch = -0.1; });
         await page.waitForFunction(() => __dbg.SW.on === true, null, { timeout: 20000 });
-        await page.keyboard.down('c');
-        const dove = await page.waitForFunction(() => __dbg.SW.under === true, null, { timeout: 20000 }).then(() => true).catch(() => false);
-        await sleep(1200); await page.keyboard.up('c'); await sleep(2500);
+        // 느린 PC(CI 소프트웨어 WebGL)에서는 늦게 뜨는 창이 게임을 멈춰 잠수가 안 될 수 있어요: 창을 닫으면서 ⬇️ 버튼을 누른 상태로 두고 기다려요(최대 60초)
+        const closeOv = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.SW.dn = true; __dbg.SW.up = false; return __dbg.SW.under === true; });
+        let dove = false; const endD = Date.now() + 60000;
+        while (Date.now() < endD) { if (await closeOv()) { dove = true; break; } await sleep(400); }
+        await sleep(1200); await P(() => { __dbg.SW.dn = false; }); await sleep(2500);
         const a1 = await audit(); gotU.under = a1;
         if (!dove) badU.push('잠수가 안 됨');
         else if (!a1) badU.push('uwAudit1280 없음 (3D 물속 화면 없음)');
@@ -379,14 +381,15 @@ try {
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'underwater-1280.jpg'), type: 'jpeg', quality: 55 }).catch(() => {});
         }
         // 밤에는 약해져요
-        await P(() => __dbg.setNight && __dbg.setNight(true)); await sleep(2500);
+        await P(() => __dbg.setNight && __dbg.setNight(true));
+        if (a1) await page.waitForFunction(l => __dbg.UW1280.lvl < l * 0.5, a1.lvl, { timeout: 30000 }).catch(() => {});
         const an = await audit(); gotU.night = an && an.lvl;
         if (an && a1 && !(an.lvl < a1.lvl * 0.5)) badU.push(`밤인데 빛기둥이 안 약해짐 (${a1.lvl} → ${an.lvl})`);
         await P(() => __dbg.setNight && __dbg.setNight(false));
         // 물 위로 올라오면 모두 꺼져요
-        await page.keyboard.down('e');
-        await page.waitForFunction(() => __dbg.SW.under === false, null, { timeout: 30000 }).catch(() => {});
-        await page.keyboard.up('e'); await sleep(600);
+        await P(() => { __dbg.SW.up = true; });
+        await page.waitForFunction(() => __dbg.SW.under === false, null, { timeout: 40000 }).catch(() => {});
+        await P(() => { __dbg.SW.up = false; }); await sleep(600);
         const a3 = await audit(); gotU.surface = a3 && { on: a3.on, rays: a3.rays, pts: a3.pts };
         if (a3 && (a3.on || a3.rays || a3.pts)) badU.push('물 위인데 물속 빛기둥·알갱이가 남음');
         const e = errDelta(errs, 0);
