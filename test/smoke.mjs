@@ -507,12 +507,12 @@ try {
         got9.rev = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')), h = __dbg.last127(); return { hid: h.hid, vis: h.vis, radar: h.radar, out: Math.hypot(h.x - __dbg.player.x, h.z - __dbg.player.z) < 6, dc: o.coins - c0, trk: o.trk }; }, c0);
         if (got9.rev.hid || !got9.rev.vis || got9.rev.dc < 80 || got9.rev.trk.n !== 1 || got9.rev.trk.sp.boar !== 1) bad9.push('조용히 나오기·보상 ' + JSON.stringify(got9.rev));
         // 뛰어서 바짝 다가가면 놀라 뛰쳐나와요(보상 없음)
-        // 앞 보상(미션·업적)이 늦게 들어올 수 있어서 잠깐 기다린 뒤 재요. 흔적을 밟기 전에 곧장 숨은 곳 옆으로 가요(만들기와 같은 순간)
-        await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.n }));
+        // 주변에 저절로 숨은 다른 동물을 찾아 보상이 섞일 수 있어서 고라니 기록(trk.sp.gorani)으로 확인해요. 흔적을 밟기 전에 곧장 숨은 곳 옆으로 가요(만들기와 같은 순간)
+        await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.sp.gorani || 0 }));
         let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => { const r = __dbg.hidSpawn127('gorani'); if (r) { const pl = __dbg.player; pl.x = r.x + 1.2; pl.z = r.z + 1.2; } return r; });
         if (g) {
           await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.last127().hid; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
-          got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: __dbg.save.coins - c1.c, dn: __dbg.save.trk.n - c1.n, picked: h.picked }; }, c1);
+          got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: __dbg.save.coins - c1.c, dn: (__dbg.save.trk.sp.gorani || 0) - c1.n, picked: h.picked }; }, c1);
           if (got9.burst.hid || got9.burst.st !== 'flee' || got9.burst.dn !== 0 || got9.burst.picked) bad9.push('뛰쳐나오기 ' + JSON.stringify(got9.burst));
           // 없어지면 덤불·발자국도 치워요
           got9.clean = await P(() => { __dbg.rmLast127(); const h2 = __dbg.last127(); return { gone: h2.gone, den: h2.den, tr: h2.tr }; });
