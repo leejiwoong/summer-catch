@@ -18,6 +18,8 @@ const br = await launch();
 const { page } = await newPage(br, url);
 await bootWith(page, url, {});
 const D = await page.evaluate(() => window.__dbg.prog1300());
+// v1.34 쌍안경: __dbg.prog1300은 v1.30 때 함수를 그대로 들고 있어서 쌍안경 값은 따로 읽어요
+if (!D.bino) D.bino = await page.evaluate(() => window.__dbg.BINO134 ? window.__dbg.BINO134.slice(1).map(b => ({ n: b.n, c: b.c, s: b.s || 0 })) : []);
 const G = await page.evaluate(() => window.__dbg.goal1300 ? window.__dbg.goal1300.defs() : null);
 await br.close(); srv.close();
 const VER = 'v' + JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
@@ -58,6 +60,7 @@ D.det19.forEach((d, i) => { if (i && d.c) BUY.push({ k: 'det', n: `감지 지도
 for (const v of D.veh) { BUY.push({ k: 'veh', n: v.n, c: v.c, s: v.s }); v.up.forEach((c, l) => { BUY.push({ k: 'vup', n: `${v.n} 속도 Lv.${l + 1}`, c, s: 0 }); BUY.push({ k: 'vup', n: `${v.n} 조용히 Lv.${l + 1}`, c, s: 0 }); }); }
 D.shovel.forEach((s, i) => { if (i) BUY.push({ k: 'dig', n: s.n, c: s.c || 0, s: s.s || 0 }); });
 for (const f of D.furn) BUY.push({ k: 'furn', n: f.n, c: f.cost, s: 0 });
+(D.bino || []).forEach(b => BUY.push({ k: 'gear', n: b.n, c: b.c, s: b.s || 0 })); // v1.34 쌍안경
 BUY.sort((a, b) => a.c - b.c);
 const BUY_C = BUY.reduce((a, b) => a + b.c, 0), BUY_S = BUY.reduce((a, b) => a + b.s, 0);
 const KN = { gear: '장비', up: '강화', det: '감지 지도', veh: '탈것', vup: '탈것 강화', dig: '삽', furn: '가구' };
