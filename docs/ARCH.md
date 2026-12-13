@@ -70,7 +70,8 @@
 | 9418 | v1.36.0 (`tools/v1360.js`) | 잘 보이는 친구: findTarget 감싸 화면 안(`onScr135`)·땅 가림 없음(`los135`) 친구만(아니면 mesh를 잠깐 숨기고 최대 6번 다시 찾음), makeCreature 감싸 작은 친구 들판 크기 `vk135`(c.vk, 도감 크기 그대로), `#tg135` 동그라미(가까우면 hot)·`TW135` 반짝이 6개(4~18m 친구·숨은 굴), hid127Tick 감싸 덤불 흔들릴 때 눈 빛, 그물 발사기 새 모델 `gun135Build`(save.gear.gun 색, 옛 자식 숨김·netPose 감싸 평소엔 내려 둠 V135.gr), 신비한 친구 7종 FIELD_ART·FA_SIDE(art/rift/field), 사육장 `pets135Fit`(updTank 감싸 카드 남는 높이로 #tv 너비 계산·#pList 최소 높이·카드 스크롤, 폴드·태블릿 놓아주기), fireSling·pebbleHit·b15Stun 감싸 새총으로 새 맞히면 stunC(6~10.5초)·천천히 내려앉음(c.sl135), 새총 손 모델 `sl135Frame`, __dbg.audit135 |
 | 9600 | v1.37.0 (`tools/v1370.js`) | 손에 닿는 세상: 풀 셰이더에 플레이어 위치(`U136.pl`)로 풀 눕힘, 덤불 잎 바스락·나무 흔들림(`U136.tr`)과 잎 떨어짐, collide 감싸 들출 돌·사막 돌기둥 밀어내기(중심에서도 yaw 반대로), homeEnter/homeLeave 감싸 바깥 나무 문·안쪽 미닫이문 열고 닫기(실제 시간 애니메이션, 지난 콜백은 HOME 상태 확인 후만), 신비한 세계 버섯 새 모델. `__dbg.S136`·`paused`·`collide` |
 | 9720 | v1.38.0 (`tools/v1380.js`) | 두근두근 보물 파기: `TR137` 보물 34개(일반 22·지역 8·신비 4), `trRoll` 등급 확률 `TRW137`(특별 흙더미·삽 3단계·신비한 세계 보정, 14번 연속 낮은 등급이면 희귀 이상), digDone 감싸 빈 결과 75%·전리품 50%를 보물로, 흙덩이 두근두근 캔버스 연출(등급 색 한 칸씩·펑), 3등급 이상 빛기둥, `#tr137` 카드(NEW·중복 동전·세트 상), 도감 땅속 보물 상자, 업적 tr1·tr10·trlg·trall. 저장 `save.dig.tr/pity/trs` |
-| 9875 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 9875 | v1.39.0 (`tools/v1390.js`) | 하늘 마을 가는 길: `SKY` 상태·`SKYV` 구름 섬(신비한 숲 위 y30), 떠 있는 버섯 갓 8개 통통 계단(나선, 첫 갓 landPt19), groundY 감싸 날기·섬 위 높이, collide 감싸 섬 위에선 섬 장애물만, 구름 집·무지개 분수·등불·요정 날개 나무·무지개 문 → CatmullRom 미끄럼틀(4.6초), `#fly139` 날기/내리기 버튼(F 키, 시선 높이로 오르내림), drawMini 감싸 섬·첫 갓 표시, 업적 sky1·wing1. 저장 `save.sky139` |
+| 10024 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
