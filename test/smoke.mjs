@@ -1287,7 +1287,7 @@ try {
         await page.click('#bStart'); await sleep(1500); await closeOv();
         await P(() => __dbg.travel('korea')); await sleep(3000); await closeOv();
         gotD.myth = await P(() => ({ n: __dbg.MYTH.length, sk: !!__dbg.MYTH.find(s => s.id === 'skydragon'), ach: __dbg.SKD ? 1 : 0 }));
-        if (gotD.myth.n !== 8 || !gotD.myth.sk) badD.push('신비한 친구 8종 ' + JSON.stringify(gotD.myth));
+        if (gotD.myth.n < 8 || !gotD.myth.sk) badD.push('신비한 친구 8종 ' + JSON.stringify(gotD.myth));
         await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on && __dbg.SKY.isl, null, { timeout: 25000 }).catch(() => {}); await sleep(1500); await closeOv();
         // 하늘 마을 근처로 가면 하늘 드래곤 2마리가 높은 하늘에
         await P(() => { const p = __dbg.player; p.x = __dbg.SKD.cx + 4; p.z = __dbg.SKD.cz + 36; __dbg.manage(false); });
@@ -1340,6 +1340,62 @@ try {
       await ctx.close();
       check('하늘 드래곤(v1.40): 하늘 마을 둘레 2마리·땅에서는 못 잡음·숨 고르기·날아가서 잡기·도감 8종·그림', !badD.length, badD.length ? badD.join(' / ').slice(0, 1600) : JSON.stringify(gotD).slice(0, 420));
       console.log('  v1.40 점검 값 ' + JSON.stringify(gotD).slice(0, 1400));
+    }
+    // ---------- 1-9i) 무지개 호수 물속 친구 (v1.41): 신비한 세계 물속에는 신비한 물속 친구 5종, 빛 방울, 도감 13종, 그림 ----------
+    {
+      const badW = [], gotW = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(3000); await closeOv();
+        gotW.sp = await P(() => { const ids = __dbg.FW141_IDS; return { n: __dbg.MYTH.length, ids: ids.filter(id => __dbg.MYTH.some(s => s.id === id) && __dbg.SPI[id] && __dbg.SPI[id].deep).length, ach: !!__dbg.ACH_BY.fwater };});
+        if (gotW.sp.n !== 13 || gotW.sp.ids !== 5 || !gotW.sp.ach) badW.push('신비한 친구 13종·물속 5종 ' + JSON.stringify(gotW.sp));
+        // 현실 세계에서는 원래 물속 표 그대로
+        gotW.real = await P(() => { let k = 0; for (let i = 0; i < 60; i++) { const id = __dbg.deepRoll(__dbg.DEEP_T ? __dbg.DEEP_T.korea : [['mandarin', 1]]); if (__dbg.FW141_IDS.includes(id)) k++; } return k; });
+        if (gotW.real) badW.push('현실 물속에 신비한 친구 ' + gotW.real);
+        // 그림 10장(도감·들판)
+        gotW.art = await P(() => Promise.all(__dbg.FW141_IDS.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 256 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/rift/' + k + '/' + id + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (gotW.art !== 10) badW.push('그림 ' + gotW.art + '/10');
+        await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on, null, { timeout: 25000 }).catch(() => {}); await sleep(1500); await closeOv();
+        gotW.pools = await P(() => __dbg.DP.pools.map(p => ({ r: p.r, d: +__dbg.depthAt(p.x, p.z).toFixed(2) })));
+        if (!gotW.pools.length || !(gotW.pools[0].d >= 1.3)) badW.push('신비한 세계 깊은 물 ' + JSON.stringify(gotW.pools));
+        // 신비한 세계 물속 뽑기는 신비한 물속 친구만
+        gotW.roll = await P(() => { const c = {}; for (let i = 0; i < 400; i++) { const id = __dbg.deepRoll(__dbg.DEEP_T ? __dbg.DEEP_T.korea : []); c[id] = (c[id] || 0) + 1; } return c; });
+        const rk = Object.keys(gotW.roll);
+        if (!rk.length || rk.some(k => !['prismdiscus', 'pearlclam', 'starsnail', 'moonarapaima', 'waterdragon'].includes(k)) || rk.length < 4) badW.push('뽑기 ' + JSON.stringify(gotW.roll));
+        // 연못에 가서 물속 친구가 나오고, 빛 방울이 올라와요
+        await P(() => { const p = __dbg.DP.pools[0], Pl = __dbg.player; Pl.x = p.x + p.r * 0.3; Pl.z = p.z; });
+        await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 30000 }).catch(() => {});
+        await P(() => { for (let i = 0; i < 40 && __dbg.DP.list.filter(c => !c.gone && c.sp.myth).length < 4; i++) __dbg.deepSpawn(); });
+        gotW.list = await P(() => { const L = __dbg.DP.list.filter(c => !c.gone); return { n: L.length, myth: L.filter(c => c.sp.myth).length, real: L.filter(c => !c.sp.myth).length, glow: L.filter(c => c.sp.glow && c.glow).length, glowSp: L.filter(c => c.sp.glow).length, art: L.filter(c => c.art).length, made: __dbg.FW141.made }; });
+        if (!(gotW.list.myth >= 1) || gotW.list.real) badW.push('물속 친구 ' + JSON.stringify(gotW.list));
+        if (gotW.list.glowSp && gotW.list.glow !== gotW.list.glowSp) badW.push('빛나는 친구가 안 빛남 ' + JSON.stringify(gotW.list));
+        await page.waitForFunction(() => __dbg.FW141.bub.length > 0, null, { timeout: 40000, polling: 300 }).catch(() => badW.push('빛 방울 없음'));
+        gotW.tip = await P(() => !!JSON.parse(localStorage.getItem('summer-catch-v1')).tips.fw141);
+        if (!gotW.tip) badW.push('호숫가 알림 없음');
+        await shot('v141-lake');
+        // 도감 이상 탭: 신비한 친구 13칸
+        gotW.dex = await P(() => { __dbg.save.dex.pearlclam = __dbg.save.dex.pearlclam || { n: 1, best: 10, rare: false }; document.querySelector('#bDex').click(); document.querySelector('#dTabs [data-r="rift"]')?.click(); const head = document.querySelector('#dGrid .mythHead'); return { head: head ? head.textContent : '', fw: __dbg.fw141Dex() }; });
+        if (!/13/.test(gotW.dex.head) || gotW.dex.fw < 1) badW.push('도감 ' + JSON.stringify(gotW.dex));
+        await shot('v141-dex'); await closeOv();
+        await P(() => __dbg.anomExit()); await sleep(2000);
+        gotW.after = await P(() => ({ bub: __dbg.FW141.bub.length, fairy: __dbg.FAIRY.on }));
+        if (gotW.after.bub || gotW.after.fairy) badW.push('나온 뒤 ' + JSON.stringify(gotW.after));
+        gotW.err = await P(() => __dbg.FW141.err);
+        if (gotW.err) badW.push('오류 ' + String(gotW.err).slice(0, 600));
+        if (errs.length) badW.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotW.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotW.sv !== 13) badW.push('저장 버전 ' + gotW.sv);
+      } catch (e) { badW.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('무지개 호수 물속 친구(v1.41): 신비한 세계 물속 5종·현실 물속 그대로·빛 방울·호숫가 알림·도감 13종·그림', !badW.length, badW.length ? badW.join(' / ').slice(0, 1600) : JSON.stringify(gotW).slice(0, 420));
+      console.log('  v1.41 점검 값 ' + JSON.stringify(gotW).slice(0, 1400));
     }
   }
 
