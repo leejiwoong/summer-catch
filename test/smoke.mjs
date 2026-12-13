@@ -194,9 +194,9 @@ try {
     check('아동 사용성: 화면 3종·글자 2종 창별 누르는 영역 48dp·겹침 없음', !bad.length && opened >= 12, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 창: opened, 검사: Object.values(seen).reduce((s, v) => s + v, 0) }));
   }
 
-  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 10가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
+  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
-  // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간. 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
+  // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
   if (!QUICK && (!PART || PART === 4)) {
     const VPS = [{ n: '폰 가로', width: 800, height: 360 }, { n: '20:9 폰', width: 915, height: 412, sa: { left: 34, bottom: 20 } }, { n: '노트북', width: 1280, height: 720 },
       { n: '태블릿', width: 1024, height: 768 }, { n: '세로 폰', width: 390, height: 844, sa: { top: 36, bottom: 24 } }, { n: '세로 태블릿', width: 800, height: 1280 }];
@@ -262,6 +262,9 @@ try {
       await P(() => __dbg.homeLeave(true)); await sleep(1200); await closeAll();
       await go('이상 공간', async () => { await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.ANOM.on, null, { timeout: 15000 }); await sleep(800); });
       await P(() => __dbg.anomExit()); await sleep(800);
+      // v1.34 쌍안경: 내리기·배율 버튼이 잡기·그물 자리에, 다른 버튼과 안 겹침
+      await go('쌍안경', async () => { await closeAll(); await P(() => { const o = __dbg.save.gear.own; o.bino = 1; o.bino2 = 1; __dbg.binoOn134(); }); await page.waitForFunction(() => __dbg.B134.on, null, { timeout: 10000 }); await sleep(500); });
+      await P(() => __dbg.binoOff134(true)); await sleep(300);
       // 창 안 탭 줄이 낮은 화면에서 눌려 잘리지 않는지(v1.22: 800×360 상점 탭이 36px 칸에 48px 버튼)
       await page.setViewportSize({ width: 800, height: 360 });
       for (const id of ['bQuest', 'bDex', 'bPet', 'bBrag', 'bAch', 'bLb', 'bCard', 'bCloud', 'bShop', 'bMet', 'bSet']) {
@@ -276,7 +279,7 @@ try {
       if (e.length) bad.push(`오류 ${e.slice(0, 3).join(' / ')}`);
     } catch (e) { bad.push(e.message.split('\n')[0]); }
     await ctx.close();
-    check('HUD 배치: 화면 6종·상황 10가지 안전 영역·겹침·알림 자리·창 탭 줄·가방 자리', !bad.length && seen.size >= 60, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
+    check('HUD 배치: 화면 6종·상황 11가지 안전 영역·겹침·알림 자리·창 탭 줄·가방 자리', !bad.length && seen.size >= 66, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
 
     // ---------- 1-5) 연출 일관성 (v1.23, D6): 장소 6곳 잡았다 카드 배경·장소 표시, 도감 장소 탭 6개 자세히 보기, 업적 축하 알림 ----------
     {
@@ -788,6 +791,82 @@ try {
       } catch (e) { bad9.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('탐험 업데이트: 큰 동물 숨기, 발자국 찾기, 조용히 다가가면 나오기·보상, 뛰면 뛰쳐나오기, 치우기, 도감 안내, 채집채 모양', !bad9.length, bad9.length ? bad9.slice(0, 5).join(' / ') : JSON.stringify(got9).slice(0, 300));
+    }
+
+    // ---------- 1-9b) 쌍안경 (v1.34, 탐험 더하기): 장비점에서 사고, 가방에서 꺼내 확대, 멀리 있는 친구 이름·거리, 숨은 동물 찾기, 배율, 내리기 ----------
+    {
+      const badB = [], gotB = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(4000); await closeOv();
+        await P(() => __dbg.setWx('clear'));
+        if (!(await P(() => !!window.__dbg.B134))) throw new Error('B134 없음 (쌍안경 없음)');
+        // 장비점 아이템 탭: 쌍안경 → 탐험가 쌍안경
+        gotB.shop = await P(() => { const s = __dbg.save; s.coins = 5000; s.dust = 60; document.querySelector('#bShop').click(); document.querySelector('#sTabs [data-t="item"]').click();
+          const b = document.querySelector('#sBody button[data-bino134b]'); const t = b ? b.textContent : ''; const c0 = s.coins; b && b.click();
+          const b2 = document.querySelector('#sBody button[data-bino134b]'); const t2 = b2 ? b2.textContent : ''; b2 && b2.click();
+          const own = document.querySelector('#sBody .bino134 .eqb'); return { t, t2, lv: __dbg.binoLv134(), dc: c0 - s.coins, own: !!own, saved: JSON.parse(localStorage.getItem('summer-catch-v1')).gear.own }; });
+        if (!/600/.test(gotB.shop.t) || !/2,400/.test(gotB.shop.t2) || gotB.shop.lv !== 2 || gotB.shop.dc !== 3000 || !gotB.shop.own || !gotB.shop.saved.bino || !gotB.shop.saved.bino2) badB.push('장비점 구매 ' + JSON.stringify(gotB.shop));
+        await closeOv();
+        // 가방 → 보기
+        gotB.on = await P(() => { document.querySelector('#bBag').click(); const b = document.querySelector('#bagP button[data-bino134]'); const ok = !!b; b && b.click();
+          const x = document.querySelector('#binoX').getBoundingClientRect(), z = document.querySelector('#binoZ').getBoundingClientRect(), a = document.querySelector('#act');
+          return { btn: ok, on: __dbg.B134.on, x: [Math.round(x.width), Math.round(x.bottom)], z: [Math.round(z.width), Math.round(z.right)], act: getComputedStyle(a).display, vh: innerHeight, vw: innerWidth }; });
+        await sleep(1200);
+        gotB.fov = await P(() => Math.round(__dbg.camera ? __dbg.camera.fov : 0));
+        if (!gotB.on.btn || !gotB.on.on || gotB.on.act !== 'none' || gotB.on.x[0] < 48 || gotB.on.z[0] < 48 || gotB.on.x[1] > gotB.on.vh || gotB.on.z[1] > gotB.on.vw) badB.push('가방 → 쌍안경 켜기 ' + JSON.stringify(gotB.on));
+        // 숨은 멧돼지: 멀리서(20~45m) 숨은 곳을 살펴보면 찾아요 → 흔적 보상 대상, 기록 1
+        let sp = null;
+        for (let k = 0; k < 3 && !(sp && sp.n >= 1); k++) { // 언덕에 가려 안 보이는 자리면 다른 자리에 다시 만들어요
+          await P(() => __dbg.rmLast127());
+          let s = null; for (let i = 0; i < 6 && !s; i++) s = await P(() => __dbg.hidSpawn127('boar'));
+          if (!s) continue;
+          const end = Date.now() + 8000;
+          while (Date.now() < end) { sp = await P(s => { __dbg.binoAim134(s.x, __dbg.heightAt(s.x, s.z) + s.r * 0.45, s.z); const h = __dbg.last127(); return { try: 0, picked: h.picked, hid: h.hid, n: __dbg.binoN134(), last: __dbg.B134.last, lb: document.querySelector('#tlabel').innerText }; }, s); sp.try = k + 1; if (sp.n >= 1) break; await sleep(250); }
+        }
+        gotB.spot = sp;
+        if (!sp || sp.n !== 1 || !sp.picked || !sp.hid || !/덤불|굴|갈대|바위/.test(sp.lb || '')) badB.push('숨은 동물 찾기 ' + JSON.stringify(sp));
+        gotB.saveSpot = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).trk.bino);
+        if (gotB.saveSpot !== 1) badB.push('찾은 횟수 저장 ' + gotB.saveSpot);
+        // 멀리 보이는 친구: 이름·별·거리
+        gotB.cr = await P(() => { const cs = __dbg.crs().filter(c => !c.gone && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fly' && !(c.h127 && c.h127.hid)); const pl = __dbg.player;
+          const c = cs.map(c => ({ c, d: Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z) })).filter(o => o.d > 8 && o.d < 60).sort((a, b) => a.d - b.d)[0]; if (!c) return null;
+          __dbg.binoAim134(c.c.pos.x, c.c.pos.y + (c.c.h || 0.3) * 0.45, c.c.pos.z); return { id: c.c.sp.id, d: Math.round(c.d) }; });
+        if (gotB.cr) {
+          // 느린 PC(소프트웨어 그리기)에서는 몇 초에 한 화면만 그려져서, 그 친구를 계속 겨누며 이름표가 바뀔 때까지 기다려요
+          await page.waitForFunction(id => { const t = __dbg.crs().find(c => c.sp.id === id && !c.gone); if (t) { const p = t.mesh.position.clone().setFromMatrixPosition(t.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (t.h || 0.3) * 0.45, p.z); } const lb = document.querySelector('#tlabel').innerText; return /★/.test(lb) && /\d+m/.test(lb) && !/덤불|굴|갈대|바위/.test(lb); }, gotB.cr.id, { timeout: 20000, polling: 300 }).catch(() => {});
+
+          gotB.lb = await P(() => ({ lb: document.querySelector('#tlabel').innerText, last: __dbg.B134.last }));
+          if (!/★/.test(gotB.lb.lb) || !/\d+m/.test(gotB.lb.lb)) badB.push('친구 이름표 ' + JSON.stringify(gotB.lb));
+        } else gotB.cr = '멀리 있는 친구 없음(건너뜀)';
+        // 배율 바꾸기: 3배 → 6배
+        await P(() => document.querySelector('#binoZ').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.waitForFunction(() => __dbg.camera.fov < 14, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        gotB.z6 = await P(() => ({ fov: Math.round(__dbg.camera.fov), t: document.querySelector('#binoT').textContent }));
+        if (gotB.z6.fov > 14 || !/×6/.test(gotB.z6.t)) badB.push('6배 ' + JSON.stringify(gotB.z6));
+        // 내리기
+        await P(() => document.querySelector('#binoX').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await sleep(400);
+        gotB.off = await P(() => ({ on: __dbg.B134.on, fov: Math.round(__dbg.camera.fov), act: getComputedStyle(document.querySelector('#act')).display, cls: document.body.classList.contains('bino134') }));
+        if (gotB.off.on || gotB.off.fov !== 72 || gotB.off.act === 'none' || gotB.off.cls) badB.push('내리기 ' + JSON.stringify(gotB.off));
+        // 잡기(스페이스)를 누르면 휘두르지 않고 내려요, 탈것을 타면 못 켜요
+        await P(() => __dbg.binoOn134()); await sleep(300); await page.keyboard.press('Space'); await sleep(300);
+        gotB.space = await P(() => __dbg.B134.on);
+        if (gotB.space) badB.push('스페이스로 안 내려짐');
+        await page.keyboard.press('KeyV'); await sleep(300);
+        gotB.key = await P(() => __dbg.B134.on); await page.keyboard.press('KeyV'); await sleep(300);
+        if (!gotB.key) badB.push('V 키로 안 켜짐');
+        if (errs.length) badB.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        if (await P(() => __dbg.B134.err || __dbg.H127.err || null)) badB.push('쌍안경 코드 오류 ' + await P(() => __dbg.B134.err || __dbg.H127.err));
+        gotB.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotB.v !== 13) badB.push('저장 버전 ' + gotB.v);
+      } catch (e) { badB.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('쌍안경: 장비점 구매·가방에서 켜기·숨은 동물 찾기·이름표·6배·내리기·스페이스/V', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify(gotB).slice(0, 360));
     }
   }
 
