@@ -230,6 +230,24 @@ try {
       await go('기본', async () => {});
       await go('메뉴', async () => { await P(() => document.querySelector('#bMenu').click()); await sleep(300); });
       await P(() => { if (document.querySelector('#menuP.open')) document.querySelector('#bMenu').click(); }); await closeAll();
+      // 가방 창이 위쪽 버튼(미션·도감…)·왼쪽 정보 칸·큰 버튼·조이스틱 밑에 깔리지 않는지(v1.33: 폰 가로에서 가방 위가 버튼에 가려짐)
+      for (const vp of VPS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await P(sa => { for (const k of ['top', 'left', 'right', 'bottom']) document.documentElement.style.setProperty('--safe-area-inset-' + k, (sa[k] || 0) + 'px'); }, vp.sa || {});
+        await P(() => { if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click(); }); await sleep(450);
+        const ov = await P(() => { const bp = document.getElementById('bagP'); if (!bp || !bp.classList.contains('open')) return ['가방이 안 열림'];
+          const b = bp.getBoundingClientRect(), out = [];
+          if (b.top < -1 || b.bottom > innerHeight + 1 || b.height < 120) out.push('가방 크기·위치 ' + Math.round(b.top) + '~' + Math.round(b.bottom));
+          for (const sel of ['#tr button', '#tl > *', '#bRide', '#bBag', '#shoot', '#act', '#joy']) for (const e of document.querySelectorAll(sel)) {
+            const r = e.getBoundingClientRect(); if (r.width < 2 || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') continue;
+            const ix = Math.min(b.right, r.right) - Math.max(b.left, r.left), iy = Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top);
+            if (ix > 4 && iy > 4) out.push('가방×' + (e.id || sel)); }
+          return out; });
+        if (ov.length) bad.push(`${vp.n} 가방: ${ov.slice(0, 4).join(', ')}`);
+        seen.add('가방/' + vp.n);
+        await P(() => { if (document.querySelector('#bagP.open')) document.querySelector('#bBag').click(); }); await sleep(200);
+      }
+      await page.setViewportSize({ width: 915, height: 412 }); await closeAll();
       await go('탈것', async () => { await P(() => __dbg.rideToggle()); await page.waitForFunction(() => document.querySelector('#bRide.on'), null, { timeout: 15000 }); });
       await P(() => { if (document.querySelector('#bRide.on')) __dbg.rideToggle(); }); await closeAll(); await sleep(800);
       await go('물 위', async () => { await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; }); await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 15000 }); });
@@ -258,7 +276,7 @@ try {
       if (e.length) bad.push(`오류 ${e.slice(0, 3).join(' / ')}`);
     } catch (e) { bad.push(e.message.split('\n')[0]); }
     await ctx.close();
-    check('HUD 배치: 화면 6종·상황 10가지 안전 영역·겹침·알림 자리·창 탭 줄', !bad.length && seen.size >= 60, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
+    check('HUD 배치: 화면 6종·상황 10가지 안전 영역·겹침·알림 자리·창 탭 줄·가방 자리', !bad.length && seen.size >= 60, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
 
     // ---------- 1-5) 연출 일관성 (v1.23, D6): 장소 6곳 잡았다 카드 배경·장소 표시, 도감 장소 탭 6개 자세히 보기, 업적 축하 알림 ----------
     {

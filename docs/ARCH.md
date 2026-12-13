@@ -64,7 +64,8 @@
 | 8596 | v1.30.0 (`tools/v1300.js`) | 진행 곡선(C1): 진행 데이터 내보내기 `__dbg.prog1300()`(장비·강화·탐지·탈것·삽·가구·연구·미션·출석·업적·도감, `test/progress.mjs` → `docs/PROGRESSION.md`), 다음 목표 길잡이 `goals1300`(renderQuest 감싸 `#qBody` 맨 위 `#g1300`: 업적 `ach1300`·모으는 물건 `buy1300`·새 친구/반짝이 `dex1300`, 버튼 `goGo1300`), 저장 안 함 |
 | 8685 | v1.31.0 (`tools/v1310.js`) | 신비한 세계: 균열 너머 판타지 지도 `FAIRY`·`FAIRY_DEF`(REG.id는 집 지역 그대로, 지형·색·하늘·배치만 덮어씀; setRegion·baseH·groundColor·buildTrees·buildStructures·buildArt·buildZone19·buildRegion·buildRocks·buildPlants·updChips 감쌈), 하늘 풍경 `fairyDeco`(두 달·무지개 다리·떠 있는 섬·먼 성), 신비한 친구 `MYTH` 7종(K.unicorn·pegasus·griffin·haetae·moonrabbit·babydragon·phoenix), anomEnter 새로 씀(4분, 광장 도착), 도감 균열 탭·업적 myth1·myth4·mythall, `__dbg.mythSpawn` |
 | 8941 | v1.32.0 (`tools/v1320.js`) | 반짝이 도감: `SH1320`(SPECIES 중 rare 있는 15종)·`shinyDex1320`, renderDex 감싸 도감 탭 `data-r="shiny"`(`renderShinyDex1320`: 진행 막대·1/5/10/15종 보상 칸 `SHM1320`, 카드 `.dc[data-sh]`), 자세히 보기 `shinyDetail1320`(#dGrid capture 리스너, 원래 색 비교 `#ddCmp1320`), 업적 `rare5`·`rareall`, goals1300·goGo1300 감싸 반짝이 길잡이 → `dex:shiny`. 낮은 화면(높이 440 이하) 미니게임 #mg 압축(원래 CSS가 body 안 style이라 `body #mg` 선택자로 우선순위 올림). 저장 안 함 |
-| 8941 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 9006 | v1.33.0 (`tools/v1330.js`) | 가방 창 자리 `bagPlace1330`(#tr·#tl·#bRide/#bBag·#shoot/#act·#joy를 재서 top/right/width/maxHeight, 가로·세로 따로, class `p1330` z-index 6; renderBag·#bBag 클릭·resize에서 호출). 한글 줄 바꿈 `word-break:keep-all`, 출석 보상 `.nw1330` 덩어리, 업적·상점 `glue1330`(` ·`/` ×` 앞 nbsp). 사람 새 모습 `personMesh1330`(얼굴·머리·모자·소품, `NPC1330` 직업별 설정) → `personMesh` 바꾸고 `npcRebuild1330`, npcFrame 감싸 깜빡임·숨·끄덕임·직업 동작, 인사 `npcHi1330`(`NPCX1330`, 계절·밤·날씨·도감 수·만난 횟수, 여름 말은 여름에만), npcView 감싸 인사 바꾸고 #npcF 옷 색. 저장 안 함 |
+| 9214 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
