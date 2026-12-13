@@ -1107,6 +1107,80 @@ try {
       check('손에 닿는 세상(v1.37): 풀·잎 흔들림·나무에 부딪히면 흔들림·돌 충돌·집 문 열고 닫기·신비한 세계 버섯', !badW.length, badW.length ? badW.join(' / ').slice(0, 1600) : JSON.stringify(gotW).slice(0, 420));
       console.log('  v1.37 점검 값 ' + JSON.stringify(gotW).slice(0, 1200));
     }
+    // ---------- 1-9f) 두근두근 보물 파기 (v1.38): 등급 뽑기 비율·14번 보장, 흙덩이 빛 오르기, 보물 카드, 빛기둥, 같은 보물 코인, 보물 상자, 여러 화면 ----------
+    {
+      const badX = [], gotX = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(4000); await closeOv();
+        if (!(await P(() => !!window.__dbg.V137))) throw new Error('V137 없음');
+        // 비율과 보장(저장은 되돌려요)
+        gotX.roll = await P(() => { const save0 = JSON.parse(localStorage.getItem('summer-catch-v1')); const cnt = [0, 0, 0, 0, 0, 0]; let run = 0, maxRun = 0;
+          for (let i = 0; i < 3000; i++) { const r = __dbg.trRoll(null); cnt[r.it.t]++; if (r.it.t >= 3) run = 0; else { run++; maxRun = Math.max(maxRun, run); } }
+          localStorage.setItem('summer-catch-v1', JSON.stringify(save0)); return { cnt, maxRun, pool: __dbg.trPool().length, all: __dbg.TR137.length }; });
+        const c = gotX.roll.cnt;
+        if (!(c[1] > c[2] && c[2] > c[3] && c[3] > c[4] && c[4] >= c[5] && c[5] > 0)) badX.push('등급 비율 ' + JSON.stringify(c));
+        if (!(gotX.roll.maxRun <= 14)) badX.push('14번 보장 안 됨 ' + gotX.roll.maxRun);
+        await P(() => { __dbg.V137.force = null; });
+        // 둔덕 하나를 골라 아주 희귀 보물을 꺼내요
+        const spot = await P(() => { const p = __dbg.player; const L = __dbg.UND.spots.filter(s => !s.hole).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); const s = L[0]; if (!s) return null; p.x = s.x + 1.2; p.z = s.z; p.yaw = Math.PI / 2; return { x: +s.x.toFixed(1), z: +s.z.toFixed(1), i: __dbg.UND.spots.indexOf(s) }; });
+        if (!spot) throw new Error('흙 둔덕 없음');
+        const coin0 = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).coins);
+        await P(i => { __dbg.V137.force = { t: 4 }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, spot.i);
+        gotX.v = await P(() => { const V = __dbg.UND.view; return V && V.tr ? { id: V.tr.id, t: V.tr.t, isNew: V.isNew, dur: +V.dur.toFixed(2) } : null; });
+        if (!gotX.v || gotX.v.t !== 4) badX.push('보물 흙덩이 안 나옴 ' + JSON.stringify(gotX.v));
+        await sleep(1700);
+        gotX.mid = await P(() => { const V = __dbg.UND.view; return V ? { shown: V.shown, on: document.querySelector('#digV').classList.contains('on') } : null; });
+        if (!gotX.mid || !(gotX.mid.shown >= 2) || !gotX.mid.on) badX.push('빛 등급 오르기 ' + JSON.stringify(gotX.mid));
+        await shot('v137-dig-suspense');
+        await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 15000 }).catch(() => {});
+        gotX.card = await P(() => { const el = document.querySelector('#tr137'), r = el.getBoundingClientRect(); return { show: el.classList.contains('show'), txt: el.textContent.slice(0, 60), beams: __dbg.V137.beams.length, x0: Math.round(r.left), y0: Math.round(r.top), x1: Math.round(r.right), y1: Math.round(r.bottom), vw: innerWidth, vh: innerHeight }; });
+        if (!gotX.card.show || !gotX.card.txt.includes('NEW')) badX.push('보물 카드 ' + JSON.stringify(gotX.card));
+        if (!(gotX.card.beams > 0)) badX.push('빛기둥 없음');
+        await shot('v137-dig-card');
+        gotX.saved = await P(id => (JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr || {})[id] | 0, gotX.v && gotX.v.id);
+        if (gotX.saved !== 1) badX.push('보물 저장 ' + gotX.saved);
+        await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('on'), null, { timeout: 9000 }).catch(() => badX.push('보물 카드가 안 사라짐'));
+        // 같은 보물이 또 나오면 코인
+        if (gotX.v) {
+          await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, { i: spot.i, id: gotX.v.id });
+          await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 15000 }).catch(() => {});
+          gotX.dup = await P(id => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { n: s.dig.tr[id] | 0, coins: s.coins, txt: document.querySelector('#tr137').textContent.slice(0, 80) }; }, gotX.v.id);
+          if (gotX.dup.n !== 2 || !(gotX.dup.coins - coin0 >= 40) || gotX.dup.txt.includes('NEW')) badX.push('같은 보물 ' + JSON.stringify(gotX.dup) + ' coin0 ' + coin0);
+          await P(() => document.querySelector('#tr137').click()); await sleep(400);
+        }
+        // 여러 화면에서 카드가 화면 안에 다 보여요
+        gotX.vp = [];
+        for (const vp of [{ width: 690, height: 829 }, { width: 829, height: 690 }, { width: 1024, height: 768 }, { width: 800, height: 1280 }, { width: 360, height: 780 }, { width: 780, height: 360 }]) {
+          await page.setViewportSize(vp); await sleep(500);
+          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); return new Promise(res => setTimeout(() => { const e = document.querySelector('#tr137').getBoundingClientRect(); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }, 450)); });
+          const ok = r.x0 >= 0 && r.y0 >= 0 && r.x1 <= r.vw && r.y1 <= r.vh && r.x1 - r.x0 >= 200;
+          gotX.vp.push(vp.width + 'x' + vp.height + (ok ? ' ok' : ' ' + JSON.stringify(r)));
+          if (!ok) badX.push('카드 화면 밖 ' + vp.width + 'x' + vp.height + ' ' + JSON.stringify(r));
+          if (vp.width === 780) await shot('v137-card-landscape');
+          await P(() => document.querySelector('#tr137').click()); await sleep(350);
+        }
+        await page.setViewportSize({ width: 800, height: 360 }); await sleep(400);
+        // 도감 땅속 탭 아래 보물 상자
+        gotX.dex = await P(() => { document.querySelector('#bDex').click(); document.querySelector('#dTabs [data-r="under"]')?.click(); const all = document.querySelectorAll('#dGrid .trC').length, has = document.querySelectorAll('#dGrid .trC:not(.no)').length; return { box: !!document.querySelector('#dGrid .trBox'), all, has, n: __dbg.TR137.length }; });
+        if (!gotX.dex.box || gotX.dex.all !== gotX.dex.n || gotX.dex.has < 1) badX.push('보물 상자 ' + JSON.stringify(gotX.dex));
+        await shot('v137-dex-box'); await closeOv();
+        if (errs.length) badX.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        const e137 = await P(() => __dbg.V137.err); if (e137) badX.push('v1.38 코드 오류 ' + String(e137).slice(0, 300));
+        gotX.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotX.sv !== 13) badX.push('저장 버전 ' + gotX.sv);
+      } catch (e) { badX.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('두근두근 보물 파기(v1.38): 등급 비율·14번 보장·빛 오르기·보물 카드·빛기둥·같은 보물 코인·보물 상자·여러 화면', !badX.length, badX.length ? badX.join(' / ').slice(0, 1600) : JSON.stringify(gotX).slice(0, 420));
+      console.log('  v1.38 점검 값 ' + JSON.stringify(gotX).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
