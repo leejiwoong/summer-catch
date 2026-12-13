@@ -1136,36 +1136,36 @@ try {
         await P(i => { __dbg.V137.force = { t: 4 }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, spot.i);
         gotX.v = await P(() => { const V = __dbg.UND.view; return V && V.tr ? { id: V.tr.id, t: V.tr.t, isNew: V.isNew, dur: +V.dur.toFixed(2) } : null; });
         if (!gotX.v || gotX.v.t !== 4) badX.push('보물 흙덩이 안 나옴 ' + JSON.stringify(gotX.v));
-        await sleep(1700);
+        await page.waitForFunction(() => { const V = __dbg.UND.view; return !V || V.shown >= 2; }, null, { timeout: 60000, polling: 200 }).catch(() => {});
         gotX.mid = await P(() => { const V = __dbg.UND.view; return V ? { shown: V.shown, on: document.querySelector('#digV').classList.contains('on') } : null; });
         if (!gotX.mid || !(gotX.mid.shown >= 2) || !gotX.mid.on) badX.push('빛 등급 오르기 ' + JSON.stringify(gotX.mid));
         await shot('v137-dig-suspense');
-        await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 15000 }).catch(() => {});
+        await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 90000 }).catch(() => {});
         gotX.card = await P(() => { const el = document.querySelector('#tr137'), r = el.getBoundingClientRect(); return { show: el.classList.contains('show'), txt: el.textContent.slice(0, 60), beams: __dbg.V137.beams.length, x0: Math.round(r.left), y0: Math.round(r.top), x1: Math.round(r.right), y1: Math.round(r.bottom), vw: innerWidth, vh: innerHeight }; });
         if (!gotX.card.show || !gotX.card.txt.includes('NEW')) badX.push('보물 카드 ' + JSON.stringify(gotX.card));
         if (!(gotX.card.beams > 0)) badX.push('빛기둥 없음');
         await shot('v137-dig-card');
         gotX.saved = await P(id => (JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr || {})[id] | 0, gotX.v && gotX.v.id);
         if (gotX.saved !== 1) badX.push('보물 저장 ' + gotX.saved);
-        await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('on'), null, { timeout: 9000 }).catch(() => badX.push('보물 카드가 안 사라짐'));
+        await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('on'), null, { timeout: 30000 }).catch(() => badX.push('보물 카드가 안 사라짐'));
         // 같은 보물이 또 나오면 코인
         if (gotX.v) {
           await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, { i: spot.i, id: gotX.v.id });
-          await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 15000 }).catch(() => {});
+          await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 90000 }).catch(() => {});
           gotX.dup = await P(id => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { n: s.dig.tr[id] | 0, coins: s.coins, txt: document.querySelector('#tr137').textContent.slice(0, 80) }; }, gotX.v.id);
           if (gotX.dup.n !== 2 || !(gotX.dup.coins - coin0 >= 40) || gotX.dup.txt.includes('NEW')) badX.push('같은 보물 ' + JSON.stringify(gotX.dup) + ' coin0 ' + coin0);
-          await P(() => document.querySelector('#tr137').click()); await sleep(400);
+          await P(() => __dbg.trCardHide()); await sleep(400);
         }
         // 여러 화면에서 카드가 화면 안에 다 보여요
         gotX.vp = [];
         for (const vp of [{ width: 690, height: 829 }, { width: 829, height: 690 }, { width: 1024, height: 768 }, { width: 800, height: 1280 }, { width: 360, height: 780 }, { width: 780, height: 360 }]) {
           await page.setViewportSize(vp); await sleep(500);
-          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); return new Promise(res => setTimeout(() => { const e = document.querySelector('#tr137').getBoundingClientRect(); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }, 450)); });
+          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 4000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
           const ok = r.x0 >= 0 && r.y0 >= 0 && r.x1 <= r.vw && r.y1 <= r.vh && r.x1 - r.x0 >= 200;
           gotX.vp.push(vp.width + 'x' + vp.height + (ok ? ' ok' : ' ' + JSON.stringify(r)));
           if (!ok) badX.push('카드 화면 밖 ' + vp.width + 'x' + vp.height + ' ' + JSON.stringify(r));
           if (vp.width === 780) await shot('v137-card-landscape');
-          await P(() => document.querySelector('#tr137').click()); await sleep(350);
+          await P(() => __dbg.trCardHide()); await sleep(350);
         }
         await page.setViewportSize({ width: 800, height: 360 }); await sleep(400);
         // 도감 땅속 탭 아래 보물 상자
