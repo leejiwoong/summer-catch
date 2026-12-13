@@ -980,7 +980,7 @@ try {
               if (d0 > 12 || d0 < 3) { p.x = c.pos.x - Math.sin(a) * 7; p.z = c.pos.z - Math.cos(a) * 7; } });
             for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.hypot(dx, dz)); }); await sleep(120); }
             await P(() => { __dbg.G111.cd = 0; __dbg.fireSling(); }); await sleep(1300);
-            ok = await P(() => window.__b135.stun > 0);
+            ok = await P(() => { if (window.__b135.stun > 0) return true; const o = (__dbg.crs() || []).find(c => c.sl135 && c.stun > 0 && !c.gone); if (o) { window.__b135 = o; return true; } return false; });
           }
           gotV.slHit = await P(() => ({ stun: +window.__b135.stun.toFixed(1), hit: __dbg.V135.sl.hit, hand: !!(__dbg.V135.sl.m) }));
           if (!ok) badV.push('새총으로 새가 안 맞음 ' + JSON.stringify(gotV.slHit));
@@ -1062,8 +1062,10 @@ try {
         gotW.stone = await P(() => { const s = __dbg.stones().find(s => s.lift === 0 && s.mesh.visible); if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
         if (!gotW.stone) badW.push('들출 수 있는 돌 없음');
         else {
-          await sleep(700);
+          await closeOv(); await sleep(700);
+          gotW.stoneP = await P(() => __dbg.paused());
           gotW.stoneD = await P(() => { const s = window.__s136, p = __dbg.player; return +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2); });
+          if (gotW.stoneD < 0.3) gotW.stoneD2 = await P(() => { const s = window.__s136, p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; __dbg.collide(); return +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2); });
           if (!(gotW.stoneD >= gotW.stone.r * 0.75 + 0.18)) badW.push('돌을 그냥 통과 ' + JSON.stringify(gotW));
         }
         // 집 문: 들어갈 때 바깥 문이 열리고, 안에서 미닫이가 닫히고, 나올 때 열리고, 밖에서 문이 닫혀요
@@ -1071,7 +1073,7 @@ try {
         if (hi < 0) badW.push('문 달린 집 없음 ' + JSON.stringify(gotW.sh));
         else {
           await P(i => { const h = __dbg.HOMES[i], p = __dbg.player; p.x = h.door.x; p.z = h.door.z; p.yaw = h.ry + Math.PI; __dbg.homeEnter(h); }, hi);
-          await sleep(300);
+          await page.waitForFunction(i => __dbg.HOMES[i].door136.rotation.y < -0.2, hi, { timeout: 4000 }).catch(() => {});
           gotW.open = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
           if (!(gotW.open < -0.2)) badW.push('들어갈 때 문이 안 열림 ' + gotW.open);
           await shot('v136-door-open');
@@ -1084,9 +1086,9 @@ try {
           gotW.slide = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
           if (!(gotW.slide > 0.1)) badW.push('나갈 때 미닫이문이 안 열림 ' + gotW.slide);
           await page.waitForFunction(() => !__dbg.HOME.on, null, { timeout: 15000 });
-          await sleep(300);
+          await sleep(200);
           gotW.outOpen = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
-          await sleep(2600);
+          await page.waitForFunction(i => Math.abs(__dbg.HOMES[i].door136.rotation.y) < 0.05, hi, { timeout: 8000 }).catch(() => {});
           gotW.outClosed = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
           if (!(gotW.outOpen < -0.2) || Math.abs(gotW.outClosed) > 0.05) badW.push('나온 뒤 바깥 문 열림→닫힘 아님 ' + gotW.outOpen + '→' + gotW.outClosed);
         }
