@@ -957,6 +957,8 @@ try {
           for (let k = 0; k < 6; k++) { await aim(true); await sleep(250); }
           gotV.back = await P(() => ({ f: __dbg.findTarget(3.3, 0.7) === window.__t135, focus: __dbg.focusNow() === window.__t135, tg: __dbg.tg135() }));
           if (gotV.back.f || gotV.back.focus) badV.push('등 뒤 친구가 잡기 대상 ' + JSON.stringify(gotV.back));
+          // 옆에 있던 다른 친구가 먼저 잡히지 않게 시험할 곤충 둘레 친구들을 멀리 옮겨요
+          await P(() => { const t = window.__t135; for (const o of __dbg.crs()) if (o !== t && !o.gone && Math.hypot(o.pos.x - t.pos.x, o.pos.z - t.pos.z) < 8) { o.pos.x += 45; o.pos.z += 45; if (o.mesh) o.mesh.position.copy(o.pos); } });
           for (let k = 0; k < 16; k++) { await aim(false); await sleep(250); if (await P(() => __dbg.focusNow() === window.__t135)) break; if (k % 4 === 3) await P(() => { window.__t135.__a += 1.3; const c = window.__t135, p = __dbg.player; p.x = c.pos.x + Math.sin(c.__a) * 1.4; p.z = c.pos.z + Math.cos(c.__a) * 1.4; }); }
           await sleep(300);
           gotV.front = await P(() => { const c = window.__t135, p = __dbg.player; return { focus: __dbg.focusNow() === c, scr: __dbg.onScr135(c, 0.97), los: __dbg.los135(c), d: +Math.hypot(p.x - c.pos.x, p.z - c.pos.z).toFixed(2), dy: +(c.pos.y - __dbg.camera.position.y).toFixed(2), tg: __dbg.tg135() }; });
