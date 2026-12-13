@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -487,6 +487,57 @@ try {
       } catch (e) { badB.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('밸런스 1단계: 오래 못 만난 친구 보정·놀이 통계(나타남·잡음·코인)·설정 창', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify({ ex: gotB.ex.on, live: gotB.live, reset: gotB.reset, st: gotB.st, ui: gotB.ui }).slice(0, 360));
+    }
+
+    // ---------- 1-6d) 다음 목표 길잡이 (v1.30, C1): 미션 창 맨 위 '다음 목표' 3줄(업적·모으는 물건·새 친구/반짝이), 가기 버튼, 저장 그대로 ----------
+    {
+      const badG = [], gotG = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll();
+        if (!(await P(() => !!(window.__dbg.goal1300 && window.__dbg.prog1300)))) throw new Error('goal1300 없음 (길잡이 없음)');
+        await P(() => __dbg.travel('korea')); await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 40000 }).catch(() => {}); await sleep(1200); await closeAll();
+        const snap = () => P(() => { const s = __dbg.save; return JSON.stringify({ c: s.coins, d: s.dust, dex: Object.keys(s.dex).length, pets: s.pets.length, ach: Object.keys(s.ach || {}).length, gear: s.gear, up: s.up, furn: s.furn }); });
+        const before = await snap();
+        const open = async () => { await closeAll(); await page.click('#bQuest'); await page.waitForFunction(() => !!document.querySelector('#quest.on #g1300'), null, { timeout: 8000 }); await sleep(300); };
+        await open();
+        gotG.ui = await P(() => { const g = document.querySelector('#g1300'), qb = document.querySelector('#qBody'), rows = [...g.querySelectorAll('.g1300')];
+          return { first: qb.firstElementChild && qb.firstElementChild.id, n: rows.length, kinds: rows.map(r => [...r.classList].find(c => c.startsWith('g1300-'))), small: [...g.querySelectorAll('button')].filter(b => b.offsetHeight < 48 || b.offsetWidth < 48).length,
+            ov: qb.scrollWidth - qb.clientWidth, txt: rows.map(r => r.innerText.split('\n')[0]) }; });
+        if (gotG.ui.first !== 'g1300') badG.push('길잡이가 미션 창 맨 위가 아님: ' + gotG.ui.first);
+        if (gotG.ui.n < 3) badG.push('목표 줄이 3개보다 적음: ' + gotG.ui.n);
+        if (gotG.ui.small) badG.push('48dp보다 작은 버튼 ' + gotG.ui.small);
+        if (gotG.ui.ov > 1) badG.push('가로로 넘침 ' + gotG.ui.ov);
+        // 모으는 물건 = 아직 안 산 것 중 가장 싼 것, 가기 버튼으로 그 상점 탭이 열림
+        gotG.buy = await P(() => { const b = __dbg.goal1300.buy(), all = b.map(x => x.c), row = document.querySelector('#g1300 .g1300-buy'); return { n: b.length, first: b[0] && b[0].n, go: b[0] && b[0].go, sorted: all.every((c, i) => !i || all[i - 1] <= c), shown: row ? row.innerText.includes(b[0].n) : false }; });
+        if (!gotG.buy.n || !gotG.buy.sorted || !gotG.buy.shown) badG.push('모으는 물건 줄이 이상함 ' + JSON.stringify(gotG.buy));
+        gotG.go = await P(() => { document.querySelector('#g1300 .g1300-buy button').click(); return { shop: document.querySelector('#shop').classList.contains('on'), tab: (document.querySelector('#sTabs button.on') || {}).dataset?.t, quest: document.querySelector('#quest').classList.contains('on') }; });
+        if (!gotG.go.shop || gotG.go.quest || ('shop:' + gotG.go.tab) !== gotG.buy.go) badG.push('사러 가기 → 상점 탭이 안 열림 ' + JSON.stringify(gotG.go) + ' 기대 ' + gotG.buy.go);
+        await open();
+        gotG.ach = await P(() => { const r = document.querySelector('#g1300 .g1300-claim, #g1300 .g1300-ach'); if (!r) return { none: true }; r.querySelector('button').click(); return { ach: document.querySelector('#achO').classList.contains('on') }; });
+        if (!gotG.ach.ach) badG.push('업적 줄 → 업적 창이 안 열림 ' + JSON.stringify(gotG.ach));
+        await open();
+        gotG.dex = await P(() => { const r = document.querySelector('#g1300 .g1300-dex'); if (!r) return { none: true }; const t = r.innerText; r.querySelector('button').click(); return { t: t.split('\n')[0], dex: document.querySelector('#dex').classList.contains('on') }; });
+        if (!gotG.dex.dex || !/새 친구 찾기/.test(gotG.dex.t || '')) badG.push('새 친구 줄 → 도감이 안 열림 ' + JSON.stringify(gotG.dex));
+        const after = await snap();
+        if (before !== after) badG.push('길잡이를 열고 눌렀는데 기록이 바뀜');
+        // 현실 도감을 다 모으면 반짝이 색 친구 진행
+        await P(() => { const s = __dbg.save; for (const sp of __dbg.SPECIES) if (!s.dex[sp.id]) s.dex[sp.id] = { n: 1, best: 1, rare: false }; });
+        await open();
+        gotG.shiny = await P(() => { const r = document.querySelector('#g1300 .g1300-dex'); return r ? r.innerText.split('\n')[0] : ''; });
+        if (!/반짝이 색 친구 \d+\/\d+/.test(gotG.shiny)) badG.push('도감을 다 모았는데 반짝이 진행이 없음: ' + gotG.shiny);
+        // 진행 데이터 내보내기(test/progress.mjs용)
+        gotG.prog = await P(() => { const d = __dbg.prog1300(); return { sp: d.sp.length, ach: d.ach.length, ups: d.ups.length, veh: d.veh.length }; });
+        if (!(gotG.prog.sp > 100 && gotG.prog.ach > 50 && gotG.prog.ups >= 4 && gotG.prog.veh >= 6)) badG.push('prog1300 데이터가 이상함 ' + JSON.stringify(gotG.prog));
+        if (errs.length) badG.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+      } catch (e) { badG.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('다음 목표 길잡이: 미션 창 맨 위·가장 가까운 업적·모으는 물건·새 친구/반짝이·가기 버튼·기록 그대로', !badG.length, badG.length ? badG.slice(0, 5).join(' / ') : JSON.stringify({ kinds: gotG.ui.kinds, buy: gotG.buy.first, tab: gotG.go.tab, shiny: gotG.shiny, prog: gotG.prog }).slice(0, 360));
     }
 
     // ---------- 1-7) 보호자 확인·온라인 안전 (v1.25, S4·#10): 새 설치는 온라인 기능 꺼짐, 보호자 확인 뒤 켜짐, 설정에서 끄기, 예전 사용자는 그대로, 글 거르기 ----------

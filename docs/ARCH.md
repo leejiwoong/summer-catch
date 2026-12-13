@@ -61,6 +61,7 @@
 | 8385 | v1.27.0 (`tools/v1270.js`) | 탐험 업데이트: `HIDE127`(숨는 동물·숨은 곳·발자국·단서), 숨기·흔적(`hide127`, `trail127`, `den127`, InstancedMesh), `reveal127`(조용히·뛰쳐나옴·그물), `save.trk` 이전(v13), updCreature·removeCreature·netHitTest·det19Want·drawMini 감쌈, 일일 미션 `track`. 새 채집채 `makeNet127`(장비별 `NET127_SKIN`·`SCOOP127_SKIN`), netPose 감싸 그물 흔들림 |
 | 8386 | v1.28.0 (`tools/v1280.js`) | 물속 화면(D3): `UW1280`(세상에 고정된 3D 빛기둥 9개·물속 알갱이 Points 240개), swFrame 감싸 `uw1280(dt)`, buildRegion 때 끔, `body.uw1280`이면 예전 CSS 줄무늬(#uwO::after) 숨김, 점검 `__dbg.uwAudit1280()` |
 | 8466 | v1.29.0 (`tools/v1290.js`) | 밸런스 1단계(C3): 오래 못 만난 친구 보정 `BAL1290`(★4~5, 30초 판에서 못 나오면 처음 확률의 5%씩 올림·최대 50%, 기기 키 `summer-catch-bal`), 기기 안 놀이 통계 `STAT1290`(기기 키 `summer-catch-stats`, 1초 `stat1290Tick`), manage·makeCreature·startCine·swingHit·scoop·bugText 감쌈, 설정 `#bStat1290` → `#statO`. 출현 표는 `test/balance.mjs` → `docs/BALANCE.md` |
+| 8596 | v1.30.0 (`tools/v1300.js`) | 진행 곡선(C1): 진행 데이터 내보내기 `__dbg.prog1300()`(장비·강화·탐지·탈것·삽·가구·연구·미션·출석·업적·도감, `test/progress.mjs` → `docs/PROGRESSION.md`), 다음 목표 길잡이 `goals1300`(renderQuest 감싸 `#qBody` 맨 위 `#g1300`: 업적 `ach1300`·모으는 물건 `buy1300`·새 친구/반짝이 `dex1300`, 버튼 `goGo1300`), 저장 안 함 |
 | 8596 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
