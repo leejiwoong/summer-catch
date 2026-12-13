@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -397,6 +397,96 @@ try {
       } catch (e) { badU.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('물속 화면: 세상에 고정된 빛기둥·알갱이, 얕은 곳 없음, 밤에 약해짐, 물 위에서 꺼짐', !badU.length, badU.length ? badU.slice(0, 5).join(' / ') : JSON.stringify(gotU).slice(0, 300));
+    }
+
+    // ---------- 1-6c) 밸런스 1단계 (v1.29, C3): 오래 못 만난 아주 희귀·전설 친구 보정, 기기 안 놀이 통계(나타남·잡음·노림·코인), 설정 창·문제 알리기 ----------
+    {
+      const badB = [], gotB = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.setNight && __dbg.setNight(false); });
+        if (!(await P(() => !!window.__dbg.BAL1290))) throw new Error('BAL1290 없음 (밸런스 보정 없음)');
+        await P(() => __dbg.travel('korea')); await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && __dbg.creaturesNow.length > 5, null, { timeout: 40000 }).catch(() => {}); await sleep(1500);
+        // 1) 계산: 전설(30초 판 2%) 평균 25분 → 15분 이하, 운 나쁜 10% 57분 → 30분 이하. 보정을 끄면(a=0) 그대로
+        gotB.ex = await P(() => ({ off: __dbg.bal1290Expect(0.02, 0), on: __dbg.bal1290Expect(0.02), vr: __dbg.bal1290Expect(0.08) }));
+        if (!(gotB.ex.off.mean > 24 && gotB.ex.off.p90 > 50)) badB.push('보정 끈 계산이 이상함 ' + JSON.stringify(gotB.ex.off));
+        if (!(gotB.ex.on.mean <= 15 && gotB.ex.on.p90 <= 30)) badB.push('전설 기다림이 줄지 않음 ' + JSON.stringify(gotB.ex.on));
+        // 2) 실제 판: 반달가슴곰(한국·전설)이 판에서 못 나오면 기다린 판 수가 늘고, 확률이 올라가고, 나타나면 처음으로
+        gotB.live = await P(() => {
+          const d = __dbg, sp = d.SPI.bear, r = {};
+          if (d.REG.id !== 'korea') return { skip: d.REG.id };
+          for (const c of [...d.creaturesNow]) if (c.sp === sp) d.removeCreature ? d.removeCreature(c) : 0;
+          const rnd = Math.random; d.BAL1290.miss.bear = 0;
+          try { Math.random = () => 0.999; for (let i = 0; i < 3; i++) { sp._rt = 0; d.bal1290Pre(); } } finally { Math.random = rnd; }
+          r.miss3 = d.BAL1290.miss.bear; r.extra = sp._extra;
+          r.pe0 = d.bal1290Pe(0.02, 0); r.pe20 = d.bal1290Pe(0.02, 20); r.peCap = d.bal1290Pe(0.02, 9999);
+          r.common = d.SPI.redfly._rt; // ★1은 손대지 않음(판 시각을 바꾸지 않음)
+          return r;
+        });
+        const L = gotB.live;
+        if (L.skip) badB.push('한국에서 시작하지 않음 ' + L.skip);
+        else {
+          if (L.miss3 !== 3 || L.extra !== false) badB.push(`못 나온 판 수가 안 늘어남 ${JSON.stringify(L)}`);
+          if (!(Math.abs(L.pe20 - 0.04) < 1e-6 && L.pe0 === 0.02 && L.peCap === 0.5)) badB.push(`보정 확률이 이상함 ${JSON.stringify(L)}`);
+        }
+        // 나타나면 처음으로: 곰 자리 근처로 가서 판을 '나옴'으로 만들고 manage
+        gotB.reset = await P(() => {
+          const d = __dbg, sp = d.SPI.bear, sps = d.spotsFor(sp); if (!sps.length) return { spots: 0 };
+          const s = sps[0], Pl = d.player; Pl.x = s.p.x + 25; Pl.z = s.p.z; const rnd = Math.random;
+          d.BAL1290.miss.bear = 7;
+          try { Math.random = () => 0.0001; sp._rt = 0; d.manage(false); } finally { Math.random = rnd; }
+          return { spots: sps.length, has: d.creaturesNow.some(c => c.sp === sp), miss: d.BAL1290.miss.bear ?? 0, log: d.BAL1290.log.slice(-1)[0] };
+        });
+        if (gotB.reset.spots && gotB.reset.has && gotB.reset.miss !== 0) badB.push('나타났는데 기다린 판 수가 그대로 ' + JSON.stringify(gotB.reset));
+        if (gotB.reset.spots && !gotB.reset.has) badB.push('판이 나옴인데 곰이 안 나타남 ' + JSON.stringify(gotB.reset));
+        // 3) 놀이 통계: 코인 들어옴·씀, 잡은 친구, 나타난 친구
+        gotB.st = await P(async () => {
+          const d = __dbg; d.stat1290Tick(); const s0 = JSON.parse(JSON.stringify(d.STAT1290));
+          d.addCur(25); d.stat1290Tick(); const s1 = JSON.parse(JSON.stringify(d.STAT1290));
+          d.save.coins -= 10; d.stat1290Tick(); const s2 = JSON.parse(JSON.stringify(d.STAT1290));
+          const c = d.creaturesNow.find(c => c.sp.mode !== 'beast' && c.sp.mode !== 'bird'); let got = null;
+          if (c) { const t = Math.min(5, Math.max(1, c.sp.tier || 1)); d.gotIt(c, 'swing'); got = { t, before: s0.got[t], after: d.STAT1290.got[t], how: d.STAT1290.how.swing || 0 }; }
+          return { cin: s1.coinIn - s0.coinIn, cout: s2.coinOut - s1.coinOut, seen: s0.seen.reduce((a, b) => a + b, 0), got };
+        });
+        const S = gotB.st;
+        if (S.cin !== 25) badB.push('코인 들어옴이 안 셈 ' + S.cin);
+        if (S.cout !== 10) badB.push('코인 씀이 안 셈 ' + S.cout);
+        if (!(S.seen > 0)) badB.push('나타난 친구를 안 셈');
+        if (!S.got || S.got.after !== S.got.before + 1 || !S.got.how) badB.push('잡은 친구를 안 셈 ' + JSON.stringify(S.got));
+        await sleep(2500);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bFree')?.click(); });
+        await sleep(800);
+        // 4) 화면: 설정 → 📈 통계 버튼, 창 표 5줄, 복사 글, 문제 알리기 한 줄, 기기에 저장(게임 기록과 따로)
+        gotB.ui = await P(() => {
+          const b = document.getElementById('bStat1290'); if (!b) return { btn: false };
+          b.click(); const o = document.getElementById('statO'), rows = o ? o.querySelectorAll('.st1290T tbody tr').length : 0;
+          const vis = !!o && o.classList.contains('on') && o.offsetWidth > 0;
+          const bh = document.getElementById('statCopy')?.offsetHeight || 0;
+          const txt = __dbg.stat1290Text(), bug = (window.__dbg.bugText ? __dbg.bugText() : '');
+          __dbg.stat1290Save(); const ls = localStorage.getItem('summer-catch-stats') || '';
+          const sv = localStorage.getItem('summer-catch-v1') || '';
+          o && o.classList.remove('on');
+          return { btn: true, vis, rows, bh, txt: txt.split('\n')[0], bugHas: /놀이 통계:/.test(bug), ls: ls.length, saveHasStats: /coinIn/.test(sv) };
+        });
+        const U = gotB.ui;
+        if (!U.btn) badB.push('설정에 📈 통계 버튼 없음');
+        else {
+          if (!U.vis || U.rows !== 5) badB.push(`통계 창이 안 열리거나 표가 5줄이 아님 ${JSON.stringify(U)}`);
+          if (U.bh < 47.5) badB.push('복사 버튼이 48dp보다 작음 ' + U.bh);
+          if (!/놀이 통계/.test(U.txt)) badB.push('복사 글 머리말 없음');
+          if (!U.bugHas) badB.push('문제 알리기에 놀이 통계 줄 없음');
+          if (!(U.ls > 50)) badB.push('놀이 통계가 기기에 저장되지 않음');
+          if (U.saveHasStats) badB.push('놀이 통계가 게임 기록에 섞임');
+        }
+        const e = errDelta(errs, 0);
+        if (e.length) badB.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+      } catch (e) { badB.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('밸런스 1단계: 오래 못 만난 친구 보정·놀이 통계(나타남·잡음·코인)·설정 창', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify({ ex: gotB.ex.on, live: gotB.live, reset: gotB.reset, st: gotB.st, ui: gotB.ui }).slice(0, 360));
     }
 
     // ---------- 1-7) 보호자 확인·온라인 안전 (v1.25, S4·#10): 새 설치는 온라인 기능 꺼짐, 보호자 확인 뒤 켜짐, 설정에서 끄기, 예전 사용자는 그대로, 글 거르기 ----------
