@@ -7,7 +7,7 @@
    5) 신비한 세계 버섯: 둥근 갓·주름·턱받이·점무늬·빛나는 점·아기 버섯·요정 고리로 새로 만들어요.
    저장: 새 칸 없음(저장 v13 그대로). */
 const S136={grass:0,leaf:0,shk:0,mush:0,doorOut:0,doorIn:0,err:null,lastTree:null};
-function err136(e){if(!S136.err){S136.err=String(e&&e.stack||e).slice(0,400);console.warn('v136',e);}}
+function err136(e){if(!S136.err){S136.err=String(e&&e.stack||e).slice(0,1200);console.warn('v136',e);}}
 const U136={pl:{value:new T.Vector4(0,0,0,0)},tr:{value:new T.Vector4(0,0,0,-99)},t:{value:0}};
 const GL136_HEAD='uniform vec4 uPl136;uniform vec4 uTr136;uniform float uT136;\n';
 const GL136_GRASS='#ifdef USE_INSTANCING\n{vec3 ip=instanceMatrix[3].xyz;vec2 dv=ip.xz-uPl136.xy;float d=length(dv);float k=(1.0-smoothstep(0.3,1.3,d))*(0.55+0.45*uPl136.z);'+
