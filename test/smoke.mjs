@@ -918,6 +918,116 @@ try {
       await ctx.close();
       check('뽑기 표 보정·길잡이: ★3 이상 몫 커짐(최대 4배)·뽑으면 처음으로·기기 저장·점검 표·땅속/물속 친구 줄 → 도감 탭', !badK.length, badK.length ? badK.slice(0, 5).join(' / ') : JSON.stringify(gotK).slice(0, 360));
     }
+    // ---------- 1-9d) 잘 보이는 친구들 (v1.36): 등 뒤 친구는 잡기 대상 아님, 바라보면 동그라미, 작은 곤충 크게, 손 도구=장비, 새총으로 새 잡기, 신비한 친구 그림, 폴드·태블릿 사육장 놓아주기 ----------
+    {
+      const badV = [], gotV = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(4000); await closeOv();
+        await P(() => __dbg.setWx && __dbg.setWx('clear'));
+        if (!(await P(() => !!window.__dbg.V135))) throw new Error('V135 없음');
+        await page.waitForFunction(() => __dbg.crs().filter(c => !c.gone && c.sp.mode !== 'beast' && c.sp.mode !== 'bird').length >= 4, null, { timeout: 20000 }).catch(() => {});
+        // 작은 친구 크기·손 도구
+        gotV.a = await P(() => __dbg.audit135());
+        if (gotV.a.small.length) badV.push('작게 보이는 친구 ' + gotV.a.small.slice(0, 5).join(','));
+        if (!gotV.a.boost) badV.push('작은 친구 크게 보이기 0마리');
+        if (!gotV.a.gun || gotV.a.gun.id !== gotV.a.gun.want || gotV.a.gun.old) badV.push('손 도구 ' + JSON.stringify(gotV.a.gun));
+        await P(() => { __dbg.save.gear.gun = 'sticky'; }); await page.waitForFunction(() => { const g = __dbg.audit135().gun; return g && g.id === 'sticky'; }, null, { timeout: 8000 }).catch(() => {});
+        gotV.sticky = await P(() => __dbg.audit135().gun);
+        if (!gotV.sticky || gotV.sticky.id !== 'sticky') badV.push('장비 바꿔도 손 도구 그대로 ' + JSON.stringify(gotV.sticky));
+        await P(() => { __dbg.save.gear.gun = 'basic'; }); await page.waitForFunction(() => __dbg.V135.gr < 0.05 && __dbg.audit135().gun.id === 'basic', null, { timeout: 8000 }).catch(() => {});
+        gotV.gr = await P(() => +__dbg.V135.gr.toFixed(2));
+        if (gotV.gr > 0.05) badV.push('평소에도 그물 발사기를 들고 있음 ' + gotV.gr);
+        // 등 뒤 친구 → 잡기 대상 아님 / 바라보면 노란 동그라미
+        gotV.t = await P(() => {
+          const ok = c => !c.gone && c.mesh.visible && ['hop', 'walk', 'run', 'perch'].includes(c.sp.mode) && !c.h127 && c.pos.y - __dbg.heightAt(c.pos.x, c.pos.z) < 0.4 && (__dbg.isWater ? !__dbg.isWater(c.pos.x, c.pos.z) : true);
+          const all = __dbg.crs().filter(ok).sort((a, b) => a.dist - b.dist); const c2 = all[0]; if (!c2) return null; const c = c2;
+          if (!c) return null; c.sp = Object.assign(Object.create(c.sp), { near: 0, far: 0, perch: 0 }); c._still = 1; window.__t135 = c; return { id: c.sp.id }; });
+        if (!gotV.t) badV.push('시험할 곤충 없음');
+        else {
+          const aim = back => P(b => { const c = window.__t135, p = __dbg.player, cam = __dbg.camera.position; if (!c.__a || Math.hypot(p.x - c.pos.x, p.z - c.pos.z) > 2.2) { c.__a = (c.__a || 0) + 1.3; p.x = c.pos.x + Math.sin(c.__a) * 1.4; p.z = c.pos.z + Math.cos(c.__a) * 1.4; } const dx = c.pos.x - p.x, dz = c.pos.z - p.z;
+            p.yaw = Math.atan2(-dx, -dz) + (b ? Math.PI : 0); p.pitch = b ? 0 : Math.max(-1.2, Math.atan2(c.pos.y + (c.h || 0.3) * 0.5 - cam.y, Math.max(0.5, Math.hypot(dx, dz)))); }, back);
+          for (let k = 0; k < 6; k++) { await aim(true); await sleep(250); }
+          gotV.back = await P(() => ({ f: __dbg.findTarget(3.3, 0.7) === window.__t135, focus: __dbg.focusNow() === window.__t135, tg: __dbg.tg135() }));
+          if (gotV.back.f || gotV.back.focus) badV.push('등 뒤 친구가 잡기 대상 ' + JSON.stringify(gotV.back));
+          // 옆에 있던 다른 친구가 먼저 잡히지 않게 시험할 곤충 둘레 친구들을 멀리 옮겨요
+          await P(() => { const t = window.__t135; for (const o of __dbg.crs()) if (o !== t && !o.gone && Math.hypot(o.pos.x - t.pos.x, o.pos.z - t.pos.z) < 8) { o.pos.x += 45; o.pos.z += 45; if (o.mesh) o.mesh.position.copy(o.pos); } });
+          for (let k = 0; k < 16; k++) { await aim(false); await sleep(250); if (await P(() => __dbg.focusNow() === window.__t135)) break; if (k % 4 === 3) await P(() => { window.__t135.__a += 1.3; const c = window.__t135, p = __dbg.player; p.x = c.pos.x + Math.sin(c.__a) * 1.4; p.z = c.pos.z + Math.cos(c.__a) * 1.4; }); }
+          await sleep(300);
+          gotV.front = await P(() => { const c = window.__t135, p = __dbg.player; return { focus: __dbg.focusNow() === c, scr: __dbg.onScr135(c, 0.97), los: __dbg.los135(c), d: +Math.hypot(p.x - c.pos.x, p.z - c.pos.z).toFixed(2), dy: +(c.pos.y - __dbg.camera.position.y).toFixed(2), tg: __dbg.tg135() }; });
+          if (!gotV.front.focus || !/hot/.test(gotV.front.tg.cls) || parseInt(gotV.front.tg.s) < 44) badV.push('바라봐도 동그라미 없음 ' + JSON.stringify(gotV.front));
+          await shot('v135-ring');
+        }
+        // 새총으로 새 맞히기 → 어질어질 내려앉음 → 다가가 잡기
+        gotV.sl = await P(() => { const s = __dbg.save; s.home.gad.own.sling = 1; s.home.gad.lv.sling = 1; s.home.gad.eq = 'sling'; __dbg.G111.cd = 0;
+          let c = __dbg.crs().find(c => !c.gone && c.sp.mode === 'bird' && !c.sp.b.big && c.mesh.visible);
+          const p = __dbg.player, cam = __dbg.camera;
+          if (!c) { const all = Object.values(__dbg.SPI || {}).filter(x => x && x.mode === 'bird' && x.b && !x.b.big).sort((a, b) => (b.reg === 'korea') - (a.reg === 'korea'));
+            if (!all.length) return { none: 1 }; const q = cam.position.clone(); q.x += 6; q.y = __dbg.heightAt(q.x, q.z) + 3; c = __dbg.makeCreature(all[0], { p: q }); }
+          window.__b135 = c; c.cool = 99; return { id: c.sp.id }; });
+        if (gotV.sl.none) badV.push('새 없음');
+        else {
+          let ok = false;
+          for (let k = 0; k < 4 && !ok; k++) {
+            await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; const a = Math.atan2(c.pos.x - p.x, c.pos.z - p.z), d0 = Math.hypot(c.pos.x - p.x, c.pos.z - p.z);
+              if (d0 > 12 || d0 < 3) { p.x = c.pos.x - Math.sin(a) * 7; p.z = c.pos.z - Math.cos(a) * 7; } });
+            for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.hypot(dx, dz)); }); await sleep(120); }
+            await P(() => { __dbg.G111.cd = 0; __dbg.fireSling(); }); await sleep(1300);
+            ok = await P(() => window.__b135.stun > 0);
+          }
+          gotV.slHit = await P(() => ({ stun: +window.__b135.stun.toFixed(1), hit: __dbg.V135.sl.hit, hand: !!(__dbg.V135.sl.m) }));
+          if (!ok) badV.push('새총으로 새가 안 맞음 ' + JSON.stringify(gotV.slHit));
+          else {
+            await sleep(1500);
+            for (let k = 0; k < 6 && !(await page.isVisible('#catch.on')); k++) {
+              for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; if (c.gone) return; p.x = c.pos.x + 1.4; p.z = c.pos.z; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, Math.hypot(dx, dz)); }); await sleep(150); }
+              await page.keyboard.press('Space'); await page.waitForSelector('#catch.on', { timeout: 4000 }).catch(() => {});
+              if (await page.isVisible('#mg.on')) { gotV.slMg = 1; break; }
+            }
+            gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
+            await shot('v135-sling');
+            if (!gotV.slCaught) badV.push('어질어질한 새를 못 잡음');
+            await closeOv(); await P(() => { try { __dbg.closeCatch && __dbg.closeCatch(); } catch (e) {} });
+          }
+        }
+        // 신비한 친구 그림 모습
+        await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on, null, { timeout: 20000 }).catch(() => {}); await sleep(1500);
+        gotV.myth = await P(() => { const out = {}; for (const id of ['unicorn', 'pegasus', 'babydragon']) { let c = __dbg.crs().find(c => c.sp.id === id && !c.gone); if (!c) { __dbg.mythSpawn(id); c = __dbg.crs().find(c => c.sp.id === id && !c.gone); } out[id] = c ? !!c.art : null; } return out; });
+        if (Object.values(gotV.myth).some(v => v !== true)) badV.push('신비한 친구가 그림 모습 아님 ' + JSON.stringify(gotV.myth));
+        await sleep(1500); await shot('v135-myth');
+        await P(() => __dbg.anomExit()); await sleep(1500); await closeOv();
+        // 사육장 놓아주기: 폴드 펼침·태블릿은 스크롤 없이, 폰은 스크롤하면 눌려요
+        gotV.pets = [];
+        for (const vp of [{ n: '폴드 펼침 세로', width: 690, height: 829 }, { n: '폴드 펼침 가로', width: 829, height: 690 }, { n: '태블릿', width: 1024, height: 768 }, { n: '세로 태블릿', width: 800, height: 1280 }, { n: '폰 가로', width: 800, height: 360, scroll: 1 }, { n: '세로 폰', width: 390, height: 844, scroll: 1 }]) {
+          await page.setViewportSize({ width: vp.width, height: vp.height }); await sleep(300); await closeOv();
+          await P(() => document.querySelector('#bPet').click()); await sleep(1500);
+          const r = await P(sc => { const b = document.querySelector('#pList .pr button[data-u]'); if (!b) return { none: 1, on: !!document.querySelector('#pets.on') }; if (sc) b.scrollIntoView({ block: 'center' });
+            const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+            const card = document.querySelector('#tv').parentElement;
+            return { hit: !!h && (h === b || b.contains(h)), h: Math.round(q.height), top: Math.round(q.top), in: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, tv: Math.round(document.querySelector('#tv').getBoundingClientRect().height),
+              at: h ? (h.tagName + '#' + h.id + '.' + String(h.className).slice(0, 20)) : null, card: Math.round(card.getBoundingClientRect().height), kids: [...card.children].map(e => (e.id || e.className || e.tagName).toString().slice(0, 8) + ':' + Math.round(e.getBoundingClientRect().height)).join(',') }; }, !!vp.scroll);
+          gotV.pets.push(vp.n + ':' + (r.none ? '없음' : (r.hit && r.in ? 'ok' : 'X') + r.h + '/' + r.tv));
+          if (r.none || !r.hit || !r.in || r.h < 44) badV.push(`${vp.n} ${vp.width}x${vp.height} 놓아주기 ${JSON.stringify(r)}`);
+          if (vp.n === '폴드 펼침 세로') await shot('v135-pets-fold');
+          await closeOv();
+        }
+        await page.setViewportSize({ width: 800, height: 360 });
+        if (errs.length) badV.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        const e135 = await P(() => __dbg.V135.err); if (e135) badV.push('v1.36 코드 오류 ' + String(e135).slice(0, 200));
+        gotV.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotV.v !== 13) badV.push('저장 버전 ' + gotV.v);
+      } catch (e) { badV.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('잘 보이는 친구들(v1.36): 등 뒤 친구 안 잡힘·바라보면 동그라미·작은 곤충 크게·손 도구=장비·새총으로 새 잡기·신비한 친구 그림·폴드/태블릿 사육장 놓아주기', !badV.length, badV.length ? badV.join(' / ').slice(0, 2000) : JSON.stringify(gotV).slice(0, 420));
+      console.log('  v1.36 점검 값 ' + JSON.stringify(gotV).slice(0, 1500));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
