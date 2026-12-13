@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -823,17 +823,18 @@ try {
         if (!gotB.on.btn || !gotB.on.on || gotB.on.act !== 'none' || gotB.on.x[0] < 48 || gotB.on.z[0] < 48 || gotB.on.x[1] > gotB.on.vh || gotB.on.z[1] > gotB.on.vw) badB.push('가방 → 쌍안경 켜기 ' + JSON.stringify(gotB.on));
         // 숨은 멧돼지: 멀리서(20~45m) 숨은 곳을 살펴보면 찾아요 → 흔적 보상 대상, 기록 1
         let sp = null;
-        for (let k = 0; k < 3 && !(sp && sp.n >= 1); k++) { // 언덕에 가려 안 보이는 자리면 다른 자리에 다시 만들어요
+        // 느린 PC에서는 앞 시도에서 늦게 찾아져 찾은 횟수만 먼저 오를 수 있어요 → 지금 만든 동물이 찾아졌는지(picked)로 봐요
+        for (let k = 0; k < 3 && !(sp && sp.picked && sp.n >= 1); k++) { // 언덕에 가려 안 보이는 자리면 다른 자리에 다시 만들어요
           await P(() => __dbg.rmLast127());
           let s = null; for (let i = 0; i < 6 && !s; i++) s = await P(() => __dbg.hidSpawn127('boar'));
           if (!s) continue;
           const end = Date.now() + 8000;
-          while (Date.now() < end) { sp = await P(s => { __dbg.binoAim134(s.x, __dbg.heightAt(s.x, s.z) + s.r * 0.45, s.z); const h = __dbg.last127(); return { try: 0, picked: h.picked, hid: h.hid, n: __dbg.binoN134(), last: __dbg.B134.last, lb: document.querySelector('#tlabel').innerText }; }, s); sp.try = k + 1; if (sp.n >= 1) break; await sleep(250); }
+          while (Date.now() < end) { sp = await P(s => { __dbg.binoAim134(s.x, __dbg.heightAt(s.x, s.z) + s.r * 0.45, s.z); const h = __dbg.last127(); return { try: 0, picked: h.picked, hid: h.hid, n: __dbg.binoN134(), last: __dbg.B134.last, lb: document.querySelector('#tlabel').innerText }; }, s); sp.try = k + 1; if (sp.picked && sp.n >= 1) break; await sleep(250); }
         }
         gotB.spot = sp;
-        if (!sp || sp.n !== 1 || !sp.picked || !sp.hid || !/덤불|굴|갈대|바위/.test(sp.lb || '')) badB.push('숨은 동물 찾기 ' + JSON.stringify(sp));
+        if (!sp || sp.n < 1 || !sp.picked || !sp.hid || !/덤불|굴|갈대|바위/.test(sp.lb || '')) badB.push('숨은 동물 찾기 ' + JSON.stringify(sp));
         gotB.saveSpot = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).trk.bino);
-        if (gotB.saveSpot !== 1) badB.push('찾은 횟수 저장 ' + gotB.saveSpot);
+        if (!sp || gotB.saveSpot !== sp.n) badB.push('찾은 횟수 저장 ' + gotB.saveSpot);
         // 멀리 보이는 친구: 이름·별·거리
         gotB.cr = await P(() => { const cs = __dbg.crs().filter(c => !c.gone && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fly' && !(c.h127 && c.h127.hid)); const pl = __dbg.player;
           const c = cs.map(c => ({ c, d: Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z) })).filter(o => o.d > 8 && o.d < 60).sort((a, b) => a.d - b.d)[0]; if (!c) return null;
@@ -867,6 +868,55 @@ try {
       } catch (e) { badB.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('쌍안경: 장비점 구매·가방에서 켜기·숨은 동물 찾기·이름표·6배·내리기·스페이스/V', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify(gotB).slice(0, 360));
+    }
+    // ---------- 1-9c) 뽑기 표 보정·길잡이 (v1.35, C3): 돌 들추기·땅 파기·잠수 뽑기에서 ★3 이상을 오래 못 만나면 몫이 커지고, 들판 도감을 다 모은 지역은 땅속·물속 친구를 알려 줘요 ----------
+    {
+      const badK = [], gotK = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeAll();
+        if (!(await P(() => !!window.__dbg.PICK1350))) throw new Error('PICK1350 없음 (뽑기 표 보정 없음)');
+        await P(() => __dbg.travel('korea')); await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 40000 }).catch(() => {}); await sleep(1200); await closeAll();
+        // 보정 배수: 못 만난 횟수 30 → 4배(최대), 0 → 그대로, ★1~2·꽝은 그대로
+        gotK.boost = await P(() => { const K = __dbg.PICK1350, L = __dbg.PICKT1350.stone.korea; K.miss = { carabus: 30, pillbug: 30 };
+          const B = __dbg.pickBoost1350(L), w = id => (B.find(x => x[0] === id) || [])[1], w0 = id => (L.find(x => x[0] === id) || [])[1];
+          K.miss = { carabus: 5 }; const B5 = __dbg.pickBoost1350(L);
+          return { car: w('carabus') / w0('carabus'), pill: w('pillbug') / w0('pillbug'), nul: w(null) / w0(null), car5: Math.round((B5.find(x => x[0] === 'carabus')[1] / w0('carabus')) * 100) / 100, same: L.find(x => x[0] === 'carabus')[1] === w0('carabus') }; });
+        if (gotK.boost.car !== 4 || gotK.boost.pill !== 1 || gotK.boost.nul !== 1 || gotK.boost.car5 !== 1.5 || !gotK.boost.same) badK.push('보정 배수 ' + JSON.stringify(gotK.boost));
+        // 뽑기 뒤 기다림: 안 나오면 +1, 나오면 처음으로 (돌 들추기·잠수 모두)
+        gotK.roll = await P(() => { const K = __dbg.PICK1350, L = __dbg.PICKT1350.stone.korea, D = __dbg.PICKT1350.deep.jungle, R = Math.random; K.miss = {};
+          try { Math.random = () => 0; const a = __dbg.rollT(L), m1 = K.miss.carabus | 0; const b = __dbg.rollT([['carabus', 1]]), m2 = K.miss.carabus | 0;
+            const c = __dbg.deepRoll(D), m3 = K.miss.arapaima | 0, e3 = K.miss.eeleel | 0;
+            return { a, m1, b, m2, c, m3, e3 }; } finally { Math.random = R; } });
+        if (gotK.roll.a !== 'pillbug' || gotK.roll.m1 !== 1 || gotK.roll.b !== 'carabus' || gotK.roll.m2 !== 0 || gotK.roll.c !== 'arapaima' || gotK.roll.m3 !== 0 || gotK.roll.e3 !== 1) badK.push('뽑기 뒤 기다림 ' + JSON.stringify(gotK.roll));
+        await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('summer-catch-bal2')).miss.eeleel === 1; } catch (e) { return false; } }, null, { timeout: 12000 }).catch(() => {});
+        gotK.ls = await P(() => localStorage.getItem('summer-catch-bal2'));
+        if (!/eeleel/.test(gotK.ls || '')) badK.push('기기 저장 안 됨 ' + gotK.ls);
+        // 점검 표: 가장 오래 걸리던 ★3 이상이 바꾼 뒤 더 빨라짐
+        gotK.rep = await P(() => { const R = __dbg.pickReport1350({ runs: 300 }), t3 = R.filter(x => x.tier >= 3), worst = t3.slice().sort((a, b) => b.before.mean - a.before.mean)[0];
+          return { n: R.length, kinds: [...new Set(R.map(x => x.kind))].join(','), worst: worst && { id: worst.id, kind: worst.kind, b: worst.before.mean, a: worst.after.mean }, low: t3.filter(x => x.after.mean > x.before.mean * 1.3).map(x => x.id) }; });
+        if (gotK.rep.n < 20 || gotK.rep.kinds !== 'stone,dig,deep' || !gotK.rep.worst || !(gotK.rep.worst.a < gotK.rep.worst.b * 0.85) || gotK.rep.low.length) badK.push('점검 표 ' + JSON.stringify(gotK.rep));
+        // 길잡이: 한국 들판 도감을 다 모으면 땅속·물속 친구 줄 → 도감 그 탭
+        const before = await P(() => JSON.stringify({ c: __dbg.save.coins, d: __dbg.save.dust, pets: __dbg.save.pets.length }));
+        await P(() => { const s = __dbg.save; for (const sp of __dbg.SPECIES) if (sp.reg === 'korea' && !s.dex[sp.id]) s.dex[sp.id] = { n: 1, best: 1, rare: false }; });
+        await closeAll(); await page.click('#bQuest'); await page.waitForFunction(() => !!document.querySelector('#quest.on #g1300'), null, { timeout: 8000 }); await sleep(300);
+        gotK.goal = await P(() => { const r = document.querySelector('#g1300 .g1300-hid'); if (!r) return { none: true, rows: [...document.querySelectorAll('#g1300 .g1300')].map(x => x.innerText.split('\n')[0]) };
+          const t = r.innerText.split('\n'), b = r.querySelector('button'), small = b.offsetHeight < 48 || b.offsetWidth < 48, ov = document.querySelector('#qBody').scrollWidth - document.querySelector('#qBody').clientWidth;
+          b.click(); const on = document.querySelector('#dTabs button.on'); return { t: t[0], sub: t[1], small, ov, dex: document.querySelector('#dex').classList.contains('on'), tab: on && on.dataset.r, quest: document.querySelector('#quest').classList.contains('on') }; });
+        if (gotK.goal.none || !/(땅속|물속) 친구 찾기/.test(gotK.goal.t || '') || !/도감 \d+\/\d+종/.test(gotK.goal.sub || '') || gotK.goal.small || gotK.goal.ov > 1 || !gotK.goal.dex || gotK.goal.quest || !/^(under|deep)$/.test(gotK.goal.tab || '')) badK.push('길잡이 땅속·물속 줄 ' + JSON.stringify(gotK.goal));
+        const after = await P(() => JSON.stringify({ c: __dbg.save.coins, d: __dbg.save.dust, pets: __dbg.save.pets.length }));
+        if (before !== after) badK.push('길잡이를 눌렀는데 기록이 바뀜');
+        if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotK.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotK.v !== 13) badK.push('저장 버전 ' + gotK.v);
+      } catch (e) { badK.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('뽑기 표 보정·길잡이: ★3 이상 몫 커짐(최대 4배)·뽑으면 처음으로·기기 저장·점검 표·땅속/물속 친구 줄 → 도감 탭', !badK.length, badK.length ? badK.slice(0, 5).join(' / ') : JSON.stringify(gotK).slice(0, 360));
     }
   }
 
