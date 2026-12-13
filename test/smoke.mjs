@@ -847,11 +847,16 @@ try {
       await goKorea();
       await page.evaluate(() => __dbg.anomEnter());
       const a = await until(() => __dbg.ANOM.on, null, v => v === true);
+      // v1.31: 균열 너머는 신비한 세계. 지형이 바뀌고, 저장된 지역은 그대로이며, 신비한 친구가 여러 종 나와야 해요.
+      const f = await until(() => { const cr = __dbg.crs() || [], ids = new Set(), my = cr.filter(c => c.sp.myth); my.forEach(c => ids.add(c.sp.id));
+        return { fairy: __dbg.FAIRY.on, ter: __dbg.reg().terrain, sr: __dbg.save.region, myth: my.length, kinds: ids.size }; }, null, v => v.fairy && v.myth >= 5);
       await sleep(1500); await shot('anom');
       await page.evaluate(() => __dbg.anomExit());
       const b = await until(() => __dbg.ANOM.on, null, v => v === false);
-      return { inside: a, after: b };
-    }, i => i.inside === true && i.after === false);
+      await sleep(1200);
+      const back = await page.evaluate(() => ({ fairy: __dbg.FAIRY.on, ter: __dbg.reg().terrain, sr: __dbg.save.region }));
+      return { inside: a, ...f, after: b, back };
+    }, i => i.inside === true && i.fairy === true && i.ter === 'fairy' && i.sr === 'korea' && i.myth >= 5 && i.kinds >= 4 && i.after === false && i.back.fairy === false && i.back.ter === 'korea' && i.back.sr === 'korea');
     await step('집 안 들어갔다 나오기', async () => {
       await goKorea();
       const n = await page.evaluate(() => __dbg.HOMES.length);
