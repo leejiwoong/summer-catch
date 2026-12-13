@@ -1273,6 +1273,74 @@ try {
       check('하늘 마을 가는 길(v1.39): 통통 버섯 계단·하늘 마을·섬 가장자리·요정 날개·날기/내려앉기·무지개 미끄럼틀·날기 버튼 여러 화면', !badY.length, badY.length ? badY.join(' / ').slice(0, 1600) : JSON.stringify(gotY).slice(0, 420));
       console.log('  v1.39 점검 값 ' + JSON.stringify(gotY).slice(0, 1400));
     }
+    // ---------- 1-9h) 하늘 드래곤 (v1.40): 하늘 마을 둘레에 2마리, 땅에서는 못 잡음, 세 번째 달아나면 숨 고르기, 날아가서 잡기, 도감 8종 ----------
+    {
+      const badD = [], gotD = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(3000); await closeOv();
+        gotD.myth = await P(() => ({ n: __dbg.MYTH.length, sk: !!__dbg.MYTH.find(s => s.id === 'skydragon'), ach: __dbg.SKD ? 1 : 0 }));
+        if (gotD.myth.n !== 8 || !gotD.myth.sk) badD.push('신비한 친구 8종 ' + JSON.stringify(gotD.myth));
+        await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on && __dbg.SKY.isl, null, { timeout: 25000 }).catch(() => {}); await sleep(1500); await closeOv();
+        // 하늘 마을 근처로 가면 하늘 드래곤 2마리가 높은 하늘에
+        await P(() => { const p = __dbg.player; p.x = __dbg.SKD.cx + 4; p.z = __dbg.SKD.cz + 36; __dbg.manage(false); });
+        await page.waitForFunction(() => __dbg.creatures.filter(c => c.sk140 && !c.gone).length >= 2, null, { timeout: 10000 }).catch(() => {});
+        await sleep(1500);
+        gotD.sky = await P(() => { const L = __dbg.creatures.filter(c => c.sk140 && !c.gone); return { n: L.length, minY: L.length ? +Math.min(...L.map(c => c.pos.y)).toFixed(1) : 0, top: __dbg.SKYV.y, art: !!(L[0] && L[0].art), len: L[0] ? +L[0].len.toFixed(2) : 0 }; });
+        if (gotD.sky.n < 2 || gotD.sky.minY < gotD.sky.top - 10) badD.push('하늘 드래곤 2마리 높은 하늘 ' + JSON.stringify(gotD.sky));
+        await P(() => { const V = __dbg.SKYV, L = __dbg.creatures.filter(c => c.sk140 && !c.gone).sort((a, b) => Math.hypot(b.pos.x - V.x, b.pos.z - V.z) - Math.hypot(a.pos.x - V.x, a.pos.z - V.z)); window.__d140 = L[0] || null; if (L[0]) { L[0].sk140.tired = 600; L[0].vel.set(0, 0, 0); L[0].target.copy(L[0].pos); } });
+        await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); if (!c) return; const p = __dbg.player; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y - __dbg.camera.position.y, Math.hypot(c.pos.x - p.x, c.pos.z - p.z)); }); await sleep(800); await shot('v140-sky');
+        // 땅에서는 너무 높아 못 잡아요
+        gotD.ground = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); if (!c) return null; const p = __dbg.player; p.x = c.pos.x; p.z = c.pos.z + 1; return 1; });
+        await sleep(800);
+        gotD.gFocus = await P(() => { const t = __dbg.findTarget(3.3, -1); return !!(t && t.sk140); });
+        if (gotD.gFocus) badD.push('땅에서 하늘 드래곤이 잡힘');
+        // 날개를 받고 날아올라 드래곤 옆으로 → 세 번째 달아날 때 숨 고르기 → 잡기
+        await P(() => { __dbg.save.sky139.wing = 1; if (!__dbg.SKY.fly) __dbg.skyFlyToggle(); });
+        await page.waitForFunction(() => __dbg.SKY.fly && !__dbg.SKY.anim, null, { timeout: 8000 }).catch(() => {});
+        await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return; c.sk140.tired = 60; c.vel.set(0, 0, 0); c.target.copy(c.pos); p.x = c.pos.x + 2; p.z = c.pos.z; __dbg.SKY.py = c.pos.y - 1.3; });
+        await page.waitForFunction(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); return c && Math.abs(__dbg.camera.position.y - c.pos.y) < 2; }, null, { timeout: 8000 }).catch(() => {});
+        gotD.flee = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return null; p.x = c.pos.x + 2; p.z = c.pos.z;
+          const r = []; for (let i = 0; i < 3; i++) { c.cool = 0; c.sk140.tired = 0; __dbg.sk140Flee(c); r.push(c.sk140.tired > 0 ? 'T' : c.flee > 0 ? 'F' : '-'); if (i < 2) { c.flee = 0; } } return r.join(''); });
+        if (gotD.flee !== 'FFT') badD.push('달아나기·숨 고르기 ' + gotD.flee);
+        for (let k = 0; k < 6 && !(await P(() => !!document.querySelector('#catch.on,#mg.on'))); k++) {
+          await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { catch: 1 }); c._still = 1; } c.sk140.tired = 60; c.vel.set(0, 0, 0); c.target.copy(c.pos);
+            const a = Math.random() * 6.283; p.x = c.pos.x + Math.sin(a) * 1.6; p.z = c.pos.z + Math.cos(a) * 1.6; __dbg.SKY.py = c.pos.y + c.h * 0.45 - 1.3; });
+          for (let j = 0; j < 25; j++) {
+            const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
+            if (f) break; await sleep(300);
+          }
+          await shot('v140-near');
+          await page.keyboard.press('Space');
+          await page.waitForFunction(() => !!document.querySelector('#catch.on,#mg.on'), null, { timeout: 9000 }).catch(() => {});
+        }
+        gotD.caught = await P(() => document.querySelector('#catch.on') ? 'catch' : document.querySelector('#mg.on') ? 'mg' : '');
+        if (!gotD.caught) badD.push('날아가서 하늘 드래곤 잡기 실패 ' + JSON.stringify(await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); return { focus: !!(__dbg.focus && __dbg.focus.sk140), fly: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), cy: c ? +c.pos.y.toFixed(1) : null, camY: +__dbg.camera.position.y.toFixed(1) }; })));
+        if (gotD.caught === 'catch') { await sleep(500); await shot('v140-caught'); await page.click('#bKeep').catch(() => {}); await sleep(800); gotD.dex = await P(() => !!__dbg.save.dex.skydragon); if (!gotD.dex) badD.push('도감에 하늘 드래곤 없음'); }
+        await closeOv();
+        // 도감 신비한 친구 그림
+        gotD.img = await P(() => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth); im.onerror = () => res(0); im.src = 'art/rift/sp/skydragon.webp'; }));
+        if (!(gotD.img > 100)) badD.push('하늘 드래곤 그림 ' + gotD.img);
+        await P(() => { if (__dbg.SKY.fly) __dbg.skyFlyToggle(); }); await sleep(1500);
+        await P(() => __dbg.anomExit()); await sleep(2000);
+        gotD.after = await P(() => __dbg.creatures.filter(c => c.sk140 && !c.gone).length);
+        if (gotD.after) badD.push('현실로 돌아와도 하늘 드래곤 남음 ' + gotD.after);
+        if (errs.length) badD.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        const e140 = await P(() => __dbg.SKD.err); if (e140) badD.push('v1.40 코드 오류 ' + String(e140).slice(0, 600));
+        gotD.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotD.sv !== 13) badD.push('저장 버전 ' + gotD.sv);
+      } catch (e) { badD.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('하늘 드래곤(v1.40): 하늘 마을 둘레 2마리·땅에서는 못 잡음·숨 고르기·날아가서 잡기·도감 8종·그림', !badD.length, badD.length ? badD.join(' / ').slice(0, 1600) : JSON.stringify(gotD).slice(0, 420));
+      console.log('  v1.40 점검 값 ' + JSON.stringify(gotD).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
