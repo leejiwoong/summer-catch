@@ -9387,7 +9387,7 @@ body.bino134 #tg135,body.ovOn118 #tg135{display:none!important}
 /* 7) 사육장: 폴드 펼친 화면·태블릿에서 수조 그림이 목록 칸을 0으로 밀어내지 않게 */
 #pets #pList{flex:1 1 0;min-height:120px}#pets .card{overflow-y:auto}
 #pets .pr>button{min-height:48px;min-width:64px}
-@media (min-width:600px) and (min-height:480px){#pets #tv{width:min(100%,max(260px,calc((min(94vh,920px) - 480px)*1.6)))!important;height:auto!important}}
+#pets #tv{width:min(100%,var(--tvw135,100%))!important;height:auto!important}
 </style>`);
 const TG135=document.createElement('div');TG135.id='tg135';TG135.innerHTML='<div class="r"></div><div class="a">▼</div>';document.body.appendChild(TG135);
 V135.last=null;
@@ -9495,6 +9495,15 @@ function sl135Build(){const g=new T.Group(),wd=MWD(),rub=new T.MeshBasicMaterial
 function sl135Frame(dt){const on=save.home&&save.home.gad&&save.home.gad.eq==='sling'&&save.home.gad.own.sling&&!cine;
   V135.sl.t=Math.max(0,V135.sl.t-dt);if(!on||V135.sl.t<=0){if(V135.sl.m)V135.sl.m.visible=false;return;}
   if(!V135.sl.m)V135.sl.m=sl135Build();const m=V135.sl.m,k=V135.sl.t/0.6;m.visible=true;m.position.z=-0.6+Math.sin(k*Math.PI)*0.05;m.rotation.z=-0.1*k;}
+
+/* ---- 사육장: 미리 보기 화면이 목록(놓아주기 버튼)을 밀어내지 않게, 남는 높이에 맞춰 줄여요 ---- */
+function pets135Fit(){const pe=document.getElementById('pets');if(!pe||!pe.classList.contains('on'))return;const tv=document.getElementById('tv');if(!tv||tv.style.display==='none')return;
+  const card=tv.parentElement,cs=getComputedStyle(card);let other=0;
+  for(const e of card.children){if(e===tv||e.id==='pList')continue;const st=getComputedStyle(e);if(st.display==='none'||st.position==='absolute'||st.position==='fixed')continue;other+=e.offsetHeight+(parseFloat(st.marginTop)||0)+(parseFloat(st.marginBottom)||0);}
+  const pl=document.getElementById('pList'),plm=pl?(parseFloat(getComputedStyle(pl).marginTop)||0):0;
+  const inner=card.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0),avail=inner-other-plm-150;
+  const w=Math.max(200,Math.floor(avail*1.6)),v=w+'px';if(V135.tvw!==v){V135.tvw=v;pe.style.setProperty('--tvw135',v);}}
+{const _ut135=updTank;updTank=function(dt){_ut135(dt);try{pets135Fit();}catch(e){err135(e);}};}
 
 /* ---- 매 프레임 ---- */
 {const _rr135=renderer.render.bind(renderer);let t135=performance.now();renderer.render=function(s,c){if(s===scene&&c===camera){const t=performance.now(),dt=Math.min(0.1,(t-t135)/1000);t135=t;

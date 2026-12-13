@@ -889,10 +889,10 @@ try {
         if (gotV.a.small.length) badV.push('작게 보이는 친구 ' + gotV.a.small.slice(0, 5).join(','));
         if (!gotV.a.boost) badV.push('작은 친구 크게 보이기 0마리');
         if (!gotV.a.gun || gotV.a.gun.id !== gotV.a.gun.want || gotV.a.gun.old) badV.push('손 도구 ' + JSON.stringify(gotV.a.gun));
-        await P(() => { __dbg.save.gear.gun = 'sticky'; }); await sleep(500);
+        await P(() => { __dbg.save.gear.gun = 'sticky'; }); await page.waitForFunction(() => { const g = __dbg.audit135().gun; return g && g.id === 'sticky'; }, null, { timeout: 8000 }).catch(() => {});
         gotV.sticky = await P(() => __dbg.audit135().gun);
         if (!gotV.sticky || gotV.sticky.id !== 'sticky') badV.push('장비 바꿔도 손 도구 그대로 ' + JSON.stringify(gotV.sticky));
-        await P(() => { __dbg.save.gear.gun = 'basic'; }); await sleep(800);
+        await P(() => { __dbg.save.gear.gun = 'basic'; }); await page.waitForFunction(() => __dbg.V135.gr < 0.05 && __dbg.audit135().gun.id === 'basic', null, { timeout: 8000 }).catch(() => {});
         gotV.gr = await P(() => +__dbg.V135.gr.toFixed(2));
         if (gotV.gr > 0.05) badV.push('평소에도 그물 발사기를 들고 있음 ' + gotV.gr);
         // 등 뒤 친구 → 잡기 대상 아님 / 바라보면 노란 동그라미
@@ -955,10 +955,12 @@ try {
         gotV.pets = [];
         for (const vp of [{ n: '폴드 펼침 세로', width: 690, height: 829 }, { n: '폴드 펼침 가로', width: 829, height: 690 }, { n: '태블릿', width: 1024, height: 768 }, { n: '세로 태블릿', width: 800, height: 1280 }, { n: '폰 가로', width: 800, height: 360, scroll: 1 }, { n: '세로 폰', width: 390, height: 844, scroll: 1 }]) {
           await page.setViewportSize({ width: vp.width, height: vp.height }); await sleep(300); await closeOv();
-          await P(() => document.querySelector('#bPet').click()); await sleep(700);
+          await P(() => document.querySelector('#bPet').click()); await sleep(1500);
           const r = await P(sc => { const b = document.querySelector('#pList .pr button[data-u]'); if (!b) return { none: 1, on: !!document.querySelector('#pets.on') }; if (sc) b.scrollIntoView({ block: 'center' });
             const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
-            return { hit: !!h && (h === b || b.contains(h)), h: Math.round(q.height), in: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, tv: Math.round(document.querySelector('#tv').getBoundingClientRect().height) }; }, !!vp.scroll);
+            const card = document.querySelector('#tv').parentElement;
+            return { hit: !!h && (h === b || b.contains(h)), h: Math.round(q.height), top: Math.round(q.top), in: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, tv: Math.round(document.querySelector('#tv').getBoundingClientRect().height),
+              at: h ? (h.tagName + '#' + h.id + '.' + String(h.className).slice(0, 20)) : null, card: Math.round(card.getBoundingClientRect().height), kids: [...card.children].map(e => (e.id || e.className || e.tagName).toString().slice(0, 8) + ':' + Math.round(e.getBoundingClientRect().height)).join(',') }; }, !!vp.scroll);
           gotV.pets.push(vp.n + ':' + (r.none ? '없음' : (r.hit && r.in ? 'ok' : 'X') + r.h + '/' + r.tv));
           if (r.none || !r.hit || !r.in || r.h < 44) badV.push(`${vp.n} ${vp.width}x${vp.height} 놓아주기 ${JSON.stringify(r)}`);
           if (vp.n === '폴드 펼침 세로') await shot('v135-pets-fold');
@@ -971,7 +973,8 @@ try {
         if (gotV.v !== 13) badV.push('저장 버전 ' + gotV.v);
       } catch (e) { badV.push(e.message.split('\n')[0]); }
       await ctx.close();
-      check('잘 보이는 친구들(v1.35): 등 뒤 친구 안 잡힘·바라보면 동그라미·작은 곤충 크게·손 도구=장비·새총으로 새 잡기·신비한 친구 그림·폴드/태블릿 사육장 놓아주기', !badV.length, badV.length ? badV.slice(0, 5).join(' / ') : JSON.stringify(gotV).slice(0, 420));
+      check('잘 보이는 친구들(v1.35): 등 뒤 친구 안 잡힘·바라보면 동그라미·작은 곤충 크게·손 도구=장비·새총으로 새 잡기·신비한 친구 그림·폴드/태블릿 사육장 놓아주기', !badV.length, badV.length ? badV.join(' / ').slice(0, 2000) : JSON.stringify(gotV).slice(0, 420));
+      console.log('  v1.35 점검 값 ' + JSON.stringify(gotV).slice(0, 1500));
     }
   }
 
