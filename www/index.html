@@ -9619,7 +9619,7 @@ function sh136(mt,kind){if(!mt||mt.userData.s136)return false;mt.userData.s136=k
     if(sh.vertexShader.indexOf('#include <project_vertex>')<0)return;
     sh.vertexShader=GL136_HEAD+sh.vertexShader.replace('#include <project_vertex>',(kind==='g'?GL136_GRASS:GL136_LEAF)+'#include <project_vertex>');};
   mt.customProgramCacheKey=function(){return (ok?ok.call(this):'')+'|s136'+kind;};mt.needsUpdate=true;return true;}
-function sh136Scan(){try{world.traverse(o=>{if(!o.isInstancedMesh||!o.material||Array.isArray(o.material))return;const m=o.material;
+function sh136Scan(){if(!world)return;try{world.traverse(o=>{if(!o.isInstancedMesh||!o.material||Array.isArray(o.material))return;const m=o.material;
     if(m===leafCardMat){if(sh136(m,'l'))S136.leaf++;return;}
     if(m.isMeshPhongMaterial&&m.flatShading&&m.vertexColors){if(sh136(m,'l'))S136.leaf++;return;}
     if(m.userData.g16||(typeof m.onBeforeCompile==='function'&&/gust/.test(String(m.onBeforeCompile)))){if(sh136(m,'g'))S136.grass++;}});}catch(e){err136(e);}}
