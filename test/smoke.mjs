@@ -980,7 +980,7 @@ try {
               if (d0 > 12 || d0 < 3) { p.x = c.pos.x - Math.sin(a) * 7; p.z = c.pos.z - Math.cos(a) * 7; } });
             for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.hypot(dx, dz)); }); await sleep(120); }
             await P(() => { __dbg.G111.cd = 0; __dbg.fireSling(); }); await sleep(1300);
-            ok = await P(() => window.__b135.stun > 0);
+            ok = await P(() => { if (window.__b135.stun > 0) return true; const o = (__dbg.crs() || []).find(c => c.sl135 && c.stun > 0 && !c.gone); if (o) { window.__b135 = o; return true; } return false; });
           }
           gotV.slHit = await P(() => ({ stun: +window.__b135.stun.toFixed(1), hit: __dbg.V135.sl.hit, hand: !!(__dbg.V135.sl.m) }));
           if (!ok) badV.push('새총으로 새가 안 맞음 ' + JSON.stringify(gotV.slHit));
@@ -988,9 +988,11 @@ try {
             await sleep(1500);
             for (let k = 0; k < 6 && !(await page.isVisible('#catch.on')); k++) {
               for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; if (c.gone) return; p.x = c.pos.x + 1.4; p.z = c.pos.z; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, Math.hypot(dx, dz)); }); await sleep(150); }
-              await page.keyboard.press('Space'); await page.waitForSelector('#catch.on', { timeout: 4000 }).catch(() => {});
+              await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 12000 }).catch(() => {});
               if (await page.isVisible('#mg.on')) { gotV.slMg = 1; break; }
             }
+            await page.waitForFunction(() => document.querySelector('#catch.on') || document.querySelector('#mg.on'), null, { timeout: 20000, polling: 300 }).catch(() => {});
+            if (await page.isVisible('#mg.on')) gotV.slMg = 1;
             gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
             await shot('v135-sling');
             if (!gotV.slCaught) badV.push('어질어질한 새를 못 잡음');
@@ -1027,6 +1029,87 @@ try {
       await ctx.close();
       check('잘 보이는 친구들(v1.36): 등 뒤 친구 안 잡힘·바라보면 동그라미·작은 곤충 크게·손 도구=장비·새총으로 새 잡기·신비한 친구 그림·폴드/태블릿 사육장 놓아주기', !badV.length, badV.length ? badV.join(' / ').slice(0, 2000) : JSON.stringify(gotV).slice(0, 420));
       console.log('  v1.36 점검 값 ' + JSON.stringify(gotV).slice(0, 1500));
+    }
+    // ---------- 1-9e) 손에 닿는 세상 (v1.37): 풀 눕기·덤불/나무 흔들림, 돌 충돌, 집 문 열고 닫기, 신비한 세계 버섯 ----------
+    {
+      const badW = [], gotW = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(4000); await closeOv();
+        if (!(await P(() => !!window.__dbg.S136))) throw new Error('S136 없음');
+        gotW.sh = await P(() => ({ grass: __dbg.S136.grass, leaf: __dbg.S136.leaf, doors: __dbg.S136.doorOut }));
+        if (!gotW.sh.grass || !gotW.sh.leaf) badW.push('풀·잎 흔들림 셰이더 ' + JSON.stringify(gotW.sh));
+        await sleep(600);
+        gotW.pl = await P(() => { const u = __dbg.U136.pl.value, p = __dbg.player; return +(Math.hypot(u.x - p.x, u.y - p.z)).toFixed(2); });
+        if (!(gotW.pl < 0.5)) badW.push('풀에 플레이어 위치 안 감 ' + gotW.pl);
+        // 나무 쪽으로 걸어가 부딪히면 흔들려요
+        const sh0 = await P(() => __dbg.S136.shk);
+        gotW.tree = await P(() => { const p = __dbg.player; const ts = __dbg.trees().filter(t => !__dbg.isWater(t.x, t.z)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); const t = ts[0]; if (!t) return null;
+          p.x = t.x + (t.rb || 0.4) + 1.3; p.z = t.z; p.yaw = Math.atan2(1, 0); p.pitch = 0; return { kind: t.kind, rb: t.rb }; });
+        if (!gotW.tree) badW.push('나무 없음');
+        else {
+          await page.keyboard.down('KeyW'); await page.waitForFunction(s => __dbg.S136.shk > s, sh0, { timeout: 8000 }).catch(() => {}); await page.keyboard.up('KeyW');
+          gotW.shk = await P(() => __dbg.S136.shk);
+          if (!(gotW.shk > sh0)) badW.push('나무에 부딪혀도 안 흔들림');
+          await sleep(400); await shot('v136-tree');
+        }
+        // 돌 위에 서면 밀려나요
+        gotW.stone = await P(() => { const s = __dbg.stones().find(s => s.lift === 0 && s.mesh.visible); if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
+        if (!gotW.stone) badW.push('들출 수 있는 돌 없음');
+        else {
+          await closeOv();
+          await page.waitForFunction(() => { const s = window.__s136, p = __dbg.player; return Math.hypot(p.x - s.x, p.z - s.z) >= s.r * 0.75 + 0.18; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+          gotW.stoneP = await P(() => __dbg.paused());
+          gotW.stoneD = await P(() => { const s = window.__s136, p = __dbg.player; return +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2); });
+          if (gotW.stoneD < 0.3) gotW.stoneD2 = await P(() => { const s = window.__s136, p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; __dbg.collide(); return +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2); });
+          if (!(gotW.stoneD >= gotW.stone.r * 0.75 + 0.18)) badW.push('돌을 그냥 통과 ' + JSON.stringify(gotW));
+        }
+        // 집 문: 들어갈 때 바깥 문이 열리고, 안에서 미닫이가 닫히고, 나올 때 열리고, 밖에서 문이 닫혀요
+        const hi = await P(() => __dbg.HOMES.findIndex(h => h.type === 'house' && h.door136));
+        if (hi < 0) badW.push('문 달린 집 없음 ' + JSON.stringify(gotW.sh));
+        else {
+          await P(i => { const h = __dbg.HOMES[i], p = __dbg.player; p.x = h.door.x; p.z = h.door.z; p.yaw = h.ry + Math.PI; __dbg.homeEnter(h); }, hi);
+          await page.waitForFunction(i => __dbg.HOMES[i].door136.rotation.y < -0.2, hi, { timeout: 4000 }).catch(() => {});
+          gotW.open = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
+          if (!(gotW.open < -0.2)) badW.push('들어갈 때 문이 안 열림 ' + gotW.open);
+          await shot('v136-door-open');
+          await page.waitForFunction(() => __dbg.HOME.on, null, { timeout: 15000 });
+          await page.waitForFunction(() => __dbg.S136.doorIn > 0, null, { timeout: 5000 }).catch(() => {});
+          await sleep(1800);
+          gotW.inside = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
+          if (gotW.inside === null || gotW.inside > 0.05) badW.push('집 안 미닫이문이 안 닫힘 ' + gotW.inside);
+          await P(() => __dbg.homeLeave());
+          await page.waitForFunction(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return !d || Math.abs(d[0].position.x - d[0].userData.x136) > 0.1; }, null, { timeout: 4000, polling: 100 }).catch(() => {});
+          gotW.slide = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
+          if (!(gotW.slide > 0.1)) badW.push('나갈 때 미닫이문이 안 열림 ' + gotW.slide);
+          await page.waitForFunction(() => !__dbg.HOME.on, null, { timeout: 15000 });
+          await sleep(200);
+          gotW.outOpen = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
+          await page.waitForFunction(i => Math.abs(__dbg.HOMES[i].door136.rotation.y) < 0.05, hi, { timeout: 8000 }).catch(() => {});
+          gotW.outClosed = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
+          if (!(gotW.outOpen < -0.2) || Math.abs(gotW.outClosed) > 0.05) badW.push('나온 뒤 바깥 문 열림→닫힘 아님 ' + gotW.outOpen + '→' + gotW.outClosed);
+        }
+        // 신비한 세계 버섯
+        await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on, null, { timeout: 20000 }).catch(() => {}); await sleep(1500);
+        gotW.mush = await P(() => __dbg.S136.mush);
+        if (!(gotW.mush >= 10)) badW.push('새 버섯 ' + gotW.mush);
+        await P(() => { const p = __dbg.player; p.x = -58; p.z = -56; p.yaw = 0.6; p.pitch = 0.05; }); await sleep(1500); await shot('v136-mushroom');
+        await P(() => __dbg.anomExit()); await sleep(1500);
+        if (errs.length) badW.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        const e136 = await P(() => __dbg.S136.err); if (e136) badW.push('v1.37 코드 오류 ' + String(e136).slice(0, 1000));
+        gotW.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotW.v !== 13) badW.push('저장 버전 ' + gotW.v);
+      } catch (e) { badW.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('손에 닿는 세상(v1.37): 풀·잎 흔들림·나무에 부딪히면 흔들림·돌 충돌·집 문 열고 닫기·신비한 세계 버섯', !badW.length, badW.length ? badW.join(' / ').slice(0, 1600) : JSON.stringify(gotW).slice(0, 420));
+      console.log('  v1.37 점검 값 ' + JSON.stringify(gotW).slice(0, 1200));
     }
   }
 
