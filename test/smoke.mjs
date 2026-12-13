@@ -758,12 +758,12 @@ try {
         await P(s => { const pl = __dbg.player, a = Math.atan2(s.sx - s.x, s.sz - s.z); pl.x = s.x + Math.sin(a) * 11; pl.z = s.z + Math.cos(a) * 11; }, s); await sleep(2000);
         got9.far = await P(() => __dbg.last127().hid);
         if (!got9.far) bad9.push('멀리서도 나와 버림');
-        // 6m까지 조용히 다가가면 고개를 내밀어요 + 보상
+        // 6m까지 조용히 다가가면 고개를 내밀어요 + 보상 (근처에 저절로 숨은 고라니 등이 같이 나올 수 있어 전체 수는 1 이상으로 봐요)
         await P(s => { const pl = __dbg.player, a = Math.atan2(s.sx - s.x, s.sz - s.z); pl.x = s.x + Math.sin(a) * 6; pl.z = s.z + Math.cos(a) * 6; }, s);
         await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.last127().hid; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
         await sleep(600);
         got9.rev = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')), h = __dbg.last127(); return { hid: h.hid, vis: h.vis, radar: h.radar, out: Math.hypot(h.x - __dbg.player.x, h.z - __dbg.player.z) < 6, dc: o.coins - c0, trk: o.trk }; }, c0);
-        if (got9.rev.hid || !got9.rev.vis || got9.rev.dc < 80 || got9.rev.trk.n !== 1 || got9.rev.trk.sp.boar !== 1) bad9.push('조용히 나오기·보상 ' + JSON.stringify(got9.rev));
+        if (got9.rev.hid || !got9.rev.vis || got9.rev.dc < 80 || got9.rev.trk.n < 1 || got9.rev.trk.sp.boar !== 1) bad9.push('조용히 나오기·보상 ' + JSON.stringify(got9.rev));
         // 뛰어서 바짝 다가가면 놀라 뛰쳐나와요(보상 없음)
         // 주변에 저절로 숨은 다른 동물을 찾아 보상이 섞일 수 있어서 고라니 기록(trk.sp.gorani)으로 확인해요. 흔적을 밟기 전에 곧장 숨은 곳 옆으로 가요(만들기와 같은 순간)
         await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.sp.gorani || 0 }));
