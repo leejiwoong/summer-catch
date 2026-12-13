@@ -59,7 +59,11 @@
 | 7839 | v1.24.0 (`tools/v1240.js`) | 물가 시야·빌린 모델(#5): artUpdate 감싸 카메라 바로 앞 서 있는 그림 숨김(`near1240`, buildRegion 때 되돌림), showPreview·openDio·closeDio 감싸 잡았다 카드 절차 모델 대신 자리 표시(`.pvw.wait`), thumb 감싸 도감 대체 그림을 필드 그림으로, 점검 `nearAudit1240`·`pvState1240`(스모크 4부) |
 | 8022 | v1.26.0 (`tools/v1260.js`) | 진짜 계절 친구(C2): `SSN_DEF`(계절별 제철 친구·이야기), `save.ssn` 이전(v12), renderQuest·updQDot·ecoMul·openCatch·renderDex·artUpdate·uxSetUI 감쌈, 계절 날씨 `SFX126`(Points, 한국 시골만), 설정 `#tSsn`·`UXS.ssnFx` |
 | 8385 | v1.27.0 (`tools/v1270.js`) | 탐험 업데이트: `HIDE127`(숨는 동물·숨은 곳·발자국·단서), 숨기·흔적(`hide127`, `trail127`, `den127`, InstancedMesh), `reveal127`(조용히·뛰쳐나옴·그물), `save.trk` 이전(v13), updCreature·removeCreature·netHitTest·det19Want·drawMini 감쌈, 일일 미션 `track`. 새 채집채 `makeNet127`(장비별 `NET127_SKIN`·`SCOOP127_SKIN`), netPose 감싸 그물 흔들림 |
-| 7408 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 8386 | v1.28.0 (`tools/v1280.js`) | 물속 화면(D3): `UW1280`(세상에 고정된 3D 빛기둥 9개·물속 알갱이 Points 240개), swFrame 감싸 `uw1280(dt)`, buildRegion 때 끔, `body.uw1280`이면 예전 CSS 줄무늬(#uwO::after) 숨김, 점검 `__dbg.uwAudit1280()` |
+| 8466 | v1.29.0 (`tools/v1290.js`) | 밸런스 1단계(C3): 오래 못 만난 친구 보정 `BAL1290`(★4~5, 30초 판에서 못 나오면 처음 확률의 5%씩 올림·최대 50%, 기기 키 `summer-catch-bal`), 기기 안 놀이 통계 `STAT1290`(기기 키 `summer-catch-stats`, 1초 `stat1290Tick`), manage·makeCreature·startCine·swingHit·scoop·bugText 감쌈, 설정 `#bStat1290` → `#statO`. 출현 표는 `test/balance.mjs` → `docs/BALANCE.md` |
+| 8596 | v1.30.0 (`tools/v1300.js`) | 진행 곡선(C1): 진행 데이터 내보내기 `__dbg.prog1300()`(장비·강화·탐지·탈것·삽·가구·연구·미션·출석·업적·도감, `test/progress.mjs` → `docs/PROGRESSION.md`), 다음 목표 길잡이 `goals1300`(renderQuest 감싸 `#qBody` 맨 위 `#g1300`: 업적 `ach1300`·모으는 물건 `buy1300`·새 친구/반짝이 `dex1300`, 버튼 `goGo1300`), 저장 안 함 |
+| 8685 | v1.31.0 (`tools/v1310.js`) | 신비한 세계: 균열 너머 판타지 지도 `FAIRY`·`FAIRY_DEF`(REG.id는 집 지역 그대로, 지형·색·하늘·배치만 덮어씀; setRegion·baseH·groundColor·buildTrees·buildStructures·buildArt·buildZone19·buildRegion·buildRocks·buildPlants·updChips 감쌈), 하늘 풍경 `fairyDeco`(두 달·무지개 다리·떠 있는 섬·먼 성), 신비한 친구 `MYTH` 7종(K.unicorn·pegasus·griffin·haetae·moonrabbit·babydragon·phoenix), anomEnter 새로 씀(4분, 광장 도착), 도감 균열 탭·업적 myth1·myth4·mythall, `__dbg.mythSpawn` |
+| 8941 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
@@ -90,7 +94,7 @@ node -e "const s=require('fs').readFileSync('www/index.html','utf8');const W={};
 
 | 항목 | 내용 |
 |-|-|
-| 저장 키 | `SAVE_KEY = saveKeyOf(PROF.cur)` (프로필마다 따로). 프로필 목록 `PROF_KEY`, 설정 `UXS_KEY`, 친구 방 `ROOM_KEY`, 보호자 확인·온라인 기능 `GUARD_KEY`=`summer-catch-guard`(기기 전체, v1.25: `{on,gf,t}`, 꺼지면 `FeedStore.online`·`lbSync`·`giftCheck`가 서버로 안 보냄), 되돌리기 `UNDO_KEY`(7일), 기기 id `DEV_KEY`, 기기 안 자동 백업 `summer-catch-bak:<SAVE_KEY>`(최근 3개+최고 기록 1개, v1.17), 망가진 기록 보관 `<SAVE_KEY>:broken:<시각>`(최근 2개). 저장 불러오기는 `loadSaveSafe()`(저장 부분 코어에 있음: 예전 이전 코드가 덮어쓰기 전에 돌아야 함) |
+| 저장 키 | `SAVE_KEY = saveKeyOf(PROF.cur)` (프로필마다 따로). 프로필 목록 `PROF_KEY`, 설정 `UXS_KEY`, 친구 방 `ROOM_KEY`, 보호자 확인·온라인 기능 `GUARD_KEY`=`summer-catch-guard`(기기 전체, v1.25: `{on,gf,t}`, 꺼지면 `FeedStore.online`·`lbSync`·`giftCheck`가 서버로 안 보냄), 되돌리기 `UNDO_KEY`(7일), 기기 id `DEV_KEY`, 기기 안 자동 백업 `summer-catch-bak:<SAVE_KEY>`(최근 3개+최고 기록 1개, v1.17), 놀이 통계 `summer-catch-stats`·보정 판 수 `summer-catch-bal`(v1.29, 기기 전체·게임 기록 아님), 망가진 기록 보관 `<SAVE_KEY>:broken:<시각>`(최근 2개). 저장 불러오기는 `loadSaveSafe()`(저장 부분 코어에 있음: 예전 이전 코드가 덮어쓰기 전에 돌아야 함) |
 | 저장 함수 | `persist()` = `localStorage.setItem(SAVE_KEY, JSON.stringify(save))` |
 | 버전 | `const SAVE_V14 = 13` (v1.4에서 만든 이름이라 '14'가 붙어 있어요) |
 | 이전 규칙 | 버전 블록마다 `if((save.v||0) < N){ 빠진 칸만 채우기; save.v=N; }`. 기존 값은 절대 지우거나 덮지 않아요 |

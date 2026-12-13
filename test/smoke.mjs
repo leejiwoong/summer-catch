@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -347,6 +347,199 @@ try {
       check('물가 시야·빌린 모델: 웅덩이 수면 앞 그림 없음, 잡았다 카드 절차 모델 없음, 도감 대체 그림', !bad6.length, bad6.length ? bad6.slice(0, 5).join(' / ') : JSON.stringify(got6).slice(0, 300));
     }
 
+    // ---------- 1-6b) 물속 화면 (v1.28, D3): 잠수하면 세상에 고정된 3D 빛기둥·떠다니는 알갱이가 보이고(화면에 붙은 줄무늬는 꺼짐), 얕은 곳엔 빛기둥 없음, 물 위로 오면 모두 꺼짐 ----------
+    {
+      const badU = [], gotU = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.setNight && __dbg.setNight(false); });
+        const audit = () => P(() => window.__dbg.uwAudit1280 ? __dbg.uwAudit1280() : null);
+        await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; Pl.pitch = -0.1; });
+        await page.waitForFunction(() => __dbg.SW.on === true, null, { timeout: 20000 });
+        // 느린 PC(CI 소프트웨어 WebGL)에서는 늦게 뜨는 창이 게임을 멈춰 잠수가 안 될 수 있어요: 창을 닫으면서 ⬇️ 버튼을 누른 상태로 두고 기다려요(최대 60초)
+        const closeOv = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.SW.dn = true; __dbg.SW.up = false; return __dbg.SW.under === true; });
+        let dove = false; const endD = Date.now() + 60000;
+        while (Date.now() < endD) { if (await closeOv()) { dove = true; break; } await sleep(400); }
+        await sleep(1200); await P(() => { __dbg.SW.dn = false; }); await sleep(2500);
+        const a1 = await audit(); gotU.under = a1;
+        if (!dove) badU.push('잠수가 안 됨');
+        else if (!a1) badU.push('uwAudit1280 없음 (3D 물속 화면 없음)');
+        else {
+          if (a1.rays < 3) badU.push(`물속 빛기둥 ${a1.rays}개 (3개 이상이어야 함)`);
+          if (!a1.pts || a1.ptsOp < 0.2) badU.push('물속 알갱이가 안 보임');
+          if (a1.cssRays !== 'none') badU.push('화면에 붙은 줄무늬 빛줄기가 그대로 보임');
+          if (a1.shallow) badU.push(`얕은 곳에 빛기둥 ${a1.shallow}개`);
+          // 고개를 돌려도 빛기둥은 세상 같은 자리에 있어야 해요
+          await P(() => { __dbg.player.yaw += 1.4; }); await sleep(400);
+          const a2 = await audit(); gotU.turned = a2 && a2.pos.slice(0, 3);
+          const same = a2 && a1.pos.filter(p => a2.pos.some(q => Math.abs(q[0] - p[0]) < 0.6 && Math.abs(q[1] - p[1]) < 0.01)).length;
+          if (!a2 || same < Math.min(2, a1.pos.length)) badU.push('고개를 돌리니 빛기둥이 따라 움직임');
+          if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'underwater-1280.jpg'), type: 'jpeg', quality: 55 }).catch(() => {});
+        }
+        // 밤에는 약해져요
+        await P(() => __dbg.setNight && __dbg.setNight(true));
+        if (a1) await page.waitForFunction(l => __dbg.UW1280.lvl < l * 0.5, a1.lvl, { timeout: 30000 }).catch(() => {});
+        const an = await audit(); gotU.night = an && an.lvl;
+        if (an && a1 && !(an.lvl < a1.lvl * 0.5)) badU.push(`밤인데 빛기둥이 안 약해짐 (${a1.lvl} → ${an.lvl})`);
+        await P(() => __dbg.setNight && __dbg.setNight(false));
+        // 물 위로 올라오면 모두 꺼져요
+        await P(() => { __dbg.SW.up = true; });
+        await page.waitForFunction(() => __dbg.SW.under === false, null, { timeout: 40000 }).catch(() => {});
+        await P(() => { __dbg.SW.up = false; }); await sleep(600);
+        const a3 = await audit(); gotU.surface = a3 && { on: a3.on, rays: a3.rays, pts: a3.pts };
+        if (a3 && (a3.on || a3.rays || a3.pts)) badU.push('물 위인데 물속 빛기둥·알갱이가 남음');
+        const e = errDelta(errs, 0);
+        if (e.length) badU.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+      } catch (e) { badU.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('물속 화면: 세상에 고정된 빛기둥·알갱이, 얕은 곳 없음, 밤에 약해짐, 물 위에서 꺼짐', !badU.length, badU.length ? badU.slice(0, 5).join(' / ') : JSON.stringify(gotU).slice(0, 300));
+    }
+
+    // ---------- 1-6c) 밸런스 1단계 (v1.29, C3): 오래 못 만난 아주 희귀·전설 친구 보정, 기기 안 놀이 통계(나타남·잡음·노림·코인), 설정 창·문제 알리기 ----------
+    {
+      const badB = [], gotB = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.setNight && __dbg.setNight(false); });
+        if (!(await P(() => !!window.__dbg.BAL1290))) throw new Error('BAL1290 없음 (밸런스 보정 없음)');
+        await P(() => __dbg.travel('korea')); await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && __dbg.creaturesNow.length > 5, null, { timeout: 40000 }).catch(() => {}); await sleep(1500);
+        // 1) 계산: 전설(30초 판 2%) 평균 25분 → 15분 이하, 운 나쁜 10% 57분 → 30분 이하. 보정을 끄면(a=0) 그대로
+        gotB.ex = await P(() => ({ off: __dbg.bal1290Expect(0.02, 0), on: __dbg.bal1290Expect(0.02), vr: __dbg.bal1290Expect(0.08) }));
+        if (!(gotB.ex.off.mean > 24 && gotB.ex.off.p90 > 50)) badB.push('보정 끈 계산이 이상함 ' + JSON.stringify(gotB.ex.off));
+        if (!(gotB.ex.on.mean <= 15 && gotB.ex.on.p90 <= 30)) badB.push('전설 기다림이 줄지 않음 ' + JSON.stringify(gotB.ex.on));
+        // 2) 실제 판: 반달가슴곰(한국·전설)이 판에서 못 나오면 기다린 판 수가 늘고, 확률이 올라가고, 나타나면 처음으로
+        gotB.live = await P(() => {
+          const d = __dbg, sp = d.SPI.bear, r = {};
+          if (d.REG.id !== 'korea') return { skip: d.REG.id };
+          for (const c of [...d.creaturesNow]) if (c.sp === sp) d.removeCreature ? d.removeCreature(c) : 0;
+          const rnd = Math.random; d.BAL1290.miss.bear = 0;
+          try { Math.random = () => 0.999; for (let i = 0; i < 3; i++) { sp._rt = 0; d.bal1290Pre(); } } finally { Math.random = rnd; }
+          r.miss3 = d.BAL1290.miss.bear; r.extra = sp._extra;
+          r.pe0 = d.bal1290Pe(0.02, 0); r.pe20 = d.bal1290Pe(0.02, 20); r.peCap = d.bal1290Pe(0.02, 9999);
+          r.common = d.SPI.redfly._rt; // ★1은 손대지 않음(판 시각을 바꾸지 않음)
+          return r;
+        });
+        const L = gotB.live;
+        if (L.skip) badB.push('한국에서 시작하지 않음 ' + L.skip);
+        else {
+          if (L.miss3 !== 3 || L.extra !== false) badB.push(`못 나온 판 수가 안 늘어남 ${JSON.stringify(L)}`);
+          if (!(Math.abs(L.pe20 - 0.04) < 1e-6 && L.pe0 === 0.02 && L.peCap === 0.5)) badB.push(`보정 확률이 이상함 ${JSON.stringify(L)}`);
+        }
+        // 나타나면 처음으로: 곰 자리 근처로 가서 판을 '나옴'으로 만들고 manage
+        gotB.reset = await P(() => {
+          const d = __dbg, sp = d.SPI.bear, sps = d.spotsFor(sp); if (!sps.length) return { spots: 0 };
+          const s = sps[0], Pl = d.player; Pl.x = s.p.x + 25; Pl.z = s.p.z; const rnd = Math.random;
+          d.BAL1290.miss.bear = 7;
+          try { Math.random = () => 0.0001; sp._rt = 0; d.manage(false); } finally { Math.random = rnd; }
+          return { spots: sps.length, has: d.creaturesNow.some(c => c.sp === sp), miss: d.BAL1290.miss.bear ?? 0, log: d.BAL1290.log.slice(-1)[0] };
+        });
+        if (gotB.reset.spots && gotB.reset.has && gotB.reset.miss !== 0) badB.push('나타났는데 기다린 판 수가 그대로 ' + JSON.stringify(gotB.reset));
+        if (gotB.reset.spots && !gotB.reset.has) badB.push('판이 나옴인데 곰이 안 나타남 ' + JSON.stringify(gotB.reset));
+        // 3) 놀이 통계: 코인 들어옴·씀, 잡은 친구, 나타난 친구
+        gotB.st = await P(async () => {
+          const d = __dbg; d.stat1290Tick(); const s0 = JSON.parse(JSON.stringify(d.STAT1290));
+          d.addCur(25); d.stat1290Tick(); const s1 = JSON.parse(JSON.stringify(d.STAT1290));
+          d.save.coins -= 10; d.stat1290Tick(); const s2 = JSON.parse(JSON.stringify(d.STAT1290));
+          const c = d.creaturesNow.find(c => c.sp.mode !== 'beast' && c.sp.mode !== 'bird'); let got = null;
+          if (c) { const t = Math.min(5, Math.max(1, c.sp.tier || 1)); d.gotIt(c, 'swing'); got = { t, before: s0.got[t], after: d.STAT1290.got[t], how: d.STAT1290.how.swing || 0 }; }
+          return { cin: s1.coinIn - s0.coinIn, cout: s2.coinOut - s1.coinOut, seen: s0.seen.reduce((a, b) => a + b, 0), got };
+        });
+        const S = gotB.st;
+        if (S.cin !== 25) badB.push('코인 들어옴이 안 셈 ' + S.cin);
+        if (S.cout !== 10) badB.push('코인 씀이 안 셈 ' + S.cout);
+        if (!(S.seen > 0)) badB.push('나타난 친구를 안 셈');
+        if (!S.got || S.got.after !== S.got.before + 1 || !S.got.how) badB.push('잡은 친구를 안 셈 ' + JSON.stringify(S.got));
+        await sleep(2500);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bFree')?.click(); });
+        await sleep(800);
+        // 4) 화면: 설정 → 📈 통계 버튼, 창 표 5줄, 복사 글, 문제 알리기 한 줄, 기기에 저장(게임 기록과 따로)
+        gotB.ui = await P(() => {
+          const b = document.getElementById('bStat1290'); if (!b) return { btn: false };
+          b.click(); const o = document.getElementById('statO'), rows = o ? o.querySelectorAll('.st1290T tbody tr').length : 0;
+          const vis = !!o && o.classList.contains('on') && o.offsetWidth > 0;
+          const bh = document.getElementById('statCopy')?.offsetHeight || 0;
+          const txt = __dbg.stat1290Text(), bug = (window.__dbg.bugText ? __dbg.bugText() : '');
+          __dbg.stat1290Save(); const ls = localStorage.getItem('summer-catch-stats') || '';
+          const sv = localStorage.getItem('summer-catch-v1') || '';
+          o && o.classList.remove('on');
+          return { btn: true, vis, rows, bh, txt: txt.split('\n')[0], bugHas: /놀이 통계:/.test(bug), ls: ls.length, saveHasStats: /coinIn/.test(sv) };
+        });
+        const U = gotB.ui;
+        if (!U.btn) badB.push('설정에 📈 통계 버튼 없음');
+        else {
+          if (!U.vis || U.rows !== 5) badB.push(`통계 창이 안 열리거나 표가 5줄이 아님 ${JSON.stringify(U)}`);
+          if (U.bh < 47.5) badB.push('복사 버튼이 48dp보다 작음 ' + U.bh);
+          if (!/놀이 통계/.test(U.txt)) badB.push('복사 글 머리말 없음');
+          if (!U.bugHas) badB.push('문제 알리기에 놀이 통계 줄 없음');
+          if (!(U.ls > 50)) badB.push('놀이 통계가 기기에 저장되지 않음');
+          if (U.saveHasStats) badB.push('놀이 통계가 게임 기록에 섞임');
+        }
+        const e = errDelta(errs, 0);
+        if (e.length) badB.push(`오류 ${e.slice(0, 2).join(' / ')}`);
+      } catch (e) { badB.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('밸런스 1단계: 오래 못 만난 친구 보정·놀이 통계(나타남·잡음·코인)·설정 창', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify({ ex: gotB.ex.on, live: gotB.live, reset: gotB.reset, st: gotB.st, ui: gotB.ui }).slice(0, 360));
+    }
+
+    // ---------- 1-6d) 다음 목표 길잡이 (v1.30, C1): 미션 창 맨 위 '다음 목표' 3줄(업적·모으는 물건·새 친구/반짝이), 가기 버튼, 저장 그대로 ----------
+    {
+      const badG = [], gotG = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll();
+        if (!(await P(() => !!(window.__dbg.goal1300 && window.__dbg.prog1300)))) throw new Error('goal1300 없음 (길잡이 없음)');
+        await P(() => __dbg.travel('korea')); await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 40000 }).catch(() => {}); await sleep(1200); await closeAll();
+        const snap = () => P(() => { const s = __dbg.save; return JSON.stringify({ c: s.coins, d: s.dust, dex: Object.keys(s.dex).length, pets: s.pets.length, ach: Object.keys(s.ach || {}).length, gear: s.gear, up: s.up, furn: s.furn }); });
+        const before = await snap();
+        const open = async () => { await closeAll(); await page.click('#bQuest'); await page.waitForFunction(() => !!document.querySelector('#quest.on #g1300'), null, { timeout: 8000 }); await sleep(300); };
+        await open();
+        gotG.ui = await P(() => { const g = document.querySelector('#g1300'), qb = document.querySelector('#qBody'), rows = [...g.querySelectorAll('.g1300')];
+          return { first: qb.firstElementChild && qb.firstElementChild.id, n: rows.length, kinds: rows.map(r => [...r.classList].find(c => c.startsWith('g1300-'))), small: [...g.querySelectorAll('button')].filter(b => b.offsetHeight < 48 || b.offsetWidth < 48).length,
+            ov: qb.scrollWidth - qb.clientWidth, txt: rows.map(r => r.innerText.split('\n')[0]) }; });
+        if (gotG.ui.first !== 'g1300') badG.push('길잡이가 미션 창 맨 위가 아님: ' + gotG.ui.first);
+        if (gotG.ui.n < 3) badG.push('목표 줄이 3개보다 적음: ' + gotG.ui.n);
+        if (gotG.ui.small) badG.push('48dp보다 작은 버튼 ' + gotG.ui.small);
+        if (gotG.ui.ov > 1) badG.push('가로로 넘침 ' + gotG.ui.ov);
+        // 모으는 물건 = 아직 안 산 것 중 가장 싼 것, 가기 버튼으로 그 상점 탭이 열림
+        gotG.buy = await P(() => { const b = __dbg.goal1300.buy(), all = b.map(x => x.c), row = document.querySelector('#g1300 .g1300-buy'); return { n: b.length, first: b[0] && b[0].n, go: b[0] && b[0].go, sorted: all.every((c, i) => !i || all[i - 1] <= c), shown: row ? row.innerText.includes(b[0].n) : false }; });
+        if (!gotG.buy.n || !gotG.buy.sorted || !gotG.buy.shown) badG.push('모으는 물건 줄이 이상함 ' + JSON.stringify(gotG.buy));
+        gotG.go = await P(() => { document.querySelector('#g1300 .g1300-buy button').click(); return { shop: document.querySelector('#shop').classList.contains('on'), tab: (document.querySelector('#sTabs button.on') || {}).dataset?.t, quest: document.querySelector('#quest').classList.contains('on') }; });
+        if (!gotG.go.shop || gotG.go.quest || ('shop:' + gotG.go.tab) !== gotG.buy.go) badG.push('사러 가기 → 상점 탭이 안 열림 ' + JSON.stringify(gotG.go) + ' 기대 ' + gotG.buy.go);
+        await open();
+        gotG.ach = await P(() => { const r = document.querySelector('#g1300 .g1300-claim, #g1300 .g1300-ach'); if (!r) return { none: true }; r.querySelector('button').click(); return { ach: document.querySelector('#achO').classList.contains('on') }; });
+        if (!gotG.ach.ach) badG.push('업적 줄 → 업적 창이 안 열림 ' + JSON.stringify(gotG.ach));
+        await open();
+        gotG.dex = await P(() => { const r = document.querySelector('#g1300 .g1300-dex'); if (!r) return { none: true }; const t = r.innerText; r.querySelector('button').click(); return { t: t.split('\n')[0], dex: document.querySelector('#dex').classList.contains('on') }; });
+        if (!gotG.dex.dex || !/새 친구 찾기/.test(gotG.dex.t || '')) badG.push('새 친구 줄 → 도감이 안 열림 ' + JSON.stringify(gotG.dex));
+        const after = await snap();
+        if (before !== after) badG.push('길잡이를 열고 눌렀는데 기록이 바뀜');
+        // 현실 도감을 다 모으면 반짝이 색 친구 진행
+        await P(() => { const s = __dbg.save; for (const sp of __dbg.SPECIES) if (!s.dex[sp.id]) s.dex[sp.id] = { n: 1, best: 1, rare: false }; });
+        await open();
+        gotG.shiny = await P(() => { const r = document.querySelector('#g1300 .g1300-dex'); return r ? r.innerText.split('\n')[0] : ''; });
+        if (!/반짝이 색 친구 \d+\/\d+/.test(gotG.shiny)) badG.push('도감을 다 모았는데 반짝이 진행이 없음: ' + gotG.shiny);
+        // 진행 데이터 내보내기(test/progress.mjs용)
+        gotG.prog = await P(() => { const d = __dbg.prog1300(); return { sp: d.sp.length, ach: d.ach.length, ups: d.ups.length, veh: d.veh.length }; });
+        if (!(gotG.prog.sp > 100 && gotG.prog.ach > 50 && gotG.prog.ups >= 4 && gotG.prog.veh >= 6)) badG.push('prog1300 데이터가 이상함 ' + JSON.stringify(gotG.prog));
+        if (errs.length) badG.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+      } catch (e) { badG.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('다음 목표 길잡이: 미션 창 맨 위·가장 가까운 업적·모으는 물건·새 친구/반짝이·가기 버튼·기록 그대로', !badG.length, badG.length ? badG.slice(0, 5).join(' / ') : JSON.stringify({ kinds: gotG.ui.kinds, buy: gotG.buy.first, tab: gotG.go.tab, shiny: gotG.shiny, prog: gotG.prog }).slice(0, 360));
+    }
+
     // ---------- 1-7) 보호자 확인·온라인 안전 (v1.25, S4·#10): 새 설치는 온라인 기능 꺼짐, 보호자 확인 뒤 켜짐, 설정에서 끄기, 예전 사용자는 그대로, 글 거르기 ----------
     {
       const bad7 = [], got7 = {};
@@ -654,11 +847,16 @@ try {
       await goKorea();
       await page.evaluate(() => __dbg.anomEnter());
       const a = await until(() => __dbg.ANOM.on, null, v => v === true);
+      // v1.31: 균열 너머는 신비한 세계. 지형이 바뀌고, 저장된 지역은 그대로이며, 신비한 친구가 여러 종 나와야 해요.
+      const f = await until(() => { const cr = __dbg.crs() || [], ids = new Set(), my = cr.filter(c => c.sp.myth); my.forEach(c => ids.add(c.sp.id));
+        return { fairy: __dbg.FAIRY.on, ter: __dbg.reg().terrain, sr: __dbg.save.region, myth: my.length, kinds: ids.size }; }, null, v => v.fairy && v.myth >= 5);
       await sleep(1500); await shot('anom');
       await page.evaluate(() => __dbg.anomExit());
       const b = await until(() => __dbg.ANOM.on, null, v => v === false);
-      return { inside: a, after: b };
-    }, i => i.inside === true && i.after === false);
+      await sleep(1200);
+      const back = await page.evaluate(() => ({ fairy: __dbg.FAIRY.on, ter: __dbg.reg().terrain, sr: __dbg.save.region }));
+      return { inside: a, ...f, after: b, back };
+    }, i => i.inside === true && i.fairy === true && i.ter === 'fairy' && i.sr === 'korea' && i.myth >= 5 && i.kinds >= 4 && i.after === false && i.back.fairy === false && i.back.ter === 'korea' && i.back.sr === 'korea');
     await step('집 안 들어갔다 나오기', async () => {
       await goKorea();
       const n = await page.evaluate(() => __dbg.HOMES.length);

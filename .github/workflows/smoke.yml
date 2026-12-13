@@ -14,7 +14,8 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # v1.29: 점검이 73개로 늘어 CI(소프트웨어 WebGL)에서 약 20분 걸려 시간 제한에 걸림(store #48) → 35분
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
