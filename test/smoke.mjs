@@ -234,7 +234,7 @@ try {
       for (const vp of VPS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await P(sa => { for (const k of ['top', 'left', 'right', 'bottom']) document.documentElement.style.setProperty('--safe-area-inset-' + k, (sa[k] || 0) + 'px'); }, vp.sa || {});
-        await P(() => { if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click(); }); await sleep(450);
+        await P(() => { if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click(); }); await sleep(900);
         const ov = await P(() => { const bp = document.getElementById('bagP'); if (!bp || !bp.classList.contains('open')) return ['가방이 안 열림'];
           const b = bp.getBoundingClientRect(), out = [];
           if (b.top < -1 || b.bottom > innerHeight + 1 || b.height < 120) out.push('가방 크기·위치 ' + Math.round(b.top) + '~' + Math.round(b.bottom));
@@ -744,7 +744,8 @@ try {
         await P(() => { __dbg.save.gear.net = 'basic'; });
         if (got9.net.fly !== 'gold' || got9.net.scoop !== 'basic' || got9.net.err) bad9.push('채집채 모양 ' + JSON.stringify(got9.net));
         // 숨은 멧돼지 하나: 레이더에도 안 잡혀요
-        let s = null; for (let i = 0; i < 6 && !s; i++) s = await P(() => __dbg.hidSpawn127('boar'));
+        // 흔적 시작점이 굴에서 12m 이상 떨어진 것만 써요(가까우면 시작점에 서자마자 놀라서 뛰쳐나와 발자국 찾기를 못 봄). 안 맞는 건 지워요
+        let s = null; for (let i = 0; i < 12 && !s; i++) { s = await P(() => __dbg.hidSpawn127('boar')); if (s && Math.hypot(s.sx - s.x, s.sz - s.z) < 12) { await P(() => { __dbg.rmLast127(); __dbg.H127.last = null; }); s = null; } }
         if (!s) throw new Error('숨은 멧돼지를 못 만듦');
         got9.h0 = await P(() => __dbg.last127());
         if (!got9.h0.hid || got9.h0.vis || got9.h0.radar || !got9.h0.den || !got9.h0.tr) bad9.push('숨기 ' + JSON.stringify(got9.h0));

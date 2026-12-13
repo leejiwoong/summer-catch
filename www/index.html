@@ -9043,6 +9043,8 @@ function bagPlace1330(){const p=document.getElementById('bagP');if(!p||!p.classL
 {const _rb1330=renderBag;renderBag=function(){_rb1330.apply(this,arguments);requestAnimationFrame(bagPlace1330);};}
 $('#bBag').addEventListener('click',()=>requestAnimationFrame(bagPlace1330));
 addEventListener('resize',()=>setTimeout(bagPlace1330,60));
+/* 정보 칸·버튼 자리는 열린 뒤에도 바뀔 수 있어요(안전 영역·알림·칩이 늘어남) → 열려 있는 동안 0.4초마다 다시 맞춰요 */
+setInterval(()=>{const p=document.getElementById('bagP');if(p&&p.classList.contains('open'))bagPlace1330();},400);
 
 /* ---- 출석 보상: '🍎×1'을 한 덩어리로 ---- */
 {const g=document.getElementById('attGrid');if(g){let busy=0;new MutationObserver(()=>{if(busy)return;busy=1;
