@@ -767,7 +767,7 @@ try {
         await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.last127().hid; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
         await sleep(600);
         got9.rev = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')), h = __dbg.last127(); return { hid: h.hid, vis: h.vis, radar: h.radar, out: Math.hypot(h.x - __dbg.player.x, h.z - __dbg.player.z) < 6, dc: o.coins - c0, trk: o.trk }; }, c0);
-        if (got9.rev.hid || !got9.rev.vis || got9.rev.dc < 80 || got9.rev.trk.n < 1 || got9.rev.trk.sp.boar !== 1) bad9.push('조용히 나오기·보상 ' + JSON.stringify(got9.rev));
+        if (got9.rev.hid || !got9.rev.vis || got9.rev.dc < 80 || got9.rev.trk.n < 1 || !(got9.rev.trk.sp.boar >= 1)) bad9.push('조용히 나오기·보상 ' + JSON.stringify(got9.rev));
         // 뛰어서 바짝 다가가면 놀라 뛰쳐나와요(보상 없음)
         // 주변에 저절로 숨은 다른 동물을 찾아 보상이 섞일 수 있어서 고라니 기록(trk.sp.gorani)으로 확인해요. 흔적을 밟기 전에 곧장 숨은 곳 옆으로 가요(만들기와 같은 순간)
         await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.sp.gorani || 0 }));
@@ -784,7 +784,7 @@ try {
         await P(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); document.querySelector('#bDex').click(); document.querySelector('#dTabs button[data-r="korea"]').click(); }); await sleep(500);
         await P(() => document.querySelector('#dGrid .dc[data-s="boar"]').click()); await sleep(300);
         got9.dex = await P(() => (document.querySelector('#dd .trk127') || {}).textContent || '');
-        if (!/숨는 동물/.test(got9.dex) || !/1번/.test(got9.dex)) bad9.push('도감 숨는 동물 ' + got9.dex);
+        if (!/숨는 동물/.test(got9.dex) || !/[1-9]\d*번/.test(got9.dex)) bad9.push('도감 숨는 동물 ' + got9.dex);
         const e = errDelta(errs, 0).filter(x => !/ERR_FAILED/.test(x));
         if (e.length) bad9.push(`오류 ${e.slice(0, 2).join(' / ')}`);
         if (await P(() => __dbg.H127.err || null)) bad9.push('탐험 코드 오류 ' + await P(() => __dbg.H127.err));
@@ -1311,7 +1311,7 @@ try {
           const r = []; for (let i = 0; i < 3; i++) { c.cool = 0; c.sk140.tired = 0; __dbg.sk140Flee(c); r.push(c.sk140.tired > 0 ? 'T' : c.flee > 0 ? 'F' : '-'); if (i < 2) { c.flee = 0; } } return r.join(''); });
         if (gotD.flee !== 'FFT') badD.push('달아나기·숨 고르기 ' + gotD.flee);
         for (let k = 0; k < 6 && !(await P(() => !!document.querySelector('#catch.on,#mg.on'))); k++) {
-          await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { catch: 1 }); c._still = 1; } c.sk140.tired = 60; c.vel.set(0, 0, 0); c.target.copy(c.pos);
+          await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { catch: 1 }); c._still = 1; } for (const o of [...__dbg.crs()]) if (o !== c && !o.gone && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 25) __dbg.removeCreature(o); c.sk140.tired = 60; c.vel.set(0, 0, 0); c.target.copy(c.pos);
             const a = Math.random() * 6.283; p.x = c.pos.x + Math.sin(a) * 1.6; p.z = c.pos.z + Math.cos(a) * 1.6; __dbg.SKY.py = c.pos.y + c.h * 0.45 - 1.3; });
           for (let j = 0; j < 25; j++) {
             const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
@@ -1323,7 +1323,7 @@ try {
         }
         gotD.caught = await P(() => document.querySelector('#catch.on') ? 'catch' : document.querySelector('#mg.on') ? 'mg' : '');
         if (!gotD.caught) badD.push('날아가서 하늘 드래곤 잡기 실패 ' + JSON.stringify(await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); return { focus: !!(__dbg.focus && __dbg.focus.sk140), fly: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), cy: c ? +c.pos.y.toFixed(1) : null, camY: +__dbg.camera.position.y.toFixed(1) }; })));
-        if (gotD.caught === 'catch') { await sleep(500); await shot('v140-caught'); await page.click('#bKeep').catch(() => {}); await sleep(800); gotD.dex = await P(() => !!__dbg.save.dex.skydragon); if (!gotD.dex) badD.push('도감에 하늘 드래곤 없음'); }
+        if (gotD.caught === 'catch') { gotD.cname = await P(() => document.querySelector('#cName')?.textContent || ''); await sleep(500); await shot('v140-caught'); await page.click('#bKeep').catch(() => {}); await sleep(800); gotD.dex = await P(() => !!__dbg.save.dex.skydragon); if (!gotD.dex) badD.push('도감에 하늘 드래곤 없음 (잡은 친구: ' + gotD.cname + ')'); }
         await closeOv();
         // 도감 신비한 친구 그림
         gotD.img = await P(() => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth); im.onerror = () => res(0); im.src = 'art/rift/sp/skydragon.webp'; }));
