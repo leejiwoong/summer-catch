@@ -1291,11 +1291,11 @@ try {
         await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on && __dbg.SKY.isl, null, { timeout: 25000 }).catch(() => {}); await sleep(1500); await closeOv();
         // 하늘 마을 근처로 가면 하늘 드래곤 2마리가 높은 하늘에
         await P(() => { const p = __dbg.player; p.x = __dbg.SKD.cx + 4; p.z = __dbg.SKD.cz + 36; __dbg.manage(false); });
-        await page.waitForFunction(() => __dbg.creatures.filter(c => c.sk140 && !c.gone).length >= 2, null, { timeout: 10000 }).catch(() => {});
+        await page.waitForFunction(() => __dbg.crs().filter(c => c.sk140 && !c.gone).length >= 2, null, { timeout: 10000 }).catch(() => {});
         await sleep(1500);
-        gotD.sky = await P(() => { const L = __dbg.creatures.filter(c => c.sk140 && !c.gone); return { n: L.length, minY: L.length ? +Math.min(...L.map(c => c.pos.y)).toFixed(1) : 0, top: __dbg.SKYV.y, art: !!(L[0] && L[0].art), len: L[0] ? +L[0].len.toFixed(2) : 0 }; });
+        gotD.sky = await P(() => { const L = __dbg.crs().filter(c => c.sk140 && !c.gone); return { n: L.length, minY: L.length ? +Math.min(...L.map(c => c.pos.y)).toFixed(1) : 0, top: __dbg.SKYV.y, art: !!(L[0] && L[0].art), len: L[0] ? +L[0].len.toFixed(2) : 0 }; });
         if (gotD.sky.n < 2 || gotD.sky.minY < gotD.sky.top - 10) badD.push('하늘 드래곤 2마리 높은 하늘 ' + JSON.stringify(gotD.sky));
-        await P(() => { const V = __dbg.SKYV, L = __dbg.creatures.filter(c => c.sk140 && !c.gone).sort((a, b) => Math.hypot(b.pos.x - V.x, b.pos.z - V.z) - Math.hypot(a.pos.x - V.x, a.pos.z - V.z)); window.__d140 = L[0] || null; if (L[0]) { L[0].sk140.tired = 600; L[0].vel.set(0, 0, 0); L[0].target.copy(L[0].pos); } });
+        await P(() => { const V = __dbg.SKYV, L = __dbg.crs().filter(c => c.sk140 && !c.gone).sort((a, b) => Math.hypot(b.pos.x - V.x, b.pos.z - V.z) - Math.hypot(a.pos.x - V.x, a.pos.z - V.z)); window.__d140 = L[0] || null; if (L[0]) { L[0].sk140.tired = 600; L[0].vel.set(0, 0, 0); L[0].target.copy(L[0].pos); } });
         await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); if (!c) return; const p = __dbg.player; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y - __dbg.camera.position.y, Math.hypot(c.pos.x - p.x, c.pos.z - p.z)); }); await sleep(800); await shot('v140-sky');
         // 땅에서는 너무 높아 못 잡아요
         gotD.ground = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); if (!c) return null; const p = __dbg.player; p.x = c.pos.x; p.z = c.pos.z + 1; return 1; });
@@ -1330,7 +1330,7 @@ try {
         if (!(gotD.img > 100)) badD.push('하늘 드래곤 그림 ' + gotD.img);
         await P(() => { if (__dbg.SKY.fly) __dbg.skyFlyToggle(); }); await sleep(1500);
         await P(() => __dbg.anomExit()); await sleep(2000);
-        gotD.after = await P(() => __dbg.creatures.filter(c => c.sk140 && !c.gone).length);
+        gotD.after = await P(() => __dbg.crs().filter(c => c.sk140 && !c.gone).length);
         if (gotD.after) badD.push('현실로 돌아와도 하늘 드래곤 남음 ' + gotD.after);
         if (errs.length) badD.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         const e140 = await P(() => __dbg.SKD.err); if (e140) badD.push('v1.40 코드 오류 ' + String(e140).slice(0, 600));
