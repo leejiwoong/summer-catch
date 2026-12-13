@@ -1397,6 +1397,69 @@ try {
       check('무지개 호수 물속 친구(v1.41): 신비한 세계 물속 5종·현실 물속 그대로·빛 방울·호숫가 알림·도감 13종·그림', !badW.length, badW.length ? badW.join(' / ').slice(0, 1600) : JSON.stringify(gotW).slice(0, 420));
       console.log('  v1.41 점검 값 ' + JSON.stringify(gotW).slice(0, 1400));
     }
+    // ---------- 1-9j) 깊은 바다 세계 (v1.42): 연못 바닥 소용돌이 → 바다 지도, 바다 친구 8종, 거품 마법, 돌아오기, 도감 ----------
+    {
+      const badS = [], gotS = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(3000); await closeOv();
+        gotS.sp = await P(() => ({ n: __dbg.SEA_L.length, sea: __dbg.SEA_L.filter(s => s.reg === 'sea' && s.deep && s.mode === 'swim').length, ach: !!(__dbg.ACH_BY.sea1 && __dbg.ACH_BY.seaall) }));
+        if (gotS.sp.n !== 8 || gotS.sp.sea !== 8 || !gotS.sp.ach) badS.push('바다 친구 8종 ' + JSON.stringify(gotS.sp));
+        gotS.art = await P(() => Promise.all(__dbg.SEA_IDS.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 256 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/sea/' + k + '/' + id + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (gotS.art !== 16) badS.push('그림 ' + gotS.art + '/16');
+        gotS.roll = await P(() => { const c = {}; for (let i = 0; i < 300; i++) { const id = __dbg.deepRoll(__dbg.SEA_T); c[id] = (c[id] || 0) + 1; } return c; });
+        const sk = Object.keys(gotS.roll);
+        if (sk.length < 5 || sk.some(k => !['moonjelly', 'butterflyfish', 'bluecrab', 'cleanershrimp', 'lobster', 'lanternfish', 'tuna', 'beluga'].includes(k))) badS.push('뽑기 ' + JSON.stringify(gotS.roll));
+        gotS.portal = await P(() => { const o = __dbg.SEA.portal; return o ? { x: +o.x.toFixed(1), z: +o.z.toFixed(1), d: +__dbg.depthAt(o.x, o.z).toFixed(2) } : null; });
+        if (!gotS.portal || !(gotS.portal.d >= 1.4)) badS.push('연못 소용돌이 ' + JSON.stringify(gotS.portal));
+        // 소용돌이까지 잠수하면 깊은 바다로
+        await P(() => { const o = __dbg.SEA.portal, Pl = __dbg.player; Pl.x = o.x + 0.3; Pl.z = o.z; });
+        await page.waitForFunction(() => { const S = __dbg.SW; if (S.on) { S.d = 4; S.dn = 1; } return __dbg.SEA.on; }, null, { timeout: 120000, polling: 400 }).catch(() => badS.push('소용돌이로 못 들어감'));
+        await P(() => { __dbg.SW.dn = 0; }); await sleep(2500); await closeOv();
+        gotS.in = await P(() => { const R = __dbg.reg(), Pl = __dbg.player, L = __dbg.crs().filter(c => !c.gone); return { sea: !!R.sea, terr: R.terrain, dep: +__dbg.depthAt(Pl.x, Pl.z).toFixed(2), land: L.filter(c => !c.sea142).length, seaN: L.filter(c => c.sea142).length, gate: !!__dbg.SEA.gate, btn: document.querySelector('#seaBack').classList.contains('on'), tipA: !!__dbg.save.tips.sea142a }; });
+        if (!gotS.in.sea || gotS.in.terr !== 'sea' || !(gotS.in.dep > 3) || gotS.in.land || !gotS.in.gate || !gotS.in.btn) badS.push('깊은 바다 ' + JSON.stringify(gotS.in));
+        if (!gotS.in.tipA) badS.push('소용돌이 알림 없음');
+        await P(() => { for (let i = 0; i < 30; i++) __dbg.seaSpawn(); });
+        gotS.list = await P(() => { const L = __dbg.DP.list.filter(c => !c.gone); return { n: L.length, sea: L.filter(c => c.sp.sea).length, other: L.filter(c => !c.sp.sea).length, glowSp: L.filter(c => c.sp.glow).length, glow: L.filter(c => c.sp.glow && c.glow).length, bot: L.filter(c => c.sp.bot).length }; });
+        if (!(gotS.list.sea >= 6) || gotS.list.other) badS.push('바다 친구 나오기 ' + JSON.stringify(gotS.list));
+        if (gotS.list.glowSp && gotS.list.glow !== gotS.list.glowSp) badS.push('빛나는 친구가 안 빛남 ' + JSON.stringify(gotS.list));
+        await page.waitForFunction(() => __dbg.SW.under, null, { timeout: 40000 }).catch(() => badS.push('물속이 아님'));
+        await sleep(4000);
+        gotS.br = await P(() => ({ br: __dbg.SW.br, t: document.querySelector('#brT').textContent, bub: __dbg.SEA.bub.length }));
+        if (gotS.br.br < 24) badS.push('거품 마법 ' + JSON.stringify(gotS.br));
+        await shot('v142-sea');
+        // 도감: 물속 탭 아래 깊은 바다 칸
+        gotS.dex = await P(() => { __dbg.save.dex.moonjelly = __dbg.save.dex.moonjelly || { n: 1, best: 20, rare: false }; document.querySelector('#bDex').click(); document.querySelector('#dTabs [data-r="deep"]')?.click(); const h = document.querySelector('#dGrid .seaHead'); return { head: h ? h.textContent : '', cards: __dbg.SEA_IDS.filter(id => document.querySelector('#dGrid [data-s="' + id + '"]')).length, tab: document.querySelector('#dTabs [data-r="deep"]')?.textContent || '' }; });
+        if (!/1\/8/.test(gotS.dex.head) || gotS.dex.cards !== 8) badS.push('도감 ' + JSON.stringify(gotS.dex));
+        await shot('v142-dex'); await closeOv();
+        // 돌아가기 버튼 → 연못가 땅 위
+        await P(() => document.querySelector('#seaBack').click());
+        await page.waitForFunction(() => !__dbg.SEA.on, null, { timeout: 30000 }).catch(() => badS.push('못 돌아옴'));
+        await sleep(2500); await closeOv();
+        gotS.back = await P(() => { const Pl = __dbg.player, R = __dbg.reg(); return { terr: R.terrain, sea: !!R.sea, land: +__dbg.depthAt(Pl.x, Pl.z).toFixed(2), portal: !!__dbg.SEA.portal, btn: document.querySelector('#seaBack').classList.contains('on'), fairy: __dbg.FAIRY.on }; });
+        if (gotS.back.terr !== 'korea' || gotS.back.sea || gotS.back.land > 0 || !gotS.back.portal || gotS.back.btn || gotS.back.fairy) badS.push('돌아온 뒤 ' + JSON.stringify(gotS.back));
+        // 바다에서 다른 지역으로 가면 바다가 풀려요
+        await P(() => __dbg.seaEnter()); await page.waitForFunction(() => __dbg.SEA.on, null, { timeout: 20000 }).catch(() => badS.push('다시 못 들어감'));
+        await sleep(1500); await P(() => __dbg.travel('jungle')); await sleep(3000); await closeOv();
+        gotS.trav = await P(() => ({ on: __dbg.SEA.on, terr: __dbg.reg().terrain, portal: !!__dbg.SEA.portal }));
+        if (gotS.trav.on || gotS.trav.terr !== 'jungle') badS.push('지역 이동 ' + JSON.stringify(gotS.trav));
+        gotS.err = await P(() => __dbg.SEA.err);
+        if (gotS.err) badS.push('오류 ' + String(gotS.err).slice(0, 600));
+        if (errs.length) badS.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotS.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotS.sv !== 13) badS.push('저장 버전 ' + gotS.sv);
+      } catch (e) { badS.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('깊은 바다 세계(v1.42): 연못 소용돌이·바다 지도·바다 친구 8종·거품 마법·돌아오기·지역 이동·도감·그림', !badS.length, badS.length ? badS.join(' / ').slice(0, 1600) : JSON.stringify(gotS).slice(0, 420));
+      console.log('  v1.42 점검 값 ' + JSON.stringify(gotS).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
