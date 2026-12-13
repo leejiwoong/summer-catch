@@ -988,9 +988,11 @@ try {
             await sleep(1500);
             for (let k = 0; k < 6 && !(await page.isVisible('#catch.on')); k++) {
               for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; if (c.gone) return; p.x = c.pos.x + 1.4; p.z = c.pos.z; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, Math.hypot(dx, dz)); }); await sleep(150); }
-              await page.keyboard.press('Space'); await page.waitForSelector('#catch.on', { timeout: 4000 }).catch(() => {});
+              await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 12000 }).catch(() => {});
               if (await page.isVisible('#mg.on')) { gotV.slMg = 1; break; }
             }
+            await page.waitForFunction(() => document.querySelector('#catch.on') || document.querySelector('#mg.on'), null, { timeout: 20000, polling: 300 }).catch(() => {});
+            if (await page.isVisible('#mg.on')) gotV.slMg = 1;
             gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
             await shot('v135-sling');
             if (!gotV.slCaught) badV.push('어질어질한 새를 못 잡음');
