@@ -48,7 +48,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes tg135b{from{margin-top:0}to{margin-top:-7px}}
 body.bino134 #tg135,body.ovOn118 #tg135{display:none!important}
 /* 7) 사육장: 폴드 펼친 화면·태블릿에서 수조 그림이 목록 칸을 0으로 밀어내지 않게 */
-#pets #pList{flex:1 1 0;min-height:120px}#pets .card{overflow-y:auto}
+#pets #pList{flex:1 1 0;min-height:80px}#pets .card{overflow-y:auto}
 #pets .pr>button{min-height:48px;min-width:64px}
 #pets #tv{width:min(100%,var(--tvw135,100%))!important;height:auto!important}
 </style>`);
@@ -164,7 +164,7 @@ function pets135Fit(){const pe=document.getElementById('pets');if(!pe||!pe.class
   const card=tv.parentElement,cs=getComputedStyle(card);let other=0;
   for(const e of card.children){if(e===tv||e.id==='pList')continue;const st=getComputedStyle(e);if(st.display==='none'||st.position==='absolute'||st.position==='fixed')continue;other+=e.offsetHeight+(parseFloat(st.marginTop)||0)+(parseFloat(st.marginBottom)||0);}
   const pl=document.getElementById('pList'),plm=pl?(parseFloat(getComputedStyle(pl).marginTop)||0):0;
-  const inner=card.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0),avail=inner-other-plm-150;
+  const inner=card.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0),avail=inner-other-plm-80;
   const w=Math.max(200,Math.floor(avail*1.6)),v=w+'px';if(V135.tvw!==v){V135.tvw=v;pe.style.setProperty('--tvw135',v);}}
 {const _ut135=updTank;updTank=function(dt){_ut135(dt);try{pets135Fit();}catch(e){err135(e);}};}
 
