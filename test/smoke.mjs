@@ -448,7 +448,7 @@ try {
           const d = __dbg; d.stat1290Tick(); const s0 = JSON.parse(JSON.stringify(d.STAT1290));
           d.addCur(25); d.stat1290Tick(); const s1 = JSON.parse(JSON.stringify(d.STAT1290));
           d.save.coins -= 10; d.stat1290Tick(); const s2 = JSON.parse(JSON.stringify(d.STAT1290));
-          const c = d.creaturesNow.find(c => c.sp.mode !== 'beast' && c.sp.mode !== 'bird'); let got = null;
+          const c = d.creaturesNow.find(c => c.sp.mode !== 'beast' && c.sp.mode !== 'bird' && !c.rare && (c.sp.tier || 1) < 3); let got = null; // 희귀 색·★3 이상은 미니게임으로 가서 바로 안 잡힘(가끔 실패하던 원인)
           if (c) { const t = Math.min(5, Math.max(1, c.sp.tier || 1)); d.gotIt(c, 'swing'); got = { t, before: s0.got[t], after: d.STAT1290.got[t], how: d.STAT1290.how.swing || 0 }; }
           return { cin: s1.coinIn - s0.coinIn, cout: s2.coinOut - s1.coinOut, seen: s0.seen.reduce((a, b) => a + b, 0), got };
         });
