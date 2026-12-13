@@ -26,6 +26,8 @@ const data = await page.evaluate(() => {
     });
     out.regs.push({ id: r, sp });
   }
+  out.pick = d.pickReport1350 ? d.pickReport1350({ runs: 2000 }) : null;
+  out.pk = d.PICK1350 ? { a: d.PICK1350.a, capM: d.PICK1350.capM, minTier: d.PICK1350.minTier } : null;
   return out;
 });
 await br.close(); srv.close();
@@ -46,6 +48,23 @@ for (const r of data.regs) for (let t = 1; t <= 5; t++) {
 }
 md += `\n(등급 안에서 가장 오래 걸리는 친구 기준. '바로' = 처음 켜자마자 나와 있음)\n\n## 3. 아주 희귀·전설 친구\n\n| 지역 | 친구 | 등급 | 시간 | 30초 판 확률 | 바꾸기 전 | 바꾼 뒤 |\n|:-:|:-:|:-:|:-:|-:|-:|-:|\n`;
 for (const r of data.regs) for (const x of r.sp.filter(x => x.tier >= 4).sort((a, b) => b.tier - a.tier)) md += `| ${RN[r.id]} | ${x.name} | ${'★'.repeat(x.tier)} | ${TM[x.time] || x.time} | ${Math.round(x.p * 1000) / 10}% | ${f(x.before)} | ${f(x.after)} |\n`;
-md += `\n## 4. 다음 단계\n\n- 설정 → 📈 놀이 통계(기기 안 통계: 나타난·잡은 친구, 노린 횟수 → 잡음, 코인 들어옴/씀)를 폰에서 받아 포획률·코인 흐름을 조정해요(C3 2단계).\n- 행운(자연 점수·황금 장비·버프)이 오르면 기다림은 더 짧아져요. 이 표는 가장 느린 경우(새 플레이어)예요.\n- 땅속·물속·집 안·돌 들추기는 뽑기 표 방식이라 이 표에 없어요.\n`;
+if (data.pick && data.pick.length) {
+  const KN = { stone: '🪨 돌 들추기', dig: '⛏️ 땅 파기', deep: '🤿 잠수' };
+  const KU = { stone: '번 들추기', dig: '번 파기', deep: '마리 나타남' };
+  const FL = f => [f.includes('n') ? '밤에 더' : '', f.includes('r') ? '비 오면 더' : ''].filter(Boolean).join('·');
+  const g = e => e ? `${e.mean} / ${e.p90}` : '-';
+  const pk = data.pk;
+  md += `\n## 4. 돌 들추기·땅 파기·잠수 (뽑기 표, v1.35.0)\n\n`;
+  md += `돌을 들추거나 흙 둔덕을 파거나 깊은 물에 친구가 나타날 때마다 지역 표에서 하나를 뽑아요(표에는 '꽝'·보물도 있어요). `;
+  md += `아래는 **처음 만나기까지 몇 번** 들추고·파고·물속 친구가 나타나야 하는지예요(2,000번 흉내, "평균 / 운 나쁜 10%"). `;
+  md += `기준: 행운 1배, 맑은 낮, 모종삽(깊이 사는 땅속 친구는 맨손으로는 못 만나요). 숨은 구역 반짝이는 둔덕의 황금두더지·이상 공간 수정두더지와 비밀 웅덩이는 따로 정해져 있어서 빼요.\n\n`;
+  if (pk) md += `바꾼 것(v1.35.0): 뽑기 표의 ★${pk.minTier} 이상 친구가 안 나오면 다음 뽑기에서 그 친구 몫이 ${Math.round(pk.a * 100)}%씩 커져요(최대 ${pk.capM}배). 나오면 처음으로 돌아가요. ★1~2와 꽝·보물 몫은 그대로예요.\n\n`;
+  md += `| 장소 | 지역 | 친구 | 등급 | 한 번에 | 조건 | 바꾸기 전 | 바꾼 뒤 |\n|:-:|:-:|:-:|:-:|-:|:-:|-:|-:|\n`;
+  for (const k of ['stone', 'dig', 'deep']) for (const r of Object.keys(RN)) for (const x of data.pick.filter(x => x.kind === k && x.reg === r).sort((a, b) => b.tier - a.tier || a.p - b.p))
+    md += `| ${KN[k]} | ${RN[r]} | ${x.name}${x.deep ? ' (깊이)' : ''} | ${'★'.repeat(x.tier)} | ${x.p}% | ${FL(x.flag) || '-'} | ${g(x.before)} ${KU[k]} | ${g(x.after)} |\n`;
+  const worst = data.pick.filter(x => x.tier >= 3).sort((a, b) => b.before.mean - a.before.mean).slice(0, 3);
+  md += `\n가장 오래 걸리던 친구: ${worst.map(x => `${RN[x.reg]} ${x.name}(${KN[x.kind].slice(3)}) ${x.before.mean} → ${x.after.mean}번, 운 나쁜 10% ${x.before.p90} → ${x.after.p90}번`).join(' / ')}\n`;
+}
+md += `\n## 5. 다음 단계\n\n- 설정 → 📈 놀이 통계(기기 안 통계: 나타난·잡은 친구, 노린 횟수 → 잡음, 코인 들어옴/씀)를 폰에서 받아 포획률·코인 흐름을 조정해요(C3 2단계).\n- 행운(자연 점수·황금 장비·버프)이 오르면 기다림은 더 짧아져요. 이 표는 가장 느린 경우(새 플레이어)예요.\n- 집 안 친구는 집에 들어갈 때마다 한 번 정해져요(불나방 50~60%·농발거미 30~55%).\n`;
 fs.writeFileSync(path.join(ROOT, 'docs', 'BALANCE.md'), md);
 console.log(md);
