@@ -1181,6 +1181,93 @@ try {
       check('두근두근 보물 파기(v1.38): 등급 비율·14번 보장·빛 오르기·보물 카드·빛기둥·같은 보물 코인·보물 상자·여러 화면', !badX.length, badX.length ? badX.join(' / ').slice(0, 1600) : JSON.stringify(gotX).slice(0, 420));
       console.log('  v1.38 점검 값 ' + JSON.stringify(gotX).slice(0, 1400));
     }
+    // ---------- 1-9g) 하늘 마을 가는 길 (v1.39): 통통 버섯 계단 → 하늘 마을, 요정 날개, 날기·내려앉기, 무지개 미끄럼틀, 날기 버튼 여러 화면 ----------
+    {
+      const badY = [], gotY = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(3000); await closeOv();
+        if (!(await P(() => !!window.__dbg.SKY))) throw new Error('SKY 없음');
+        gotY.realNo = await P(() => ({ isl: !!__dbg.SKY.isl, btn: getComputedStyle(document.querySelector('#fly139')).display }));
+        if (gotY.realNo.isl || gotY.realNo.btn !== 'none') badY.push('현실 지역에 하늘 마을·날기 버튼 ' + JSON.stringify(gotY.realNo));
+        await P(() => __dbg.anomEnter()); await page.waitForFunction(() => __dbg.FAIRY.on && __dbg.SKY.isl, null, { timeout: 25000 }).catch(() => {}); await sleep(1500); await closeOv();
+        gotY.build = await P(() => ({ isl: !!__dbg.SKY.isl, caps: __dbg.SKY.caps.length, gate: !!__dbg.SKY.gate, shrine: !!__dbg.SKY.shrine, curve: !!__dbg.SKY.curve }));
+        if (!gotY.build.isl || gotY.build.caps !== 8 || !gotY.build.gate || !gotY.build.shrine) badY.push('하늘 마을 만들기 ' + JSON.stringify(gotY.build));
+        // 첫 버섯 발판에 올라서면 통통 → 하늘 마을
+        await P(() => { const c = __dbg.SKY.caps[0], p = __dbg.player; p.x = c.x - 3; p.z = c.z; p.yaw = Math.atan2(-(c.x - p.x), -(c.z - p.z)); p.pitch = 0.1; }); await sleep(600); await shot('v139-stairs');
+        await P(() => { const c = __dbg.SKY.caps[0], p = __dbg.player; p.x = c.x; p.z = c.z; });
+        await page.waitForFunction(() => __dbg.SKY.stand === 'isl', null, { timeout: 40000 }).catch(() => {});
+        gotY.up = await P(() => ({ stand: __dbg.SKY.stand, b: __dbg.SKY.bounce, camY: +__dbg.camera.position.y.toFixed(1), top: __dbg.SKYV.y }));
+        if (gotY.up.stand !== 'isl' || gotY.up.b < 8 || Math.abs(gotY.up.camY - gotY.up.top - 1.3) > 0.6) badY.push('통통 계단으로 하늘 마을 ' + JSON.stringify(gotY.up));
+        await sleep(800); await shot('v139-village');
+        // 섬 밖으로 걸어 나가도 안 떨어져요
+        gotY.edge = await P(() => { const V = __dbg.SKYV, G = __dbg.SKY.gate, p = __dbg.player; const a = Math.atan2(G.z - V.z, G.x - V.x) + Math.PI / 2; p.x = V.x + Math.cos(a) * (V.r + 3); p.z = V.z + Math.sin(a) * (V.r + 3); return 1; });
+        await sleep(700);
+        gotY.edgeD = await P(() => +Math.hypot(__dbg.player.x - __dbg.SKYV.x, __dbg.player.z - __dbg.SKYV.z).toFixed(1));
+        if (!(gotY.edgeD <= 14.2)) badY.push('하늘 마을 밖으로 떨어짐 ' + gotY.edgeD);
+        // 요정 날개 나무
+        await P(() => { const s = __dbg.SKY.shrine, p = __dbg.player; p.x = s.x + 1.6; p.z = s.z; });
+        await page.waitForFunction(() => JSON.parse(localStorage.getItem('summer-catch-v1')).sky139?.wing === 1, null, { timeout: 8000 }).catch(() => {});
+        gotY.wing = await P(() => ({ save: JSON.parse(localStorage.getItem('summer-catch-v1')).sky139, btn: getComputedStyle(document.querySelector('#fly139')).display }));
+        if (!gotY.wing.save || gotY.wing.save.wing !== 1 || gotY.wing.btn === 'none') badY.push('요정 날개 받기 ' + JSON.stringify(gotY.wing));
+        // 날기: 위를 보며 앞으로 → 높이 올라가요
+        await closeOv();
+        await P(() => document.querySelector('#fly139').click()); await sleep(300);
+        const y0 = await P(() => __dbg.SKY.py);
+        await P(() => { const p = __dbg.player, V = __dbg.SKYV; p.yaw = Math.atan2(-(V.x - p.x), -(V.z - p.z)) + Math.PI; p.pitch = 0.7; });
+        await page.keyboard.down('KeyW'); await sleep(2500); await page.keyboard.up('KeyW');
+        gotY.fly = await P(() => ({ on: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), btn: document.querySelector('#fly139').textContent }));
+        gotY.y0 = +y0.toFixed(1);
+        if (!gotY.fly.on || !(gotY.fly.py > y0 + 0.8) || !gotY.fly.btn.includes('내리기')) badY.push('날기 ' + JSON.stringify(gotY.fly) + ' y0 ' + gotY.y0);
+        await shot('v139-flying');
+        // 내리기: 땅 위면 땅으로
+        await P(() => { const p = __dbg.player; p.x = -10; p.z = 30; }); await sleep(300);
+        await P(() => document.querySelector('#fly139').click());
+        await page.waitForFunction(() => !__dbg.SKY.anim && !__dbg.SKY.fly, null, { timeout: 8000 }).catch(() => {});
+        gotY.land = await P(() => ({ fly: __dbg.SKY.fly, stand: __dbg.SKY.stand, dy: +(__dbg.camera.position.y - __dbg.gT139(__dbg.player.x, __dbg.player.z)).toFixed(2) }));
+        if (gotY.land.fly || gotY.land.stand !== null || Math.abs(gotY.land.dy - 1.3) > 0.4) badY.push('내려앉기 ' + JSON.stringify(gotY.land));
+        // 무지개 미끄럼틀: 하늘 마을 무지개 문 → 땅
+        await P(() => { const c = __dbg.SKY.caps[0], p = __dbg.player; p.x = c.x; p.z = c.z; });
+        await page.waitForFunction(() => __dbg.SKY.stand === 'isl', null, { timeout: 40000 }).catch(() => {});
+        await P(() => { const G = __dbg.SKY.gate, V = __dbg.SKYV, p = __dbg.player; p.x = V.x + (G.x - V.x) * 0.95; p.z = V.z + (G.z - V.z) * 0.95; });
+        await page.waitForFunction(() => __dbg.SKY.anim && __dbg.SKY.anim.k === 'slide', null, { timeout: 5000 }).catch(() => {});
+        gotY.slideOn = await P(() => !!(__dbg.SKY.anim && __dbg.SKY.anim.k === 'slide'));
+        await sleep(1500); await shot('v139-slide');
+        await page.waitForFunction(() => !__dbg.SKY.anim && __dbg.SKY.stand === null, null, { timeout: 15000 }).catch(() => {});
+        gotY.down = await P(() => ({ stand: __dbg.SKY.stand, dy: +(__dbg.camera.position.y - __dbg.gT139(__dbg.player.x, __dbg.player.z)).toFixed(2), slide: JSON.parse(localStorage.getItem('summer-catch-v1')).sky139.slide }));
+        if (!gotY.slideOn || gotY.down.stand !== null || Math.abs(gotY.down.dy - 1.3) > 0.4 || !(gotY.down.slide >= 1)) badY.push('무지개 미끄럼틀 ' + JSON.stringify(gotY.down) + ' on ' + gotY.slideOn);
+        // 날기 버튼: 여러 화면에서 보이고 잡기·그물 버튼과 안 겹쳐요
+        gotY.vp = [];
+        for (const vp of [{ width: 780, height: 360 }, { width: 360, height: 780 }, { width: 690, height: 829 }, { width: 829, height: 690 }, { width: 1024, height: 768 }, { width: 800, height: 1280 }]) {
+          await page.setViewportSize(vp); await sleep(500);
+          const r = await P(() => { const R = s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }; };
+            const f = R('#fly139'), others = ['#act', '#shoot', '#bBag', '#mini', '#joy'].map(s => [s, R(s)]).filter(x => x[1]);
+            const hit = others.filter(([s, o]) => f && !(f.x1 <= o.x0 || o.x1 <= f.x0 || f.y1 <= o.y0 || o.y1 <= f.y0)).map(x => x[0]);
+            return { f, hit, vw: innerWidth, vh: innerHeight }; });
+          const ok = r.f && r.f.x0 >= 0 && r.f.y0 >= 0 && r.f.x1 <= r.vw && r.f.y1 <= r.vh && !r.hit.length;
+          gotY.vp.push(vp.width + 'x' + vp.height + (ok ? ' ok' : ' ' + JSON.stringify(r)));
+          if (!ok) badY.push('날기 버튼 ' + vp.width + 'x' + vp.height + ' ' + JSON.stringify(r));
+        }
+        await page.setViewportSize({ width: 800, height: 360 }); await sleep(300);
+        await P(() => __dbg.anomExit()); await sleep(2000);
+        gotY.after = await P(() => ({ fly: __dbg.SKY.fly, stand: __dbg.SKY.stand, btn: getComputedStyle(document.querySelector('#fly139')).display }));
+        if (gotY.after.fly || gotY.after.stand !== null || gotY.after.btn !== 'none') badY.push('현실로 돌아온 뒤 ' + JSON.stringify(gotY.after));
+        if (errs.length) badY.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        const e139 = await P(() => __dbg.SKY.err); if (e139) badY.push('v1.39 코드 오류 ' + String(e139).slice(0, 300));
+        gotY.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotY.sv !== 13) badY.push('저장 버전 ' + gotY.sv);
+      } catch (e) { badY.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('하늘 마을 가는 길(v1.39): 통통 버섯 계단·하늘 마을·섬 가장자리·요정 날개·날기/내려앉기·무지개 미끄럼틀·날기 버튼 여러 화면', !badY.length, badY.length ? badY.join(' / ').slice(0, 1600) : JSON.stringify(gotY).slice(0, 420));
+      console.log('  v1.39 점검 값 ' + JSON.stringify(gotY).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
