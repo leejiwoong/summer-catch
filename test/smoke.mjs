@@ -1062,7 +1062,8 @@ try {
         gotW.stone = await P(() => { const s = __dbg.stones().find(s => s.lift === 0 && s.mesh.visible); if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
         if (!gotW.stone) badW.push('들출 수 있는 돌 없음');
         else {
-          await closeOv(); await sleep(700);
+          await closeOv();
+          await page.waitForFunction(() => { const s = window.__s136, p = __dbg.player; return Math.hypot(p.x - s.x, p.z - s.z) >= s.r * 0.75 + 0.18; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
           gotW.stoneP = await P(() => __dbg.paused());
           gotW.stoneD = await P(() => { const s = window.__s136, p = __dbg.player; return +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2); });
           if (gotW.stoneD < 0.3) gotW.stoneD2 = await P(() => { const s = window.__s136, p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; __dbg.collide(); return +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2); });
@@ -1082,7 +1083,8 @@ try {
           await sleep(1800);
           gotW.inside = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
           if (gotW.inside === null || gotW.inside > 0.05) badW.push('집 안 미닫이문이 안 닫힘 ' + gotW.inside);
-          await P(() => __dbg.homeLeave()); await sleep(250);
+          await P(() => __dbg.homeLeave());
+          await page.waitForFunction(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return !d || Math.abs(d[0].position.x - d[0].userData.x136) > 0.1; }, null, { timeout: 4000, polling: 100 }).catch(() => {});
           gotW.slide = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
           if (!(gotW.slide > 0.1)) badW.push('나갈 때 미닫이문이 안 열림 ' + gotW.slide);
           await page.waitForFunction(() => !__dbg.HOME.on, null, { timeout: 15000 });
@@ -1099,7 +1101,7 @@ try {
         await P(() => { const p = __dbg.player; p.x = -58; p.z = -56; p.yaw = 0.6; p.pitch = 0.05; }); await sleep(1500); await shot('v136-mushroom');
         await P(() => __dbg.anomExit()); await sleep(1500);
         if (errs.length) badW.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
-        const e136 = await P(() => __dbg.S136.err); if (e136) badW.push('v1.37 코드 오류 ' + String(e136).slice(0, 300));
+        const e136 = await P(() => __dbg.S136.err); if (e136) badW.push('v1.37 코드 오류 ' + String(e136).slice(0, 1000));
         gotW.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
         if (gotW.v !== 13) badW.push('저장 버전 ' + gotW.v);
       } catch (e) { badW.push(e.message.split('\n')[0]); }
