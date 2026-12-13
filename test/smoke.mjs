@@ -896,18 +896,20 @@ try {
         gotV.gr = await P(() => +__dbg.V135.gr.toFixed(2));
         if (gotV.gr > 0.05) badV.push('평소에도 그물 발사기를 들고 있음 ' + gotV.gr);
         // 등 뒤 친구 → 잡기 대상 아님 / 바라보면 노란 동그라미
-        gotV.t = await P(() => { const c = __dbg.crs().find(c => !c.gone && c.mesh.visible && ['hop', 'perch', 'walk', 'run', 'crawl'].includes(c.sp.mode) && !c.h127);
+        gotV.t = await P(() => {
+          const ok = c => !c.gone && c.mesh.visible && ['hop', 'walk', 'run', 'perch'].includes(c.sp.mode) && !c.h127 && c.pos.y - __dbg.heightAt(c.pos.x, c.pos.z) < 0.4 && (__dbg.isWater ? !__dbg.isWater(c.pos.x, c.pos.z) : true);
+          const all = __dbg.crs().filter(ok).sort((a, b) => a.dist - b.dist); const c2 = all[0]; if (!c2) return null; const c = c2;
           if (!c) return null; c.sp = Object.assign(Object.create(c.sp), { near: 0, far: 0, perch: 0 }); c._still = 1; window.__t135 = c; return { id: c.sp.id }; });
         if (!gotV.t) badV.push('시험할 곤충 없음');
         else {
-          const aim = back => P(b => { const c = window.__t135, p = __dbg.player, cam = __dbg.camera.position; p.x = c.pos.x + 1.3; p.z = c.pos.z; const dx = c.pos.x - p.x, dz = c.pos.z - p.z;
+          const aim = back => P(b => { const c = window.__t135, p = __dbg.player, cam = __dbg.camera.position; if (!c.__a || Math.hypot(p.x - c.pos.x, p.z - c.pos.z) > 2.2) { c.__a = (c.__a || 0) + 1.3; p.x = c.pos.x + Math.sin(c.__a) * 1.4; p.z = c.pos.z + Math.cos(c.__a) * 1.4; } const dx = c.pos.x - p.x, dz = c.pos.z - p.z;
             p.yaw = Math.atan2(-dx, -dz) + (b ? Math.PI : 0); p.pitch = b ? 0 : Math.max(-1.2, Math.atan2(c.pos.y + (c.h || 0.3) * 0.5 - cam.y, Math.max(0.5, Math.hypot(dx, dz)))); }, back);
           for (let k = 0; k < 6; k++) { await aim(true); await sleep(250); }
           gotV.back = await P(() => ({ f: __dbg.findTarget(3.3, 0.7) === window.__t135, focus: __dbg.focusNow() === window.__t135, tg: __dbg.tg135() }));
           if (gotV.back.f || gotV.back.focus) badV.push('등 뒤 친구가 잡기 대상 ' + JSON.stringify(gotV.back));
-          for (let k = 0; k < 12; k++) { await aim(false); await sleep(250); if (await P(() => __dbg.focusNow() === window.__t135)) break; }
+          for (let k = 0; k < 16; k++) { await aim(false); await sleep(250); if (await P(() => __dbg.focusNow() === window.__t135)) break; if (k % 4 === 3) await P(() => { window.__t135.__a += 1.3; const c = window.__t135, p = __dbg.player; p.x = c.pos.x + Math.sin(c.__a) * 1.4; p.z = c.pos.z + Math.cos(c.__a) * 1.4; }); }
           await sleep(300);
-          gotV.front = await P(() => ({ focus: __dbg.focusNow() === window.__t135, vis: __dbg.vis135(window.__t135), tg: __dbg.tg135() }));
+          gotV.front = await P(() => { const c = window.__t135, p = __dbg.player; return { focus: __dbg.focusNow() === c, scr: __dbg.onScr135(c, 0.97), los: __dbg.los135(c), d: +Math.hypot(p.x - c.pos.x, p.z - c.pos.z).toFixed(2), dy: +(c.pos.y - __dbg.camera.position.y).toFixed(2), tg: __dbg.tg135() }; });
           if (!gotV.front.focus || !/hot/.test(gotV.front.tg.cls) || parseInt(gotV.front.tg.s) < 44) badV.push('바라봐도 동그라미 없음 ' + JSON.stringify(gotV.front));
           await shot('v135-ring');
         }

@@ -48,9 +48,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes tg135b{from{margin-top:0}to{margin-top:-7px}}
 body.bino134 #tg135,body.ovOn118 #tg135{display:none!important}
 /* 7) 사육장: 폴드 펼친 화면·태블릿에서 수조 그림이 목록 칸을 0으로 밀어내지 않게 */
-#pets #pList{flex:1 0 auto;min-height:118px}
+#pets #pList{flex:1 1 0;min-height:120px}#pets .card{overflow-y:auto}
 #pets .pr>button{min-height:48px;min-width:64px}
-@media (min-width:600px) and (min-height:480px){#pets #tv{width:min(100%,max(260px,calc((min(94vh,920px) - 480px)*1.6)))}}
+@media (min-width:600px) and (min-height:480px){#pets #tv{width:min(100%,max(260px,calc((min(94vh,920px) - 480px)*1.6)))!important;height:auto!important}}
 </style>`);
 const TG135=document.createElement('div');TG135.id='tg135';TG135.innerHTML='<div class="r"></div><div class="a">▼</div>';document.body.appendChild(TG135);
 V135.last=null;
