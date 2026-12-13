@@ -531,6 +531,53 @@ try {
         await open();
         gotG.shiny = await P(() => { const r = document.querySelector('#g1300 .g1300-dex'); return r ? r.innerText.split('\n')[0] : ''; });
         if (!/반짝이 색 친구 \d+\/\d+/.test(gotG.shiny)) badG.push('도감을 다 모았는데 반짝이 진행이 없음: ' + gotG.shiny);
+        // v1.32 반짝이 도감: 길잡이 반짝이 버튼 → 도감 '✨ 반짝이' 탭, 15종 카드(못 만난 건 그림자), 진행·보상 칸, 자세히 보기, 업적 5종·전체
+        {
+          const badS = [];
+          try {
+            if (!(await P(() => !!window.__dbg.SH1320))) throw new Error('SH1320 없음 (반짝이 도감 없음)');
+            const snapS = await snap();
+            gotG.sh = await P(() => { const r = document.querySelector('#g1300 .g1300-dex'); r.querySelector('button').click(); const tab = document.querySelector('#dTabs button.on');
+              const cards = [...document.querySelectorAll('#dGrid .dc[data-sh]')]; const tb = document.querySelector('#dTabs [data-r="shiny"]');
+              return { dex: document.querySelector('#dex').classList.contains('on'), tab: tab && tab.dataset.r, n: cards.length, N: __dbg.SH1320.length, sil: cards.filter(c => c.querySelector('img.sil')).length,
+                got: __dbg.shinyDex1320(), head: (document.querySelector('.shHead') || {}).innerText || '', ms: document.querySelectorAll('.shMs span').length, tabH: tb ? tb.offsetHeight : 0,
+                ov: document.querySelector('#dGrid').scrollWidth - document.querySelector('#dGrid').clientWidth }; });
+            if (!gotG.sh.dex || gotG.sh.tab !== 'shiny') badS.push('반짝이 버튼 → 반짝이 탭이 안 열림 ' + JSON.stringify(gotG.sh));
+            if (gotG.sh.N < 15 || gotG.sh.n !== gotG.sh.N) badS.push('반짝이 카드 수가 다름 ' + gotG.sh.n + '/' + gotG.sh.N);
+            if (gotG.sh.sil !== gotG.sh.N - gotG.sh.got) badS.push('못 만난 반짝이 그림자 수가 다름 ' + gotG.sh.sil + ' 기대 ' + (gotG.sh.N - gotG.sh.got));
+            if (gotG.sh.ms !== 4 || !new RegExp(gotG.sh.got + '/' + gotG.sh.N).test(gotG.sh.head)) badS.push('진행·보상 칸이 이상함 ' + gotG.sh.head.slice(0, 60) + ' ms ' + gotG.sh.ms);
+            if (gotG.sh.tabH < 48) badS.push('반짝이 탭 버튼이 48dp보다 작음 ' + gotG.sh.tabH);
+            if (gotG.sh.ov > 1) badS.push('반짝이 도감이 가로로 넘침 ' + gotG.sh.ov);
+            // 반짝이 6종을 모은 기록으로: 진행 6/N, 5종 업적 달성 값, 카드 자세히 보기(원래 색과 비교)
+            gotG.sh2 = await P(() => { const s = __dbg.save; __dbg.SH1320.forEach((sp, i) => { s.dex[sp.id].rare = i < 6; }); __dbg.renderShinyDex1320();
+              const a5 = __dbg.ACH.find(a => a.id === 'rare5'), aa = __dbg.ACH.find(a => a.id === 'rareall'); const c = document.querySelector('#dGrid .dc.has[data-sh]'); c.click();
+              return { got: __dbg.shinyDex1320(), head: document.querySelector('.shHead').innerText.split('\n')[0], ok5: !!a5 && a5.f() >= a5.g, okAll: !!aa && aa.f() < aa.g && aa.ti === '무지개 도감 박사',
+                dd: document.querySelector('#dd').classList.contains('on'), name: document.querySelector('#ddName').textContent, cmp: document.querySelectorAll('#ddCmp1320.on img').length }; });
+            if (gotG.sh2.got !== 6 || !/6\/\d+/.test(gotG.sh2.head)) badS.push('반짝이 6종 진행이 안 보임 ' + JSON.stringify(gotG.sh2));
+            if (!gotG.sh2.ok5 || !gotG.sh2.okAll) badS.push('반짝이 업적(5종·전체)이 이상함 ' + JSON.stringify(gotG.sh2));
+            if (!gotG.sh2.dd || !/^✨ /.test(gotG.sh2.name) || /\?\?\?/.test(gotG.sh2.name) || gotG.sh2.cmp !== 2) badS.push('반짝이 자세히 보기가 이상함 ' + JSON.stringify(gotG.sh2));
+            // 다른 지역 탭으로 돌아가 일반 카드를 누르면 비교 칸이 숨고 원래 자세히 보기
+            gotG.sh3 = await P(() => { document.querySelector('#dd').classList.remove('on'); document.querySelector('#dTabs [data-r="korea"]').click(); const c = document.querySelector('#dGrid .dc[data-s]'); c.click();
+              return { tab: (document.querySelector('#dTabs button.on') || {}).dataset?.r, dd: document.querySelector('#dd').classList.contains('on'), cmp: document.querySelectorAll('#ddCmp1320.on').length, sh: !!document.querySelector('#dTabs [data-r="shiny"]') }; });
+            if (gotG.sh3.tab !== 'korea' || !gotG.sh3.dd || gotG.sh3.cmp || !gotG.sh3.sh) badS.push('반짝이 탭 뒤 일반 도감이 이상함 ' + JSON.stringify(gotG.sh3));
+            if (errs.length) badS.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+            void snapS;
+          } catch (e) { badS.push(e.message.split('\n')[0]); }
+          // v1.32 폰 가로(800×360) 힘겨루기·릴 감기 미니게임: '지금!/감기!' 버튼이 화면 안에 다 보이고 48dp 이상 (고치기 전: 아래로 16~36px 잘림)
+          {
+            const badM = []; let mgR = null;
+            try {
+              await P(() => { document.querySelector('#dd').classList.remove('on'); document.querySelector('#dex').classList.remove('on'); });
+              mgR = await P(() => { const out = {}; for (const how of ['swing', 'scoop']) { const c = __dbg.crs().find(c => !c.gone && (how === 'scoop' ? c.sp.mode === 'swim' : c.sp.mode !== 'swim')) || __dbg.crs()[0];
+                __dbg.MG.on = false; __dbg.startMG(c, how); const b = document.querySelector('#mgTap').getBoundingClientRect(), cd = document.querySelector('#mg .card').getBoundingClientRect();
+                out[how] = { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), card: Math.round(cd.bottom), vh: innerHeight };
+                __dbg.MG.on = false; document.querySelector('#mg').classList.remove('on'); } return out; });
+              for (const k of ['swing', 'scoop']) { const r = mgR[k]; if (r.top < 0 || r.bottom > r.vh || r.h < 48 || r.card > r.vh) badM.push(k + ' 버튼이 잘림 ' + JSON.stringify(r)); }
+            } catch (e) { badM.push(e.message.split('\n')[0]); }
+            check('미니게임 800×360: 힘겨루기·릴 감기 버튼이 화면 안·48dp', !badM.length, badM.length ? badM.join(' / ') : JSON.stringify(mgR));
+          }
+          check('반짝이 도감: 길잡이 → ✨ 반짝이 탭·카드·그림자·진행과 보상 칸·자세히 보기·업적 5종/전체', !badS.length, badS.length ? badS.slice(0, 4).join(' / ') : JSON.stringify({ n: gotG.sh.n, sil: gotG.sh.sil, head: gotG.sh2.head, name: gotG.sh2.name }).slice(0, 300));
+        }
         // 진행 데이터 내보내기(test/progress.mjs용)
         gotG.prog = await P(() => { const d = __dbg.prog1300(); return { sp: d.sp.length, ach: d.ach.length, ups: d.ups.length, veh: d.veh.length }; });
         if (!(gotG.prog.sp > 100 && gotG.prog.ach > 50 && gotG.prog.ups >= 4 && gotG.prog.veh >= 6)) badG.push('prog1300 데이터가 이상함 ' + JSON.stringify(gotG.prog));
