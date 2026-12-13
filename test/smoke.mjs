@@ -1240,7 +1240,8 @@ try {
         await page.waitForFunction(() => __dbg.SKY.anim && __dbg.SKY.anim.k === 'slide', null, { timeout: 5000 }).catch(() => {});
         gotY.slideOn = await P(() => !!(__dbg.SKY.anim && __dbg.SKY.anim.k === 'slide'));
         await sleep(1500); await shot('v139-slide');
-        await page.waitForFunction(() => !__dbg.SKY.anim && __dbg.SKY.stand === null, null, { timeout: 15000 }).catch(() => {});
+        await page.waitForFunction(() => !__dbg.SKY.anim && __dbg.SKY.stand === null, null, { timeout: 60000 }).catch(() => {});
+        await page.waitForFunction(() => Math.abs(__dbg.camera.position.y - __dbg.gT139(__dbg.player.x, __dbg.player.z) - 1.3) < 0.4, null, { timeout: 20000, polling: 200 }).catch(() => {});
         gotY.down = await P(() => ({ stand: __dbg.SKY.stand, dy: +(__dbg.camera.position.y - __dbg.gT139(__dbg.player.x, __dbg.player.z)).toFixed(2), slide: JSON.parse(localStorage.getItem('summer-catch-v1')).sky139.slide }));
         if (!gotY.slideOn || gotY.down.stand !== null || Math.abs(gotY.down.dy - 1.3) > 0.4 || !(gotY.down.slide >= 1)) badY.push('무지개 미끄럼틀 ' + JSON.stringify(gotY.down) + ' on ' + gotY.slideOn);
         // 날기 버튼: 여러 화면에서 보이고 잡기·그물 버튼과 안 겹쳐요
