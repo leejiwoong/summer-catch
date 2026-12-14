@@ -1311,8 +1311,12 @@ try {
           const r = []; for (let i = 0; i < 3; i++) { c.cool = 0; c.sk140.tired = 0; __dbg.sk140Flee(c); r.push(c.sk140.tired > 0 ? 'T' : c.flee > 0 ? 'F' : '-'); if (i < 2) { c.flee = 0; } } return r.join(''); });
         if (gotD.flee !== 'FFT') badD.push('달아나기·숨 고르기 ' + gotD.flee);
         for (let k = 0; k < 6 && !(await P(() => !!document.querySelector('#catch.on,#mg.on'))); k++) {
-          await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { catch: 1 }); c._still = 1; } for (const o of [...__dbg.crs()]) if (o !== c && !o.gone && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 25) __dbg.removeCreature(o); c.sk140.tired = 60; c.vel.set(0, 0, 0); c.target.copy(c.pos);
-            const a = Math.random() * 6.283; p.x = c.pos.x + Math.sin(a) * 1.6; p.z = c.pos.z + Math.cos(a) * 1.6; __dbg.SKY.py = c.pos.y + c.h * 0.45 - 1.3; });
+          await P(k => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player; if (!c) return; if (!c._still) { c.sp = Object.assign(Object.create(c.sp), { catch: 1 }); c._still = 1; } for (const o of [...__dbg.crs()]) if (o !== c && !o.gone && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 25) __dbg.removeCreature(o); c.sk140.tired = 60; c.vel.set(0, 0, 0); c.target.copy(c.pos);
+            const a = k * 1.047 + 0.3; p.x = c.pos.x + Math.sin(a) * 1.6; p.z = c.pos.z + Math.cos(a) * 1.6;
+            /* 하늘 섬 땅보다 충분히 높은 곳에서 시험해요(섬 땅이 눈과 드래곤 사이를 가리면 못 잡는 게 맞아요) */
+            let gh = -99; for (let t = 0; t <= 4; t++) { const x = p.x + (c.pos.x - p.x) * t / 4, z = p.z + (c.pos.z - p.z) * t / 4; gh = Math.max(gh, __dbg.heightAt(x, z)); }
+            if (c.pos.y < gh + 3.5) { c.pos.y = gh + 3.5; c.target.copy(c.pos); }
+            __dbg.SKY.py = c.pos.y + c.h * 0.45 - 1.3; }, k);
           for (let j = 0; j < 25; j++) {
             const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
             if (f) break; await sleep(300);
@@ -1322,7 +1326,7 @@ try {
           await page.waitForFunction(() => !!document.querySelector('#catch.on,#mg.on'), null, { timeout: 9000 }).catch(() => {});
         }
         gotD.caught = await P(() => document.querySelector('#catch.on') ? 'catch' : document.querySelector('#mg.on') ? 'mg' : '');
-        if (!gotD.caught) badD.push('날아가서 하늘 드래곤 잡기 실패 ' + JSON.stringify(await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); return { focus: !!(__dbg.focus && __dbg.focus.sk140), fly: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), cy: c ? +c.pos.y.toFixed(1) : null, camY: +__dbg.camera.position.y.toFixed(1) }; })));
+        if (!gotD.caught) badD.push('날아가서 하늘 드래곤 잡기 실패 ' + JSON.stringify(await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); const cam = __dbg.camera.position; return { focus: !!(__dbg.focus && __dbg.focus.sk140), fly: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), cy: c ? +c.pos.y.toFixed(1) : null, camY: +cam.y.toFixed(1), camG: +__dbg.heightAt(cam.x, cam.z).toFixed(1), cG: c ? +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(1) : null, st: c ? c.state : null, vis: c ? c.mesh.visible : null }; })));
         if (gotD.caught === 'catch') { gotD.cname = await P(() => document.querySelector('#cName')?.textContent || ''); await sleep(500); await shot('v140-caught'); await page.click('#bKeep').catch(() => {}); await sleep(800); gotD.dex = await P(() => !!__dbg.save.dex.skydragon); if (!gotD.dex) badD.push('도감에 하늘 드래곤 없음 (잡은 친구: ' + gotD.cname + ')'); }
         await closeOv();
         // 도감 신비한 친구 그림
