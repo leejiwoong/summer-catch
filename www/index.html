@@ -884,7 +884,13 @@ const REGIONS={
    paths:[[[-54,50],[-30,30],[-4,6]]],
    pal:{a:0xc8693a,b:0xb35a30,fa:0xc8693a,fb:0xb35a30,dirt:0xa34a28,sand:0xc89a6a,bed:0x7a5a40,rim:0x9a4a2a,grass:0x8f9a48},
    sky:{top:0x2f80d0,bot:0xf2dac2,fog:0xeccaa8,near:55,far:200,hs:0xfff0e0,hg:0x9a5a3a},water:{sh:0x8ab4a4,dp:0x2f6a6a},
-   stones:[['bluetongue',25],['thorny',15],[null,35]],art:'linear-gradient(#2f80d0,#f2dac2 50%,#c8693a 51%,#8a3a1a)'}
+   stones:[['bluetongue',25],['thorny',15],[null,35]],art:'linear-gradient(#2f80d0,#f2dac2 50%,#c8693a 51%,#8a3a1a)'},
+ rockies:{id:'rockies',name:'캐나다 로키 산맥',flag:'북아메리카 · 캐나다',desc:'눈 덮인 봉우리와 옥빛 빙하 호수, 가문비나무 숲이 있는 높은 산',terrain:'rockies',
+   river:{a:9,b:5,c:6,f1:26,f2:10,ph:0.9,w:3.4},pond:{x:-36,z:-22,r:13},air:[58,54],spawn:[50,46,-2.4],arrive:[50,46,-2.4],camp:[38,32],
+   paths:[[[56,52],[38,32],[22,14],[-4,-6],[-22,-14]]],
+   pal:{a:0x6fa84a,b:0x8cbc5a,fa:0x8a8c86,fb:0x9a9a92,dirt:0x9a8466,sand:0xbab4a0,bed:0x6f7a78,rim:0xeef3f8,grass:0x6fa84a},
+   sky:{top:0x3a88e0,bot:0xd8ecfa,fog:0xd2e6f2,near:50,far:190,hs:0xe8f4ff,hg:0x5a7a5a},water:{sh:0x5ad8d0,dp:0x117a86},
+   stones:[['woodfrog',18],[null,34]],art:'linear-gradient(#3a88e0,#d8ecfa 48%,#6fa84a 49%,#2f5a32)'}
 };
 let REG,RV,RW=0,POND,AIR,VIL,PATHS,CAMP,PC={};
 function setRegion(id){REG=REGIONS[id]||REGIONS.korea;RV=REG.river;RW=RV?RV.w:0;POND=REG.pond;AIR={x:REG.air[0],z:REG.air[1]};VIL=REG.vil?{x:REG.vil[0],z:REG.vil[1]}:null;PATHS=REG.paths;CAMP=REG.camp?{x:REG.camp[0],z:REG.camp[1]}:null;for(const k in REG.pal)PC[k]=C(REG.pal[k]);}
@@ -896,12 +902,14 @@ function baseH(x,z){
   if(t==='korea'){h=0.55*Math.sin(x*0.045)*Math.cos(z*0.05)+0.35*Math.sin(x*0.11+z*0.07)+0.2*Math.cos(x*0.23-z*0.19);h+=smooth(-20,-75,z)*3.2;}
   else if(t==='jungle'){h=0.9*Math.sin(x*0.05)*Math.cos(z*0.045)+0.55*Math.sin(x*0.12+z*0.09)+0.3*Math.cos(x*0.27-z*0.21)+2.6*Math.max(0,Math.sin(x*0.03+1)*Math.cos(z*0.028-0.5));}
   else if(t==='savanna'){h=0.6*Math.sin(x*0.03)*Math.cos(z*0.035)+0.4*Math.sin(x*0.08+z*0.05)+0.15*Math.cos(x*0.2-z*0.17);}
+  else if(t==='rockies'){h=0.7*Math.sin(x*0.04)*Math.cos(z*0.045)+0.45*Math.sin(x*0.1+z*0.08)+0.25*Math.cos(x*0.21-z*0.17)+0.3;
+    h+=smooth(-30,-78,z)*(4.6+1.6*Math.sin(x*0.06))+smooth(-36,-80,x)*smooth(30,-10,z)*3.2+1.6*Math.max(0,Math.sin(x*0.033+0.6)*Math.cos(z*0.031+1.2));}
   else if(t==='outback'){h=0.5*Math.sin(x*0.05+Math.cos(z*0.04))+0.3*Math.sin(z*0.09)+0.2*Math.cos(x*0.17)+0.4;const dp=Math.hypot(x-POND.x,z-POND.z),f=smooth(POND.r+3,POND.r+18,dp);h=h*f+0.15*(1-f);}
   else{const d=Math.pow(Math.abs(Math.sin(x*0.045+Math.sin(z*0.03)*1.5)),1.5);h=1.9*d+0.8*Math.sin(z*0.07+x*0.02)+0.35*Math.sin(x*0.15)*Math.cos(z*0.13)+0.6;const dp=Math.hypot(x-POND.x,z-POND.z),f=smooth(POND.r+3,POND.r+24,dp);h=h*f+0.15*(1-f);}
   if(VIL){const f=smooth(10,22,Math.hypot(x-VIL.x,z-VIL.z));h=h*f+0.3*(1-f);}
   if(CAMP){const f=smooth(6,12,Math.hypot(x-CAMP.x,z-CAMP.z));h=h*f+0.35*(1-f);}
   {const f=smooth(11,19,Math.hypot(x-AIR.x,z-AIR.z));h=h*f+0.3*(1-f);}
-  h+=smooth(80,98,Math.max(Math.abs(x),Math.abs(z)))*(t==='desert'||t==='outback'?7:10);
+  h+=smooth(80,98,Math.max(Math.abs(x),Math.abs(z)))*(t==='desert'||t==='outback'?7:t==='rockies'?15:10);
   return h;
 }
 function heightAt(x,z){
@@ -921,6 +929,7 @@ function groundColor(x,z,h,out){
   if(t==='korea'){const f=smooth(-16,-32,z);if(f>0){_c2.copy(PC.fa).lerp(PC.fb,n);out.lerp(_c2,f);}}
   else if(t==='jungle'){const n2=0.5+0.5*Math.sin(x*0.13-z*0.11);_c2.copy(PC.fa).lerp(PC.fb,n);out.lerp(_c2,n2*0.6);}
   else if(t==='savanna'){const n2=0.5+0.5*Math.sin(x*0.07+Math.cos(z*0.06)*2);_c2.copy(PC.fa).lerp(PC.fb,n);out.lerp(_c2,smooth(0.55,0.9,n2)*0.6);out.lerp(PC.fa,smooth(9,3,nearWater(x,z))*0.6);}
+  else if(t==='rockies'){const n2=0.5+0.5*Math.sin(x*0.17-z*0.13);out.multiplyScalar(0.9+n2*0.14);_c2.copy(PC.fa).lerp(PC.fb,n);out.lerp(_c2,smooth(3.6,5.4,h)*0.85);out.lerp(PC.rim,smooth(6.2,8.4,h+n2*0.8)*0.95);}
   else{const dp=Math.hypot(x-POND.x,z-POND.z);out.lerp(PC.grass,smooth(POND.r+10,POND.r+3,dp)*0.85);if(t==='outback'){const n3=0.5+0.5*Math.sin(x*0.21+z*0.17);out.multiplyScalar(0.92+n3*0.12);}}
   out.lerp(PC.rim,smooth(80,96,Math.max(Math.abs(x),Math.abs(z)))*0.7);
   out.lerp(PC.dirt,smooth(2.2,1.0,pathDist(x,z))*0.9);
@@ -973,6 +982,7 @@ const AW={
  jungle:{trees:[['tree_a',.35],['tree_c',.4],['tree_b',.25]],th:[12,18],tin:12,bh:[7,10],reeds:[1.3,2.2],pond:[1.0,1.6],fl:[0.8,1.3],bush:[1.2,1.9],sc:[0.9,1.4],rock:[1.1,1.8],nf:40,nb:22,ns:30,nr:10,wz:[0.24,0.26,0.2]},
  desert:{trees:[['tree_a',.45],['tree_b',.3],['tree_c',.25]],th:[6,10],tin:14,bh:[7,10],reeds:[1.2,1.9],pond:[0.8,1.2],fl:[0.7,1.1],bush:[0.9,1.4],sc:[0.5,0.8],rock:[1.0,1.8],nf:26,nb:18,ns:22,nr:14,wz:[0.4,0.22,0.22]},
  savanna:{trees:[['tree_a',.5],['tree_b',.2],['tree_c',.3]],th:[8,13],tin:12,bh:[7,10],reeds:[1.4,2.2],pond:[0.8,1.2],fl:[0.7,1.2],bush:[1.0,1.6],sc:[0.8,1.3],rock:[1.4,2.4],nf:30,nb:16,ns:40,nr:8,wz:[0.24,0.2,0.2]},
+ rockies:{trees:[['tree_a',.42],['tree_b',.38],['tree_c',.2]],th:[10,16],tin:14,bh:[7,10],reeds:[1.1,1.7],pond:[0.8,1.2],fl:[0.6,1.0],bush:[0.8,1.3],sc:[0.6,1.0],rock:[1.2,2.2],nf:40,nb:16,ns:30,nr:14,wz:[0.24,0.2,0.2]},
  outback:{trees:[['tree_a',.4],['tree_b',.35],['tree_c',.25]],th:[8,13],tin:12,bh:[7,10],reeds:[1.2,1.9],pond:[0.8,1.2],fl:[0.7,1.1],bush:[0.9,1.4],sc:[0.6,1.0],rock:[1.0,1.8],nf:30,nb:18,ns:34,nr:12,wz:[0.26,0.22,0.2]}};
 function buildArtWorld(pick,clear){const c=AW[REG.terrain]||AW.savanna;
   const tk=()=>{let u=Math.random();for(const [k,w] of c.trees){if((u-=w)<=0)return k;}return c.trees[0][0];};
@@ -1139,6 +1149,7 @@ function buildTrees(){
     for(let i=0;i<3000&&tr.filter(o=>o.kind==='baobab').length<7;i++){const x=R(-80,80),z=R(-80,80);if(bad(x,z)||!farFrom(x,z,tr,12))continue;addTree(x,z,'baobab');}
   }else if(t==='outback'){
     for(let i=0;i<8000&&tr.length<62;i++){const x=R(-86,86),z=R(-86,86);if(isWater(x,z)||nearWater(x,z)<2.5||pathDist(x,z)<3||Math.hypot(x-AIR.x,z-AIR.z)<22||Math.hypot(x-CAMP.x,z-CAMP.z)<9)continue;if(nearWater(x,z)>28&&Math.random()<0.6)continue;if(!farFrom(x,z,tr,6))continue;addTree(x,z,'euc');}
+  }else if(t==='rockies'){rkTrees143();return;
   }else{
     for(let i=0;i<400&&tr.length<18;i++){const a=R(0,6.283),r=R(POND.r+1.5,POND.r+9),x=POND.x+Math.cos(a)*r,z=POND.z+Math.sin(a)*r;if(isWater(x,z)||!farFrom(x,z,tr,3.5))continue;addTree(x,z,'palm');}
     for(let i=0;i<5;i++){const a=R(0,6.283),x=CAMP.x+Math.cos(a)*R(7,11),z=CAMP.z+Math.sin(a)*R(7,11);if(farFrom(x,z,tr,3))addTree(x,z,'palm');}
@@ -1207,6 +1218,7 @@ function buildPlants(){
   let gCfg=t==='korea'?{N:7000,g:bladeGeo(4,0.32,0.55,0.03,[0.2,0.38,0.1],[0.72,0.92,0.4],0.12),h:[0.2,0.3],l:[0.44,0.62]}
     :t==='jungle'?{N:5000,g:bladeGeo(4,0.4,0.72,0.035,[0.12,0.28,0.08],[0.45,0.75,0.3],0.16),h:[0.25,0.33],l:[0.35,0.5]}
     :t==='savanna'?{N:8500,g:bladeGeo(4,0.5,0.95,0.03,[0.55,0.45,0.2],[0.92,0.82,0.5],0.2),h:[0.1,0.14],l:[0.5,0.62]}
+    :t==='rockies'?{N:6000,g:bladeGeo(4,0.28,0.5,0.03,[0.18,0.34,0.12],[0.6,0.84,0.42],0.12),h:[0.22,0.3],l:[0.4,0.56]}
     :t==='outback'?{N:1600,g:bladeGeo(4,0.25,0.45,0.02,[0.4,0.45,0.2],[0.75,0.8,0.4],0.15),h:[0.18,0.25],l:[0.45,0.55]}
     :{N:2600,g:bladeGeo(5,0.25,0.5,0.02,[0.45,0.4,0.2],[0.85,0.78,0.45],0.16),h:[0.1,0.16],l:[0.5,0.65]};
   const grass=IM(gCfg.g,gm,gCfg.N);let n=0;
@@ -1265,8 +1277,8 @@ function buildPlants(){
   }
   reed.count=rn;cat.count=stk.count=cn;[reed,cat,stk].forEach(o=>{o.receiveShadow=true;world.add(o);});QA.reed={m:reed,n:rn};
   // 꽃
-  const FN=t==='korea'?380:t==='jungle'?260:t==='savanna'?120:t==='outback'?150:90;
-  const FC=t==='savanna'?[0xffd23f,0xffffff,0xff9a3d]:t==='outback'?[0xff7ab0,0xffd23f,0xffffff,0xb070ff]:t==='korea'?[0xffffff,0xfff07a,0xd9a6ff,0xff9fc2,0xffffff,0xffd34d]:t==='jungle'?[0xff3b3b,0xff8c1a,0xff5fa8,0xffd23f,0xb34dff]:[0xff7aa8,0xffd23f,0xffffff];
+  const FN=t==='korea'?380:t==='jungle'?260:t==='savanna'?120:t==='outback'?150:t==='rockies'?300:90;
+  const FC=t==='rockies'?[0x7a6aff,0xd94ad0,0xffffff,0xffd23f,0x5a8aff,0xff7ab8]:t==='savanna'?[0xffd23f,0xffffff,0xff9a3d]:t==='outback'?[0xff7ab0,0xffd23f,0xffffff,0xb070ff]:t==='korea'?[0xffffff,0xfff07a,0xd9a6ff,0xff9fc2,0xffffff,0xffd34d]:t==='jungle'?[0xff3b3b,0xff8c1a,0xff5fa8,0xffd23f,0xb34dff]:[0xff7aa8,0xffd23f,0xffffff];
   const fs=t==='jungle'?1.8:1;
   const head=IM(new T.IcosahedronGeometry(0.075*fs,0),new T.MeshPhongMaterial({flatShading:true,shininess:0,specular:0x000000}),FN);
   const stem=IM(new T.CylinderGeometry(0.008,0.012,0.38,4).translate(0,0.19,0),new T.MeshLambertMaterial({color:0x4d8a2a}),FN);let f=0;
@@ -1337,6 +1349,8 @@ function buildStructures(){
       propTable(x-1,z-2.2,0);}
     else if(t==='savanna'){propTent(x+2,z,0,0x9aa070,'wall');solidBox(x+2,z,1.8,1.5,0);
       const jx=x-3.5,jz=z+2.5;propJeep(jx,jz);solidBox(jx,jz,1.0,1.8,0);}
+    else if(t==='rockies'){propTent(x+2,z,0,0xd0402a,'ridge');solidBox(x+2,z,1.6,1.6,0);
+      propCrates(x-1.9,z+2);solidBox(x-1.8,z+2,0.6,0.6,0);rkCabin143(mb,x-7,z+5,0);solidBox(x-7,z+5,2.6,2.1,0);}
     else if(t==='outback'){propTent(x+2,z,0,0x3f8aaa,'ridge');solidBox(x+2,z,1.6,1.6,0);
       const wx=x-4,wz=z+3;for(const a of[[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])mb.seg('flat',[wx+a[0],y,wz+a[1]],[wx+a[0]*0.2,y+6,wz+a[1]*0.2],0.06,0x8a8a8a);
       for(let i=0;i<8;i++){const a=i/8*6.283;mb.put('flat',GEO.box,0xd8d8d0,[wx+Math.cos(a)*0.7,y+6.2+Math.sin(a)*0.7,wz+0.25],[0.25,1.4,0.03],[0,0,a+Math.PI/2]);}
@@ -1352,6 +1366,7 @@ function buildStructures(){
     W.plane={x,z,prop:plane.getObjectByName('prop')};W.solids.push({x,z,hx:0.8,hz:3.2,ry},{x:x+0.4*sn,z:z+0.4*cs,hx:3.6,hz:0.7,ry});}
   // 먼 산
   if(t==='outback'){const a=-0.7,r=185;mb.put('flat',GEO.sph,0xb8502a,[Math.cos(a)*r,-6,Math.sin(a)*r],[70,28,32],[0,a,0]);}
+  if(t==='rockies')rkPeaks143(mb);
   for(let i=0;i<0;i++){const a=i/22*6.283,r=R(190,240),hh=t==='desert'||t==='outback'?R(18,45):t==='savanna'?R(15,40):R(35,85);
     if(t==='outback')mb.put('flat',GEO.sph,new T.Color().setHSL(R(0.02,0.05),0.5,R(0.4,0.5)),[Math.cos(a)*r,-4,Math.sin(a)*r],[R(30,55),hh,R(30,55)]);
     else if(t==='savanna')mb.put('flat',new T.ConeGeometry(1,1,7),new T.Color().setHSL(R(0.1,0.16),0.25,R(0.42,0.5)),[Math.cos(a)*r,hh/2-4,Math.sin(a)*r],[R(70,110),hh,R(70,110)],[0,R(0,3),0]);
@@ -1366,6 +1381,7 @@ function buildZones(){
   for(let i=0;i<6000&&ZS.meadow.length<700;i++){const x=R(-86,86),z=R(t==='korea'?-18:-86,86),h=heightAt(x,z);if(!ok(x,z,h))continue;ZS.meadow.push({p:new T.Vector3(x,h,z)});}
   if(t==='korea')for(let i=0;i<4000&&ZS.forest.length<400;i++){const x=R(-86,86),z=R(-86,-24),h=heightAt(x,z);if(!ok(x,z,h))continue;ZS.forest.push({p:new T.Vector3(x,h,z)});}
   if(t==='jungle')ZS.forest=ZS.meadow;
+  if(t==='rockies'){ZS.forest=ZS.meadow.filter(m=>W.trees.some(o=>Math.abs(o.x-m.p.x)<7&&Math.abs(o.z-m.p.z)<7));if(ZS.forest.length<40)ZS.forest=ZS.meadow;}
   for(let i=0;i<4000&&ZS.bank.length<350;i++){let x,z;if(RV&&Math.random()<0.7){z=R(-60,80);x=riverX(z)+(Math.random()<.5?-1:1)*R(RW+0.4,RW+2.6);}else{const a=R(0,6.28),r=R(POND.r+0.3,POND.r+2.5);x=POND.x+Math.cos(a)*r;z=POND.z+Math.sin(a)*r;}
     const h=heightAt(x,z);if(h<WATER_Y+0.02||Math.abs(x)>86||Math.abs(z)>86)continue;ZS.bank.push({p:new T.Vector3(x,h,z)});}
   if(RV)for(let i=0;i<3000&&ZS.stream.length<400;i++){const z=R(-70,82),x=riverX(z)+R(-RW+0.6,RW-0.6);if(!isDeep(x,z))continue;ZS.stream.push({p:new T.Vector3(x,WATER_Y,z)});}
@@ -1879,6 +1895,24 @@ SPECIES.push(
 {id:'kookaburra',reg:'outback',name:'쿠카부라',grp:4,mode:'bird',zones:['meadow'],time:'day',min:40,max:47,n:2,tier:2,catch:.4,food:'meat',b:{alt:[2,6],r:[5,10],v:6,ff:6,gl:.4,land:.75,lz:['rock','meadow'],shy:4.5,low:.3,dodge:.2,span:1.4,call:'laugh'},fact:'“쿠쿠쿠 카카카!” 사람이 크게 웃는 것 같은 소리로 울고, 세상에서 가장 큰 물총새 무리예요.',hint:'낮 · 바위와 들판 (웃음소리를 따라가요)'},
 {id:'wedgetail',reg:'outback',name:'쐐기꼬리수리',grp:4,mode:'bird',zones:['meadow'],time:'day',min:90,max:105,n:1,tier:4,hp:6,catch:0,food:'meat',b:{alt:[14,24],r:[10,20],v:8.5,ff:2.4,gl:.85,land:.35,lz:['rock','meadow'],shy:8,low:.05,stoop:.4,big:1,dodge:.15,span:2.2,call:'screech'},fact:'호주에서 가장 큰 맹금류예요. 쐐기 모양 꼬리로 방향을 잡고 아주 높이까지 날아올라요.',hint:'낮 · 아웃백 높은 하늘 (내려올 때를 노려요)'},
 {id:'galah',reg:'outback',name:'갈라',grp:4,mode:'bird',zones:['meadow'],time:'day',min:34,max:37,n:4,tier:1,catch:.35,food:'nut',b:{alt:[3,9],r:[6,12],v:7.5,ff:7,gl:.3,land:.7,lz:['meadow'],shy:5,low:.2,flock:5,dodge:.2,span:1.9,call:'squawk'},fact:'분홍색과 회색의 앵무새예요. 장난꾸러기라 나뭇가지에 거꾸로 매달려 빙글빙글 돌기도 해요.',hint:'낮 · 들판 땅 위 (무리 지어 씨앗을 먹어요)'});
+/* ---- v1.43 캐나다 로키 산맥 친구 13종 ---- */
+SPECIES.push(
+{id:'grizzly',reg:'rockies',name:'회색곰',grp:2,mode:'beast',zones:['forest','meadow'],time:'any',min:180,max:250,n:1,tier:4,c:{type:'bear'},hp:12,aggro:9,dmg:2,ws:0.8,rs:5.5,ds:.0065,mx:1.8,food:'fruit',dmgMsg:'회색곰의 앞발 펀치! 아야!',fact:'어깨에 커다란 근육 혹이 솟아 있어요. 강에서 연어를 낚아채 먹고, 겨울 내내 굴에서 겨울잠을 자요.',hint:'숲과 산기슭 (아주 위험!)'},
+{id:'dallsheep',reg:'rockies',name:'흰큰뿔양',grp:2,mode:'beast',zones:['rock','meadow'],time:'day',min:130,max:170,n:2,tier:3,c:{type:'bighorn'},hp:5,retaliate:1,ws:0.7,rs:5,ds:.0075,mx:1.5,near:4,far:9,food:'leaf',dmgMsg:'흰큰뿔양이 박치기! 쿵!',fact:'온몸이 눈처럼 하얀 산양이에요. 수컷은 노란빛 뿔이 돌돌 말려 있고, 가파른 바위 절벽을 겅중겅중 뛰어다녀요.',hint:'낮 · 높은 바위 언덕'},
+{id:'beaver',reg:'rockies',name:'비버',grp:2,mode:'beast',zones:['bank'],time:'any',min:80,max:110,n:2,tier:2,c:{type:'capy'},hp:4,ws:0.5,rs:3.2,ds:.009,near:2,far:5,food:'leaf',fact:'튼튼한 앞니로 나무를 쓰러뜨려 개울에 둑을 쌓아요. 넓적한 꼬리로 물을 탁 쳐서 친구들에게 위험을 알려요.',hint:'개울과 호숫가'},
+{id:'graywolf',reg:'rockies',name:'회색늑대',grp:2,mode:'beast',zones:['meadow','forest'],time:'any',min:110,max:150,n:2,tier:3,c:{type:'coyote'},hp:6,aggro:9,ws:1,rs:6,ds:.008,mx:1.5,food:'meat',dmgMsg:'회색늑대에게 물렸어요!',fact:'가족끼리 무리를 지어 살아요. 밤에 “아우우~” 길게 울어서 멀리 있는 가족과 이야기해요.',hint:'숲과 초원 (조심!)'},
+{id:'elk',reg:'rockies',name:'엘크',grp:2,mode:'beast',zones:['meadow','bank'],time:'day',min:200,max:250,n:2,tier:2,c:{type:'deer'},hp:5,ws:0.8,rs:6.5,ds:.0065,mx:1.7,near:4.5,far:10,food:'leaf',fact:'사슴 무리에서 아주 큰 편이에요. 가을이면 수컷이 피리 같은 소리로 울고, 커다란 뿔은 해마다 빠졌다가 다시 자라요. 이 친구는 뿔이 없는 암컷이에요.',hint:'낮 · 초원과 물가 (겁이 많아요)'},
+{id:'marmot',reg:'rockies',name:'회색마멋',grp:2,mode:'beast',zones:['rock','meadow'],time:'day',min:50,max:70,n:3,tier:1,c:{type:'wombat'},hp:3,ws:0.6,rs:4,ds:.012,near:3,far:7,food:'leaf',fact:'바위 위에서 해바라기를 하다가 위험하면 “휘익!” 휘파람을 불어 친구들에게 알려요. 겨울에는 반년 넘게 잠을 자요.',hint:'낮 · 바위 근처'},
+{id:'amredsq',reg:'rockies',name:'아메리카붉은다람쥐',grp:2,mode:'beast',zones:['forest'],time:'day',min:18,max:23,n:3,tier:1,c:{type:'squirrel',tint:{body:0xb0582a,belly:0xf0e8d8}},hp:1,ws:1.2,rs:5,ds:.017,near:2.5,far:6,food:'nut',fact:'가문비나무 열매를 한곳에 산더미처럼 모아 두고 겨울에 꺼내 먹어요. 시끄럽게 “찍찍” 울며 자기 나무를 지켜요.',hint:'낮 · 가문비나무 숲'},
+{id:'woodfrog',reg:'rockies',name:'숲개구리',grp:1,mode:'hop',zones:['bank'],time:'any',min:4,max:7,n:4,tier:1,model:'frog',c:{body:0x9a6a3a,stripe:0xc89a6a,leg:0x8a5a30},near:1.3,far:3.5,catch:.62,frog:1,fact:'겨울에는 몸이 꽁꽁 얼어서 심장도 멈춰요. 그런데 봄이 오면 사르르 녹아서 다시 폴짝폴짝 뛰어다녀요!',hint:'물가 풀밭 (돌 밑에도 숨어요)'},
+{id:'tigerswallow',reg:'rockies',name:'캐나다호랑나비',grp:0,mode:'fly',zones:['flower'],time:'day',min:7,max:10,n:2,tier:1,model:'butter',c:{wing:0xf8c828,edge:0x1a1a1a,spot:0x3a6fd0},speed:2.1,perch:.6,catch:.6,fh:[0.8,2.2],fact:'노란 날개에 검은 호랑이 줄무늬가 있어요. 북쪽 추운 숲에서도 살 수 있는 튼튼한 호랑나비예요.',hint:'낮 · 꽃밭'},
+{id:'trout',reg:'rockies',name:'무지개송어',grp:3,mode:'swim',zones:['stream','pond'],time:'any',min:25,max:50,n:4,tier:2,model:'fish',c:{body:0xc8c8a8,back:0x6a7a4a,band:0xe07a9a,fin:0xb0a888},speed:0.8,catch:.5,ds:.012,mx:.8,fact:'몸 옆에 분홍빛 무지개 줄무늬가 있어요. 차갑고 맑은 물을 좋아해서 빙하가 녹은 개울에 많이 살아요.',hint:'맑은 개울과 호수 (뜰채)'},
+{id:'sockeye',reg:'rockies',name:'홍연어',grp:3,mode:'swim',zones:['stream'],time:'any',min:50,max:80,n:2,tier:3,model:'fish',c:{body:0xd02a2a,back:0x2a6a3a,fin:0xa03030},speed:0.85,catch:.42,ds:.009,mx:1,fact:'바다에서 자라고 알을 낳으러 태어난 강으로 돌아와요. 돌아올 때 몸이 새빨갛게, 머리는 초록색으로 바뀌어요.',hint:'개울 (아주 힘이 세요)'}
+);
+SPECIES.push(
+{id:'stellerjay',reg:'rockies',name:'스텔러어치',grp:4,mode:'bird',zones:['forest','meadow'],time:'day',min:30,max:34,n:3,tier:1,catch:.45,food:'nut',b:{alt:[3,9],r:[6,12],v:6.5,ff:6,gl:.3,land:.6,lz:['meadow'],shy:5,low:.25,flock:2,dodge:.2,span:1.35,call:'caw'},fact:'머리에 뾰족한 검은 볏이 있고 몸은 짙은 파란색이에요. 다른 새 소리를 흉내 내는 장난꾸러기예요.',hint:'낮 · 가문비나무 숲 가장자리'},
+{id:'greatgrayowl',reg:'rockies',name:'큰회색올빼미',grp:4,mode:'bird',zones:['forest','meadow'],time:'night',min:60,max:80,n:1,tier:4,hp:6,catch:0,food:'meat',b:{alt:[3,8],r:[7,13],v:5.5,ff:3,gl:.65,land:.55,lz:['rock','meadow'],shy:6,low:.35,big:1,dodge:.1,span:2.3,call:'hoot'},fact:'얼굴이 접시처럼 넓적하고 동그래요. 눈 밑에서 생쥐가 바스락거리는 소리만 듣고도 정확히 찾아내요.',hint:'밤 · 숲과 들판 (소리 없이 날아요)'}
+);
 const SPI={};SPECIES.forEach((s,i)=>{SPI[s.id]=s;s.idx=i;if(!s.model)s.model='beast';if(!s.food)s.food=FOOD_BY[s.model]||'cricket';if(s.mode==='beast'&&s.catch===undefined)s.catch=0.95;});
 const NEAR={fly:1.3,hop:1.2,run:1.7,swim:1.3,perch:0,walk:1.2,snake:1.4,beast:3},FAR={fly:4,hop:3.5,run:4,swim:3.3,perch:0,walk:2.5,snake:3,beast:8};
 const GRP=['곤충·작은 친구들','파충류·양서류','포유류·새','물속 친구들','하늘을 나는 친구들'];
@@ -3514,7 +3548,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.42.0';
+const APP_VER='1.43.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -3982,7 +4016,7 @@ function propLogs(){const t=REG.terrain;if(t==='desert')return;const bm=MBK(),em
     else{const L=R(2.2,3.8),r=R(0.2,0.32),ry=R(0,6.28);addM(world,new T.CylinderGeometry(r,r*1.1,L,14),[bm,em,em],x,h+r*0.85,z,0,ry,Math.PI/2);W.solids.push({x,z,hx:L/2,hz:r,ry});}}}
 function propSigns(){const S=REG.spawn,yaw=S[2],fx=-Math.sin(yaw),fz=-Math.cos(yaw),lx=-Math.cos(yaw),lz=Math.sin(yaw);
   let px=null,pz=null;for(const [a,b] of[[4,2.2],[4,-2.2],[3,3],[5,0],[2.5,-3],[6,3]]){const x=S[0]+fx*a+lx*b,z=S[1]+fz*a+lz*b;if(!isWater(x,z)&&nearWater(x,z)>1.2&&pathDist(x,z)>0.8){px=x;pz=z;break;}}
-  if(px!==null){const tg=[['비행장',AIR.x,AIR.z]];if(VIL)tg.push(['마을',VIL.x,VIL.z]);if(CAMP)tg.push(['베이스캠프',CAMP.x,CAMP.z]);tg.push([REG.id==='desert'?'오아시스':REG.id==='outback'?'빌라봉 연못':'연못',POND.x,POND.z]);
+  if(px!==null){const tg=[['비행장',AIR.x,AIR.z]];if(VIL)tg.push(['마을',VIL.x,VIL.z]);if(CAMP)tg.push(['베이스캠프',CAMP.x,CAMP.z]);tg.push([REG.id==='desert'?'오아시스':REG.id==='outback'?'빌라봉 연못':REG.id==='rockies'?'빙하 호수':'연못',POND.x,POND.z]);
     signPost(px,pz,tg.filter(t=>Math.hypot(t[1]-px,t[2]-pz)>12).slice(0,3));W.solids.push({x:px,z:pz,hx:0.15,hz:0.15,ry:0});}
   {const ry=Math.atan2(-AIR.x,-AIR.z),cs=Math.cos(ry),sn=Math.sin(ry),ax=-4.8,az=6;const x=AIR.x+ax*cs+az*sn,z=AIR.z-ax*sn+az*cs;bigSign(x,z,ry,REG.name+' 비행장');}
   propLogs();}
@@ -4056,7 +4090,7 @@ function ecoMul(sp){let m=1;const w=WX.id,mo=sp.model;
   return Math.min(3.2,m);}
 function calmMul(){return CALMV;}
 function wxPick(){const r=REG.id;if(isNight&&Math.random()<0.4)return 'moon';
-  const tab=r==='desert'?[['clear',.75],['cloud',.15],['fog',.05],['rain',.05]]:r==='jungle'?[['clear',.3],['cloud',.2],['rain',.35],['fog',.15]]:r==='outback'||r==='savanna'?[['clear',.6],['cloud',.2],['rain',.12],['fog',.08]]:[['clear',.4],['cloud',.2],['rain',.25],['fog',.15]];
+  const tab=r==='desert'?[['clear',.75],['cloud',.15],['fog',.05],['rain',.05]]:r==='jungle'?[['clear',.3],['cloud',.2],['rain',.35],['fog',.15]]:r==='outback'||r==='savanna'?[['clear',.6],['cloud',.2],['rain',.12],['fog',.08]]:r==='rockies'?[['clear',.5],['cloud',.25],['rain',.12],['fog',.13]]:[['clear',.4],['cloud',.2],['rain',.25],['fog',.15]];
   let u=Math.random();for(const [k,w] of tab){if((u-=w)<=0)return k;}return 'clear';}
 function updWxChip(){const d=WXD[WX.id];$('#lWx').textContent=d.i+' '+d.n;}
 function setWx(id,quiet){if(id==='moon'&&!isNight)id='clear';const ch=WX.id!==id;WX.id=id;WX.t=now+R(150,260);updWxChip();if(!quiet&&ch&&started)toast(WXD[id].i+' '+WXD[id].m,3.4);for(const sp of SPECIES)sp._rt=0;}
@@ -4455,7 +4489,7 @@ A13('gear6',3,'장비 수집가','새 장비 6개 갖기',()=>Object.keys(save.g
 A13('up5',3,'강화 시작','장비 강화 5번',()=>Object.values(save.up||{}).reduce((a,b)=>a+b,0),5,{c:200});
 A13('up15',3,'장비 마스터','장비 강화 15번',()=>Object.values(save.up||{}).reduce((a,b)=>a+b,0),15,{c:800,s:15},'장비 마스터');
 A13('att7',3,'개근상','7일 연속 출석',()=>Math.max(S13('attMax'),save.att.streak||0),7,{c:300,s:10},'개근상');
-A13('trav',3,'세계 여행','5개 지역에서 친구 잡기',()=>Object.keys(REGIONS).filter(id=>dexCount(id)>0).length,Object.keys(REGIONS).length,{c:500,s:10},'세계 여행가');
+A13('trav',3,'세계 여행','6개 지역에서 친구 잡기',()=>Object.keys(REGIONS).filter(id=>dexCount(id)>0).length,Object.keys(REGIONS).length,{c:500,s:10},'세계 여행가');
 [[10000,'행운의 시작',{c:200}],[100000,'행운이 가득',{c:600,s:10}],[1000000,'행운아',{c:1500,s:30},'행운아']].forEach(([g,n,rw,ti])=>A13('luck'+g,3,n,`행운 점수 ${g.toLocaleString()}점`,()=>save.score||0,g,rw,ti));
 A13('lbjoin',4,'세계 무대','전체 랭킹에 참여하기',()=>save.lb.on?1:0,1,{c:100});
 const achDone=a=>{try{return a.f()>=a.g;}catch(e){return false;}};
@@ -5681,7 +5715,7 @@ const _sr19=setRegion;setRegion=function(id){const prev=REG&&REG.id;_sr19(id);co
     ZN.ox=Z.ox||0;ZN.oz=Z.oz||0;ZN.hills=Z.hills||null;ZN.cz={x:CAMP.x,z:CAMP.z};ZN.az={x:AIR.x,z:AIR.z};
     ZN.swap.c={x:CAMP.x+ZN.ox,z:CAMP.z+ZN.oz};ZN.swap.a={x:AIR.x+ZN.ox,z:AIR.z+ZN.oz};ZN.swap.p={x:POND.x+ZN.ox,z:POND.z+ZN.oz,r:POND.r};}
   save.zn.seen[zKey(r,k)]=1;if(k===0)save.zn.camps[zKey(r,0)]=1;};
-const ring19=(x,z)=>smooth(80,98,Math.max(Math.abs(x),Math.abs(z)))*(REG.terrain==='desert'||REG.terrain==='outback'?7:10);
+const ring19=(x,z)=>smooth(80,98,Math.max(Math.abs(x),Math.abs(z)))*(REG.terrain==='desert'||REG.terrain==='outback'?7:REG.terrain==='rockies'?15:10);
 const _bh19=baseH;baseH=function(x,z){if(!ZN.k)return _bh19(x,z);
   const sx=x+ZN.ox,sz=z+ZN.oz,c=CAMP,a=AIR,p=POND;CAMP=ZN.swap.c;AIR=ZN.swap.a;POND=ZN.swap.p;let h;try{h=_bh19(sx,sz);}finally{CAMP=c;AIR=a;POND=p;}
   h+=ring19(x,z)-ring19(sx,sz);
@@ -6033,7 +6067,7 @@ const HOMES=[];/* 지금 지역의 들어갈 수 있는 집·텐트 */
 const _ph111=propHouse;propHouse=function(x,z,ry,roof){_ph111(x,z,ry,roof);try{const i=HOMES.filter(h=>h.type==='house').length;HOMES.push(homeRec('house',x,z,ry,{roof,idx:i}));}catch(e){}};
 const _pt111=propTent;propTent=function(x,z,ry,col,style,stripe){_pt111(x,z,ry,col,style,stripe);try{HOMES.push(homeRec('tent',x,z,ry,{col,style,idx:HOMES.filter(h=>h.type==='tent').length}));}catch(e){}};
 const HOUSE_NM=['순자 할머니 댁','박 씨 아저씨 댁','하나 박사네 집'];
-const TENT_NM={korea:'야영 텐트',jungle:'탐험 가이드 텐트',desert:'레인저 텐트',savanna:'사파리 텐트',outback:'목장 텐트'};
+const TENT_NM={korea:'야영 텐트',jungle:'탐험 가이드 텐트',desert:'레인저 텐트',savanna:'사파리 텐트',outback:'목장 텐트',rockies:'산림 레인저 텐트'};
 function homeRec(type,x,z,ry,o){const zk=ZN.k||0,reg=REG.id,dd=type==='house'?3.85:2.45,n=[Math.sin(ry),Math.cos(ry)];
   const r={type,x,z,ry,n,door:{x:x+n[0]*dd,z:z+n[1]*dd},reg,zk,idx:o.idx,col:o.col,style:o.style,roof:o.roof};
   r.key=reg+'.'+zk+'.'+(type==='house'?'h':'t')+o.idx;
@@ -6425,7 +6459,7 @@ function homeOnCatch(sp){if(sp.home){save.home.caught++;}
 /* ---- 만난 사람들 ---- */
 function openMet(){if(paused())return;menuSet(false);renderMet();$('#metO').classList.add('on');resetInput();}
 function renderMet(){const met=Object.keys(save.home.met).length;$('#metS').textContent=`${met}/${NPCS.length}명 만남 · 들어준 부탁 ${reqDone()}개 · 집·텐트 ${save.home.enter}번 방문 · 서랍·상자 ${save.home.opened}개 열어 봄`;
-  let h='';const RN={korea:'🏡',jungle:'🌴',desert:'🏜️',savanna:'🦁',outback:'🦘','*':'🗺️'};
+  let h='';const RN={korea:'🏡',jungle:'🌴',desert:'🏜️',savanna:'🦁',outback:'🦘',rockies:'🏔️','*':'🗺️'};
   for(const d of NPCS){const m=save.home.met[d.id],rq=save.home.req[d.id];
     if(!m){h+=`<div class="mc no"><div class="mf">❔</div><div class="mt"><b>???</b><small>${RN[d.reg]} · ${d.where}</small></div></div>`;continue;}
     const sp=rq&&SPI[rq.sp];h+=`<div class="mc"><div class="mf">${d.em}</div><div class="mt"><b>${d.name} <i>${d.job}</i></b><small>${RN[d.reg]} · ${d.where}</small>
@@ -6616,12 +6650,14 @@ regMassC.under=USPL.reduce((a,s)=>a+spMass(s),0);
 /* ---- 표 ---- */
 const STONE_LAND={korea:[['pillbug',30],['housecent',18],['centipede',10,'n'],['carabus',6,'nr'],['landsnail',16,'r'],[null,25]],
   jungle:[['pillbug',20],['centipede',18,'n'],['landsnail',20,'r'],[null,25]],desert:[['sandskink',12],[null,30]],
-  savanna:[['pillbug',25],[null,25]],outback:[['pillbug',20],['centipede',12,'n'],[null,25]]};
+  savanna:[['pillbug',25],[null,25]],outback:[['pillbug',20],['centipede',12,'n'],[null,25]],
+  rockies:[['pillbug',22],['centipede',12,'n'],['landsnail',14,'r'],[null,28]]};
 const DIG_T={korea:[['earthworm',35,'r'],['molecricket',20,'n'],['antlion',10],['mole',12],[null,25],['$',10]],
   jungle:[['earthworm',30,'r'],['caecilian',12,'r'],['centipede',10,'n'],[null,25],['$',10]],
   desert:[['antlion',25],['sandskink',22],['scorp',12,'n'],[null,30],['$',10]],
   savanna:[['earthworm',20,'r'],['antlion',20],['molecricket',15,'n'],['molerat',12],[null,25],['$',10]],
-  outback:[['grub',28],['earthworm',15,'r'],[null,25],['$',10]]};
+  outback:[['grub',28],['earthworm',15,'r'],[null,25],['$',10]],
+  rockies:[['earthworm',30,'r'],['molecricket',12,'n'],[null,28],['$',12]]};
 const SHOVEL=[{n:'맨손',i:'✋',t:2.4},{n:'모종삽',i:'🥄',t:1.7,c:200},{n:'튼튼한 삽',i:'⛏️',t:1.3,c:500,p:4},{n:'황금 삽',i:'🏆',t:0.9,c:900,p:6,s:15}];
 const shovelLv=()=>clamp(save.dig.lv|0,0,3);
 function rollT(list,extra){const rain=['rain','storm'].includes(WX.id)||(WX.rk||0)>0.3;const w=x=>{let v=x[1];if(x[0]&&x[0]!=='$'){const sp=SPI[x[0]];if(sp)v*=Math.min(1,tierOf(sp).w*(sp.tier>1?luck():1));}
@@ -7010,7 +7046,7 @@ async function perfRun(total){total=Math.max(5,Math.min(300,+total||60));
   document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='start')o.classList.remove('on');});
   if(typeof RIDE!=='undefined'&&RIDE.on){try{rideToggle();}catch(e){}}
   const H={reg:REG.id,zk:ZN.k||0,x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,region:save.region,zn:JSON.stringify(save.zn||null)};
-  const regs=['korea','jungle','desert','savanna','outback'],per=total/regs.length,out=[],all=[];let done=0;
+  const regs=['korea','jungle','desert','savanna','outback','rockies'],per=total/regs.length,out=[],all=[];let done=0;
   try{
     for(const id of regs){if(PERF.stop)break;
       perfBanner(`📊 측정 중 · ${REGIONS[id].name} 준비 · ${Math.round(done)}/${total}초`);
@@ -7062,7 +7098,7 @@ function perfCopy(){const t=PERF.txt||'';const ok=()=>{$('#perfNote').textConten
 /* 지역을 오갈수록 느려지던 문제: 떠난 지역의 풍경·친구 그림(텍스처)이 그래픽 메모리에 계속 남아 쌓였어요.
    새 지역을 만든 뒤 다른 본 지역 그림은 그래픽 메모리에서 내려요(다시 가면 자동으로 다시 올라가요). */
 const TRIM114={n:0,last:0};
-function texTrim(){const cur=REG&&REG.id,MAIN=['korea','jungle','desert','savanna','outback'],other=rg=>MAIN.includes(rg)&&rg!==cur;let n=0;
+function texTrim(){const cur=REG&&REG.id,MAIN=['korea','jungle','desert','savanna','outback','rockies'],other=rg=>MAIN.includes(rg)&&rg!==cur;let n=0;
   const drop=t=>{if(t&&t.dispose){t.dispose();n++;}};
   for(const k in ART)if(other(k.split('/')[0]))drop(ART[k]);
   for(const k in FA_TEX){const sp=SPI[k.replace(/__rare$/,'')];if(sp&&other(sp.reg||'korea'))drop(FA_TEX[k]);}
@@ -8540,7 +8576,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',stat1290Save);
 
 /* ---- 보여 주기 ---- */
-const REG1290={korea:'한국 시골',jungle:'아마존',desert:'사막',savanna:'사바나',outback:'아웃백',home:'집 안',rift:'이상 공간',deep:'물속'};
+const REG1290={korea:'한국 시골',jungle:'아마존',desert:'사막',savanna:'사바나',outback:'아웃백',rockies:'로키 산맥',home:'집 안',rift:'이상 공간',deep:'물속'};
 const HOW1290={swing:'채집채',net:'그물',scoop:'뜰채',stone:'돌 들추기',beast:'큰 동물 그물',dig:'땅 파기'};
 function fmtMin1290(s){s=s|0;const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return h?`${h}시간 ${m}분`:`${m}분`;}
 function stat1290Rate(){return STAT1290.tries?Math.round(STAT1290.hits/STAT1290.tries*100):null;}
@@ -10354,6 +10390,104 @@ A13('sea1',3,'깊은 바다 첫 만남','깊은 바다 친구 1종 만나기',()
 A13('seaall',3,'바다 박사','깊은 바다 친구 '+SEA_L.length+'종 모두 만나기',()=>seaDex(),SEA_L.length,{c:2400,s:45},'바다 박사');
 if(window.__dbg)Object.assign(window.__dbg,{SEA,SEA_L,SEA_IDS,SEA_T,seaDex,seaEnter,seaExit,seaSpawn,seaH});
 /* END v1420 */
+/* ================= v1.43.0 새 지역: 캐나다 로키 산맥 =================
+   지웅님 피드백(통화): "맵 지역을 더 많이, 더 다양하게".
+   1) 여섯 번째 지역 '캐나다 로키 산맥'. 북쪽·서쪽으로 눈 덮인 봉우리, 옥빛 호수와 개울, 가문비나무 숲, 루핀·분홍바늘꽃 들판.
+   2) 새 친구 13종(그림): 회색곰★4 · 흰큰뿔양★3 · 비버★2 · 회색늑대★3 · 엘크★2 · 회색마멋★1 · 아메리카붉은다람쥐★1
+      · 숲개구리★1 · 캐나다호랑나비★1 · 무지개송어★2 · 홍연어★3 · 스텔러어치★1(새총) · 큰회색올빼미★4(밤, 새총).
+   3) 가문비나무는 원뿔 잎이 층층이 쌓인 모양, 높은 곳 나무엔 눈이 살짝. 흔들면 잎이 흔들려요(v1.37 흔들림 그대로).
+   4) 베이스캠프: 빨간 텐트 + 통나무 오두막(벽에 부딪혀요). 레인저 '메이 레인저', 낚시 안내인 '톰 아저씨'.
+   5) 작은 구역 2곳: '옥빛 빙하 호수'(연어·송어·비버), '고산 초원'(흰큰뿔양·마멋·회색곰).
+   저장: 새 칸 없음(지역 기록·도감은 기존 칸, 저장 v13 그대로). */
+const RK143={trees:0,snow:0,peaks:0,cabin:0,err:null};
+function err143(e){if(!RK143.err){RK143.err=String(e&&e.stack||e).slice(0,1200);console.warn('v143',e);}}
+Object.assign(FIELD_ART,{grizzly:1.747,dallsheep:1.316,beaver:2.349,graywolf:1.889,elk:1.369,marmot:1.932,amredsq:2.56,stellerjay:1.476,greatgrayowl:1.889,woodfrog:0.702,tigerswallow:1.484,trout:0.368,sockeye:0.368});
+for(const id of['grizzly','dallsheep','beaver','graywolf','elk','marmot','amredsq'])FA_SIDE.add(id);
+Object.assign(ART_ASP,{'rockies/flower_a':1.28,'rockies/flower_b':1.085,'rockies/key_main':1.778,'rockies/plant_bush':1.034,'rockies/plant_pond':1.407,'rockies/plant_reeds':1.277,'rockies/plant_scatter':1.407,'rockies/rock':1.344,'rockies/sky_day':2.999,'rockies/sky_night':2.999,'rockies/tex_dirt':1.0,'rockies/tex_grass':1.0,'rockies/tex_riverbed':1.0,'rockies/tree_a':0.535,'rockies/tree_b':0.461,'rockies/tree_bank':1.074,'rockies/tree_c':0.688,'rockies/wind_a':2.306,'rockies/wind_b':1.128,'rockies/wind_c':0.812});
+
+/* 가문비나무 숲: 원뿔 잎 4층 + 줄기, 높은 곳은 눈 모자 */
+function rkTrees143(){
+  const tr=W.trees;RK143.trees=0;RK143.snow=0;
+  try{
+    const bad=(x,z)=>isWater(x,z)||nearWater(x,z)<2.6||pathDist(x,z)<2.8||(AIR&&Math.hypot(x-AIR.x,z-AIR.z)<20)||(CAMP&&Math.hypot(x-CAMP.x,z-CAMP.z)<12)||Math.hypot(x-REG.spawn[0],z-REG.spawn[1])<8||heightAt(x,z)>7.4;
+    for(let i=0;i<14000&&tr.length<150;i++){const x=R(-88,88),z=R(-88,88);if(bad(x,z))continue;
+      const edge=Math.max(Math.abs(x),Math.abs(z)),w=(z<-18?0.95:0.42)+(x<-30?0.3:0)+(edge>62?0.35:0);if(Math.random()>w)continue;
+      if(!farFrom(x,z,tr,3.2))continue;const s=R(0.8,1.35);
+      tr.push({x,z,y:heightAt(x,z),s,H:R(0.9,1.4)*s,Hc:R(5,6.5)*s,kind:'spruce',rb:0.22*s,rt:0.08,sap:false,tx:0,tz:0});}
+    const sp=tr.filter(o=>o.kind==='spruce');RK143.trees=sp.length;if(!sp.length)return;
+    const m=new T.Matrix4(),c=new T.Color();
+    const trunk=IM(new T.CylinderGeometry(0.55,1,1,7).translate(0,0.5,0),detail(new T.MeshLambertMaterial(),{bark:1}),sp.length);
+    const cg=new T.ConeGeometry(1,1,9,1).translate(0,0.5,0);{const p=cg.attributes.position,cc=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=0.62+0.5*(p.getY(i));cc[i*3]=k*0.92;cc[i*3+1]=k;cc[i*3+2]=k*0.94;}cg.setAttribute('color',new T.BufferAttribute(cc,3));}
+    const L=4,leaf=IM(cg,new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:4}),sp.length*L);
+    const snowy=sp.filter(o=>o.y>4.2||Math.random()<0.12);RK143.snow=snowy.length;
+    const snow=snowy.length?IM(new T.ConeGeometry(1,1,9,1).translate(0,0.5,0),new T.MeshLambertMaterial({color:0xf4f8fc}),snowy.length):null;
+    let li=0,si=0;
+    sp.forEach((o,i)=>{const ry=R(0,6.28);
+      m.compose(_p.set(o.x,o.y-0.1,o.z),_q.identity(),_s.set(o.rb,o.H+o.Hc*0.55,o.rb));trunk.setMatrixAt(i,m);trunk.setColorAt(i,c.set(0x5a4030));
+      const hue=R(0.36,0.42),sat=R(0.3,0.48),lit=R(0.15,0.24);
+      for(let j=0;j<L;j++){const y0=o.y+o.H+j*o.Hc*0.2,r=(1.85-j*0.4)*o.s*R(0.92,1.08),h=o.Hc*(j===L-1?0.42:0.36);
+        _q.setFromEuler(_e.set(0,ry+j*0.7,0));m.compose(_p.set(o.x,y0,o.z),_q,_s.set(r,h,r));leaf.setMatrixAt(li,m);leaf.setColorAt(li++,c.setHSL(hue,sat,lit+j*0.02));}
+      if(snow&&snowy.includes(o)){const yTop=o.y+o.H+(L-1)*o.Hc*0.2,h=o.Hc*0.42;m.compose(_p.set(o.x,yTop+h*0.52,o.z),_q.identity(),_s.set(0.5*o.s,h*0.5,0.5*o.s));snow.setMatrixAt(si++,m);}
+    });
+    for(const im of[trunk,leaf,snow]){if(!im)continue;im.castShadow=true;im.receiveShadow=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.instanceMatrix.needsUpdate=true;world.add(im);}
+  }catch(e){err143(e);}
+}
+/* 통나무 오두막 */
+function rkCabin143(mb,x,z,ry){
+  try{const y=heightAt(x,z),cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[x+lx*cs+lz*sn,y+ly,z-lx*sn+lz*cs];
+    const W2=2.4,D2=1.9,Hw=2.1,log=0x8a5a34,dark=0x6a4426;
+    // 바닥
+    mb.put('flat',GEO.box,0x5a4a3a,P(0,0.1,0),[W2*2+0.3,0.3,D2*2+0.3],[0,ry,0]);
+    // 통나무 벽 (가로 통나무 층)
+    for(let k=0;k<6;k++){const ly=0.35+k*0.32,cl=k%2?log:dark;
+      mb.put('flat',GEO.box,cl,P(0,ly,-D2),[W2*2+0.35,0.3,0.3],[0,ry,0]);
+      mb.put('flat',GEO.box,cl,P(-W2,ly,0),[0.3,0.3,D2*2+0.35],[0,ry,0]);mb.put('flat',GEO.box,cl,P(W2,ly,0),[0.3,0.3,D2*2+0.35],[0,ry,0]);
+      if(ly<1.6){mb.put('flat',GEO.box,cl,P(-W2*0.62,ly,D2),[W2*0.76,0.3,0.3],[0,ry,0]);mb.put('flat',GEO.box,cl,P(W2*0.62,ly,D2),[W2*0.76,0.3,0.3],[0,ry,0]);}
+      else mb.put('flat',GEO.box,cl,P(0,ly,D2),[W2*2+0.35,0.3,0.3],[0,ry,0]);}
+    // 문과 창문
+    mb.put('flat',GEO.box,0x4a2e1a,P(0,0.95,D2+0.02),[0.95,1.6,0.08],[0,ry,0]);
+    mb.put('emit',GEO.box,0xffe0a0,P(-W2*0.62,1.25,D2+0.17),[0.6,0.45,0.04],[0,ry,0]);mb.put('emit',GEO.box,0xffe0a0,P(W2*0.62,1.25,D2+0.17),[0.6,0.45,0.04],[0,ry,0]);
+    // 박공 지붕 (양쪽 경사판) + 눈
+    const rh=1.25,rl=Math.hypot(D2+0.5,rh),ang=Math.atan2(rh,D2+0.5);
+    for(const sd of[-1,1]){mb.put('flat',GEO.box,0x3a3a42,P(0,Hw+rh/2,sd*(D2+0.5)/2),[W2*2+0.9,0.16,rl],[sd*ang,ry,0]);
+      mb.put('flat',GEO.box,0xf2f6fa,P(0,Hw+rh/2+0.1,sd*(D2+0.5)/2),[W2*2+0.7,0.06,rl*0.9],[sd*ang,ry,0]);}
+    // 굴뚝
+    mb.put('flat',GEO.box,0x7a7a78,P(W2*0.55,Hw+1.1,-0.5),[0.45,1.5,0.45],[0,ry,0]);
+    RK143.cabin++;
+  }catch(e){err143(e);}
+}
+/* 먼 산봉우리: 회색 원뿔 + 흰 눈 모자 */
+function rkPeaks143(mb){
+  try{let n=0;for(let i=0;i<26;i++){const a=i/26*6.283+R(-0.08,0.08);const north=Math.sin(a)<0.3;// 북·서쪽이 더 높아요
+    const r=R(125,172),hh=north?R(48,86):R(28,50),rr=hh*R(0.75,1.05),px=Math.cos(a)*r,pz=Math.sin(a)*r;
+    if(pz>0&&px>0&&Math.random()<0.4)continue;
+    mb.put('flat',new T.ConeGeometry(1,1,7),new T.Color().setHSL(R(0.55,0.6),R(0.06,0.12),R(0.42,0.52)),[px,hh/2-6,pz],[rr,hh,rr],[0,R(0,3),0]);
+    const ch=hh*0.34;mb.put('flat',new T.ConeGeometry(1,1,7),0xf4f8fc,[px,hh-6-ch/2+0.6,pz],[rr*0.36,ch,rr*0.36],[0,R(0,3),0]);n++;}
+    RK143.peaks=n;}catch(e){err143(e);}
+}
+/* 작은 구역 */
+ZONES19.rockies=[{gates:[{to:1,x:-50,z:72},{to:2,x:72,z:-10}]},
+  {n:'옥빛 빙하 호수',d:'빙하가 녹아 생긴 옥빛 호수. 연어와 송어, 비버 댐이 있어요',ox:-140,oz:150,river:{a:8,b:4,c:-20,f1:22,f2:8,ph:1.6,w:3},pond:{x:-6,z:-10,r:22},camp:[44,40],air:[48,-48],
+    hills:[[-56,20,18,4],[52,-30,16,3.5],[30,60,12,2.5]],boost:{sockeye:3,trout:2.5,beaver:3,woodfrog:2,elk:1.6,tigerswallow:1.5},rare:1.3,
+    secrets:[[-40,-48,'빙하 동굴'],[46,6,'비버 댐']],gates:[{to:0,x:-50,z:-72}]},
+  {n:'고산 초원',d:'봉우리 아래 펼쳐진 높은 풀밭. 흰큰뿔양과 마멋, 회색곰의 땅',ox:150,oz:-30,river:null,pond:{x:-30,z:40,r:9},camp:[20,40],air:[-46,52],
+    hills:[[30,-20,18,5],[-20,-40,16,4.5],[50,30,12,3],[-50,10,12,3.5]],boost:{dallsheep:3,marmot:2.5,grizzly:2.5,greatgrayowl:2.5,graywolf:2,tigerswallow:1.6},rare:1.3,
+    secrets:[[10,-60,'만년설 빙하'],[56,-50,'마멋 망루 바위']],gates:[{to:0,x:-72,z:-10}]}];
+/* 캠프 사람들 */
+{const add=[
+  {id:'rkranger',reg:'rockies',hk:'camp',name:'메이 레인저',job:'국립공원 레인저',em:'🏔️',lk:{skin:0xe8c0a0,shirt:0x4a6a3a,pants:0x5a4a3a,hair:0x8a4a2a,h:1.7,hat:'safari'},
+    when:(n,r)=>n||r?'in':'yard',where:'로키 베이스캠프 · 낮엔 마당, 밤·비엔 오두막 안',
+    hi:['어서 와! 로키 산맥에 온 걸 환영해.','공기가 차갑지? 겉옷 꼭 챙겨.'],
+    tip:['회색곰을 만나면 뛰지 말고 천천히 뒤로 물러나.','흰큰뿔양은 바위가 많은 높은 곳을 좋아해.','큰회색올빼미는 밤에 숲 가장자리를 날아다녀.'],
+    req:[{pool:['marmot','amredsq'],n:1,say:'겨울잠 준비하는 친구들을 조사 중이야. 마멋이나 붉은다람쥐 한 마리!',rw:{c:240,p:2}},{pool:['elk','dallsheep'],n:1,say:'뿔이 멋진 친구를 기록하고 싶어. 엘크나 흰큰뿔양을 보여 줘!',rw:{c:380,s:6,hint:1}}]},
+  {id:'rkfisher',reg:'rockies',hk:'camp',name:'톰 아저씨',job:'낚시 안내인',em:'🎣',lk:{skin:0xf0c8a8,shirt:0xb0302a,pants:0x3a3a4a,hair:0xd8d8d0,h:1.8,hat:'beanie'},
+    when:(n,r)=>n||WX.id==='storm'?null:'yard',where:'로키 베이스캠프 마당 · 낮에만',
+    hi:['허허, 오늘 물이 참 맑구나.','연어가 올라올 때가 됐는데 말이야.'],
+    tip:['무지개송어는 물살이 느린 곳에서 쉬어.','홍연어는 개울을 거슬러 올라와. 물살 센 곳을 잘 봐.','비버 댐 근처엔 숲개구리도 많단다.'],
+    req:[{pool:['trout'],n:1,say:'무지개송어 무늬를 손녀에게 보여 주고 싶구나. 한 마리 부탁해!',rw:{c:260,p:2}},{pool:['sockeye'],n:1,say:'빨갛게 변한 홍연어를 한 번 보고 싶어.',rw:{c:420,s:6,hint:1}}]}];
+  for(const d of add){if(!NPC_BY[d.id]){NPCS.push(d);NPC_BY[d.id]=d;}}}
+if(window.__dbg)Object.assign(window.__dbg,{RK143});
+/* END v1430 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
