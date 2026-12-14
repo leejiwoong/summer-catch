@@ -773,7 +773,8 @@ try {
         await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.sp.gorani || 0 }));
         let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => { const r = __dbg.hidSpawn127('gorani'); if (r) { const pl = __dbg.player; pl.x = r.x + 1.2; pl.z = r.z + 1.2; } return r; });
         if (g) {
-          await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return !__dbg.last127().hid; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+          // 느린 CI에서는 다음 판정 전에 플레이어가 밀려 2.2m 밖(조용히 나오기 거리)으로 나갈 수 있어요. 나올 때까지 숨은 곳 바로 옆에 다시 세워요.
+          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
           got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: __dbg.save.coins - c1.c, dn: (__dbg.save.trk.sp.gorani || 0) - c1.n, picked: h.picked }; }, c1);
           if (got9.burst.hid || got9.burst.st !== 'flee' || got9.burst.dn !== 0 || got9.burst.picked) bad9.push('뛰쳐나오기 ' + JSON.stringify(got9.burst));
           // 없어지면 덤불·발자국도 치워요
