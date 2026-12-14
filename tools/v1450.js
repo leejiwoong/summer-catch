@@ -50,6 +50,7 @@ const T145={
   savanna:{d:[['dove',12,24],['sandwind',16,30]],n:[['hyena',22,40]]},
   outback:{d:[['kooka',16,30]],n:[['frogs',8,16]]},
   rockies:{d:[['forestwind',9,18],['elk',26,46]],n:[['wolf',22,40],['loon',20,36]]},
+  arctic:{d:[['sandwind',10,20],['beluga',30,50]],n:[['wolf',26,44],['loon',22,40]]},
   fairy:{d:[['fairy',5,10]],n:[['fairy',6,12]]},
   sky:{d:[['chime',6,12]],n:[['chime',7,14]]},
   sea:{d:[['beluga',7,14]],n:[['beluga',7,14]]}};
