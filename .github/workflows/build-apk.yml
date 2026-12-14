@@ -74,12 +74,6 @@ jobs:
           # QR용 고정 이름 (releases/latest/download/summer-catch.apk 가 항상 최신을 가리킴)
           cp android/app/build/outputs/apk/debug/app-debug.apk summer-catch.apk
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: summer-catch-apk
-          path: summer-catch-v*.apk
-          retention-days: 14
-
       - name: Releases에 올리기
         uses: softprops/action-gh-release@v2
         with:
