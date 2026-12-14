@@ -2080,7 +2080,9 @@ try {
         // 잎을 다 먹으면 새 잎 주기 → 5장
         for (let k = 0; k < 4; k++) {
           await P(() => { const L = __dbg.save.lc; L.leafT -= __dbg.LC_T.leaf + 500; __dbg.lcRender(); }); await sleep(300);
-          await page.click('#bLcFeed').catch(() => {}); await sleep(300);
+          { const sel = '#bLcFeed'; const cov = await P(s => { const b = document.querySelector(s); if (!b) return 'none'; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && (e === b || b.contains(e)) ? '' : ((e ? (e.id || String(e.className) || e.tagName) : 'off') + ' ' + JSON.stringify([r.x, r.y, r.width, r.height].map(Math.round)) + ' ' + innerWidth + 'x' + innerHeight); }, sel);
+            if (cov) { gotL.feedCov = cov; if (!/toast|tip/i.test(cov)) badL.push('잎 주기 버튼 가림 ' + cov); }
+            await page.click(sel, { timeout: 6000 }).catch(() => P(s => { const b = document.querySelector(s); if (b) b.click(); }, sel)); } await sleep(300);
         }
         gotL.fed = await step(); if (!gotL.fed || gotL.fed.fed !== 5 || gotL.fed.st !== 1) badL.push('잎 5장 ' + JSON.stringify(gotL.fed));
         await P(() => { const L = __dbg.save.lc; L.leafT -= __dbg.LC_T.leaf + 500; __dbg.lcRender(); }); await sleep(400);
