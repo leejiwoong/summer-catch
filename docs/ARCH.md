@@ -80,7 +80,8 @@
 | 10576 | v1.46.0 (`tools/v14600.js`) | 소리 균형: `aud146Ins`가 ambG 뒤에 저역 필터+음량, 숲 소리(streamG·cicG·nightG) 뒤에 음량 fg를 끼움. `aud146Mode`(HOME→in, SEA→sea, ANOM→fairy, 아니면 out)와 `M146` 값으로 updAudio 감싸서 매 프레임 맞춤 |
 | 10640 | v1.47.0 (`tools/v14700.js`) | 북극 툰드라: `AR147` 상태, 핵심에 REGIONS.arctic·baseH·groundColor(툰드라·눈)·AW.arctic·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록·물속 표(DEEP_T.arctic)·카누, SPECIES 13종(reg arctic, 그림 `art/arctic/*/`), `arTrees147`(덤불 InstancedMesh kind shrub, 눈 더미, 웅덩이 얼음 조각 PROPA), `arStation147`(연구소), `arInuk147`(이누크슈크), `arPeaks147`(먼 빙하), ZONES19.arctic(빙산 해안·사향소 언덕), NPCS 2명(arscience·arguide) |
 | 10788 | v1.48.0 (`tools/v14800.js`) | 갈라파고스 제도: `GP148` 상태, 핵심에 REGIONS.galapagos·baseH(완만한 섬 + 큰 화산)·groundColor(용암 모자이크·석호 흰 모래)·AW.galapagos·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록·물속 표(DEEP_T.galapagos)·카누, SPECIES 13종(reg galapagos, 그림 `art/galapagos/*/`), DEEP_SP 2종(seaturtle·surgeon, 그림 `art/deep/`), `gpTrees148`(부채선인장·팔로산토·맹그로브 MB, W.trees kind cactus/palo/mangrove), `gpStation148`(섬 연구소), `gpPen148`(땅거북 울타리, W.solids), `gpIslands148`(먼 화산섬), ZONES19.galapagos(용암 해안·거북 고지대), NPCS 2명(gpscience·gpranger), S145 surf·sealion·booby, T145.galapagos |
-| 10886 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 10931 | v1.49.0 (`tools/v14900.js`) | 마다가스카르: `MG149` 상태, 핵심에 REGIONS.madagascar·baseH(완만한 언덕 + 북쪽 높은 숲)·groundColor(빨간 흙)·AW.madagascar·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록·물속 표(DEEP_T.madagascar)·카누·ZS.forest(나무 근처 풀밭), SPECIES 13종(reg madagascar, 그림 `art/madagascar/*/`), DEEP_SP 2종(mgcichlid·mgeel), `mgTrees149`(길 옆 바오바브 줄 + 북쪽 숲 jt/n + 연못가 palm은 기존 나무 그리기, 남쪽 가시나무 숲 MB + W.solids), `mgStation149`(기둥 위 연구 오두막), `mgTsingy149`(먼 칭기 봉우리), ZONES19.madagascar(바오바브 길·비 오는 숲), NPCS 2명(mgscience·mgguide), S145 lemur·rainfrog, T145.madagascar |
+| 11012 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
