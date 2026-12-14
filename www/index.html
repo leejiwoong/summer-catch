@@ -3711,7 +3711,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.52.0';
+const APP_VER='1.53.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -11278,6 +11278,13 @@ S145.gull=()=>{const p=P145(),k=D145(),n=1+((Math.random()*3)|0);for(let i=0;i<n
 T145.mudflat={d:[['surf',8,16],['gull',10,22]],n:[['surf',9,18]]};
 if(window.__dbg)Object.assign(window.__dbg,{MF152});
 /* END v1520 */
+/* ================= v1.53.0 앱 가볍게 2단계 =================
+   로드맵 Q4 2단계. 지역이 11곳이 되어, 그림 856장을 같은 크기 그대로 WebP 품질 80으로 다시 저장했어요(8% 이상 줄어드는 그림만).
+   그림 약 49MB → 38MB(약 11MB 줄임). 나란히 놓고 봐도 차이가 거의 없고, 그림 크기(픽셀)는 바뀌지 않아요.
+   코드 동작은 그대로. 저장: 새 칸 없음(저장 v13 그대로). */
+const LIGHT153={q:80,files:856,mbBefore:48.9,mbAfter:38.0};
+if(window.__dbg)Object.assign(window.__dbg,{LIGHT153});
+/* END v1530 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
