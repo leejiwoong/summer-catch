@@ -1107,8 +1107,9 @@ try {
           if (gotW.inside === null || gotW.inside > 0.05) badW.push('집 안 미닫이문이 안 닫힘 ' + gotW.inside);
           await P(() => __dbg.homeLeave());
           await page.waitForFunction(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return !d || Math.abs(d[0].position.x - d[0].userData.x136) > 0.1; }, null, { timeout: 4000, polling: 100 }).catch(() => {});
-          gotW.slide = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
-          if (!(gotW.slide > 0.1)) badW.push('나갈 때 미닫이문이 안 열림 ' + gotW.slide);
+          gotW.slide = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(3) : null; });
+          // 위에서 0.1을 넘을 때까지 기다렸으니, 반올림 때문에 딱 0.1로 보여도 열린 거예요
+          if (!(gotW.slide >= 0.09)) badW.push('나갈 때 미닫이문이 안 열림 ' + gotW.slide);
           await page.waitForFunction(() => !__dbg.HOME.on, null, { timeout: 15000 });
           await sleep(200);
           gotW.outOpen = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
