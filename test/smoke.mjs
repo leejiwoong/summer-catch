@@ -2295,8 +2295,10 @@ try {
         // 다시 밤에 펴고 멀리(70m) 가면 접혀요
         await P(() => __dbg.setNight(true)); await sleep(300);
         gotL.far = await P(() => { const ok = __dbg.lampOn159(); const L = __dbg.LAMP159, pl = __dbg.player; pl.x = L.pos.x + (L.pos.x > 0 ? -70 : 70); return { ok }; });
-        await sleep(800);
+        // 느린·빠른 러너 모두에서 다음 프레임 점검을 기다려요(최대 5초)
+        await page.waitForFunction(() => !__dbg.LAMP159.on, null, { timeout: 5000, polling: 200 }).catch(() => {});
         gotL.far.on = await P(() => __dbg.LAMP159.on); gotL.far.trk = await P(() => __dbg.save.trk.lamp);
+        if (gotL.far.on) gotL.far.why = await P(() => { const L = __dbg.LAMP159, pl = __dbg.player; return { d: L.pos ? +Math.hypot(pl.x - L.pos.x, pl.z - L.pos.z).toFixed(1) : null, ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), bag: !!document.querySelector('#bagP.open') }; });
         if (!gotL.far.ok || gotL.far.on || gotL.far.trk < 2) badL.push('멀어지면 접기 ' + JSON.stringify(gotL.far));
         // 업적: 등불 채집가 · 옥색 요정
         gotL.ach = await P(() => { const S = __dbg.save; S.dex.actias = S.dex.actias || { n: 1, best: 11, rare: false }; const A = __dbg.ACH_BY || {}; return { lamp: !!A.lamp1, actias: !!A.actias1, d: !!S.dex.actias }; });
