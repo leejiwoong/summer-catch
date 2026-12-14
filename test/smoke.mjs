@@ -1064,7 +1064,7 @@ try {
           await sleep(400); await shot('v136-tree');
         }
         // 돌 위에 서면 밀려나요
-        gotW.stone = await P(() => { const s = __dbg.stones().find(s => s.lift === 0 && s.mesh.visible); if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
+        gotW.stone = await P(() => { const L = __dbg.stones().filter(s => s.lift === 0 && s.mesh.visible), far = s => L.every(o => o === s || Math.hypot(o.x - s.x, o.z - s.z) > 2.5) && __dbg.W.trees.every(t => Math.hypot(t.x - s.x, t.z - s.z) > 2.5); const s = L.find(far) || L[0]; if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
         if (!gotW.stone) badW.push('들출 수 있는 돌 없음');
         else {
           await closeOv();
