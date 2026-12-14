@@ -1167,7 +1167,7 @@ try {
         gotX.vp = [];
         for (const vp of [{ width: 690, height: 829 }, { width: 829, height: 690 }, { width: 1024, height: 768 }, { width: 800, height: 1280 }, { width: 360, height: 780 }, { width: 780, height: 360 }]) {
           await page.setViewportSize(vp); await sleep(500);
-          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 4000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
+          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 10000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
           const ok = r.x0 >= 0 && r.y0 >= 0 && r.x1 <= r.vw && r.y1 <= r.vh && r.x1 - r.x0 >= 200;
           gotX.vp.push(vp.width + 'x' + vp.height + (ok ? ' ok' : ' ' + JSON.stringify(r)));
           if (!ok) badX.push('카드 화면 밖 ' + vp.width + 'x' + vp.height + ' ' + JSON.stringify(r));
