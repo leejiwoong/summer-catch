@@ -91,12 +91,6 @@ jobs:
           SC_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore" ./gradlew bundleRelease --no-daemon --stacktrace
           cp app/build/outputs/bundle/release/app-release.aab "../summer-catch-${{ steps.ver.outputs.tag }}.aab"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: summer-catch-apk
-          path: summer-catch-v*.apk
-          retention-days: 14
-
       - name: Releases에 올리기
         uses: softprops/action-gh-release@v2
         with:
