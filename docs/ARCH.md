@@ -82,7 +82,8 @@
 | 10788 | v1.48.0 (`tools/v14800.js`) | 갈라파고스 제도: `GP148` 상태, 핵심에 REGIONS.galapagos·baseH(완만한 섬 + 큰 화산)·groundColor(용암 모자이크·석호 흰 모래)·AW.galapagos·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록·물속 표(DEEP_T.galapagos)·카누, SPECIES 13종(reg galapagos, 그림 `art/galapagos/*/`), DEEP_SP 2종(seaturtle·surgeon, 그림 `art/deep/`), `gpTrees148`(부채선인장·팔로산토·맹그로브 MB, W.trees kind cactus/palo/mangrove), `gpStation148`(섬 연구소), `gpPen148`(땅거북 울타리, W.solids), `gpIslands148`(먼 화산섬), ZONES19.galapagos(용암 해안·거북 고지대), NPCS 2명(gpscience·gpranger), S145 surf·sealion·booby, T145.galapagos |
 | 10931 | v1.49.0 (`tools/v14900.js`) | 마다가스카르: `MG149` 상태, 핵심에 REGIONS.madagascar·baseH(완만한 언덕 + 북쪽 높은 숲)·groundColor(빨간 흙)·AW.madagascar·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록·물속 표(DEEP_T.madagascar)·카누·ZS.forest(나무 근처 풀밭), SPECIES 13종(reg madagascar, 그림 `art/madagascar/*/`), DEEP_SP 2종(mgcichlid·mgeel), `mgTrees149`(길 옆 바오바브 줄 + 북쪽 숲 jt/n + 연못가 palm은 기존 나무 그리기, 남쪽 가시나무 숲 MB + W.solids), `mgStation149`(기둥 위 연구 오두막), `mgTsingy149`(먼 칭기 봉우리), ZONES19.madagascar(바오바브 길·비 오는 숲), NPCS 2명(mgscience·mgguide), S145 lemur·rainfrog, T145.madagascar |
 | 11052 | v1.50.0 (`tools/v1500.js`) | 새 지역 보르네오 정글: 친구 13종·잠수 2종, 수액 나무·니파야자(bnTrees150), 롱하우스(bnHouse150), 키나발루산(bnKinabalu150), 작은 구역 2곳, 캠프 사람 2명 (지형 규칙은 jungle 재사용) |
-| 11127 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 11127 | v1.51.0 (`tools/v15100.js`) | (그림만 바뀜) 땅 무늬 768·대표 그림 1280·하늘 1536으로 줄이고 안 쓰는 글꼴 통째 파일(korean-400) 2개를 빼서 약 6.7MB 가볍게. tools/v1510.js는 LIGHT151 기준값만 둠 |
+| 11134 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
