@@ -2178,12 +2178,12 @@ try {
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v158-beetle-larva.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
         for (let k = 0; k < 4; k++) { await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(250); await page.click('#bLcFeed', { timeout: 6000 }).catch(() => P(() => { const b = document.querySelector('#bLcFeed'); if (b) b.click(); })); await sleep(250); }
         gotZ.bfed = (await step()).fed; if (gotZ.bfed !== 5) badZ.push('톱밥 ' + gotZ.bfed);
-        await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(500);
+        await P(() => { const L = __dbg.save.lc; L.leafT -= __dbg.lcT(L, 'leaf') + 500; __dbg.lcRender(); }); await sleep(500);
         gotZ.b2 = await step(); if (!gotZ.b2 || gotZ.b2.st !== 2 || !/번데기방/.test(gotZ.b2.txt)) badZ.push('번데기방 ' + JSON.stringify(gotZ.b2));
-        await P(() => { const L = __dbg.save.lc; L.t -= 1e9; __dbg.lcRender(); }); await sleep(500);
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.lcT(L, 'pre') + 500; __dbg.lcRender(); }); await sleep(500);
         gotZ.b3 = await step(); if (!gotZ.b3 || gotZ.b3.st !== 3 || !/번데기/.test(gotZ.b3.txt)) badZ.push('풍뎅이 번데기 ' + JSON.stringify(gotZ.b3));
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v158-beetle-pupa.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
-        await P(() => { const L = __dbg.save.lc; L.t -= 1e9; __dbg.lcRender(); }); await sleep(700);
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.lcT(L, 'pupa') + 500; __dbg.lcRender(); }); await sleep(700);
         gotZ.b4 = await step(); if (!gotZ.b4 || gotZ.b4.st !== 4 || !/어른벌레/.test(gotZ.b4.txt) || !/숲에 놓아주기/.test(gotZ.b4.free) || !/완전 탈바꿈/.test(gotZ.b4.tx)) badZ.push('어른벌레 ' + JSON.stringify(gotZ.b4));
         gotZ.lay = {};
         for (const [w, h, n] of [[360, 740, 'port'], [800, 360, 'land'], [1280, 800, 'tab'], [673, 841, 'fold']]) {
@@ -2205,12 +2205,12 @@ try {
         gotZ.waterPx = await px(30, 220); if (!(gotZ.waterPx[2] > gotZ.waterPx[0] + 15)) badZ.push('물 그림 ' + gotZ.waterPx);
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v158-fly-nymph.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
         for (let k = 0; k < 4; k++) { await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(250); await page.click('#bLcFeed', { timeout: 6000 }).catch(() => P(() => { const b = document.querySelector('#bLcFeed'); if (b) b.click(); })); await sleep(250); }
-        await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(500);
+        await P(() => { const L = __dbg.save.lc; L.leafT -= __dbg.lcT(L, 'leaf') + 500; __dbg.lcRender(); }); await sleep(500);
         gotZ.f2 = await step(); if (!gotZ.f2 || gotZ.f2.st !== 2 || !/물 밖으로/.test(gotZ.f2.txt)) badZ.push('물 밖으로 ' + JSON.stringify(gotZ.f2));
-        await P(() => { const L = __dbg.save.lc; L.t -= 1e9; __dbg.lcRender(); }); await sleep(500);
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.lcT(L, 'pre') + 500; __dbg.lcRender(); }); await sleep(500);
         gotZ.f3 = await step(); if (!gotZ.f3 || gotZ.f3.st !== 3 || !/날개돋이/.test(gotZ.f3.txt) || /번데기/.test(gotZ.f3.txt)) badZ.push('날개돋이 ' + JSON.stringify(gotZ.f3));
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v158-fly-emerge.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
-        await P(() => { const L = __dbg.save.lc; L.t -= 1e9; __dbg.lcRender(); }); await sleep(700);
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.lcT(L, 'pupa') + 500; __dbg.lcRender(); }); await sleep(700);
         gotZ.f4 = await step(); if (!gotZ.f4 || gotZ.f4.st !== 4 || !/불완전 탈바꿈/.test(gotZ.f4.tx) || !/날려 보내기/.test(gotZ.f4.free)) badZ.push('잠자리 ' + JSON.stringify(gotZ.f4));
         gotZ.fkeep = await P(() => { const S = __dbg.save; S.pets = S.pets.filter(p => p.id !== 'redfly').slice(0, 3); const n0 = S.pets.filter(p => p.id === 'redfly').length; document.querySelector('#bLcKeep').click(); return { pets: S.pets.filter(p => p.id === 'redfly').length - n0, k: S.lcKinds, n: __dbg.lcKindsN() }; });
         if (gotZ.fkeep.pets !== 1 || !gotZ.fkeep.k || gotZ.fkeep.k.fly !== 1 || gotZ.fkeep.n !== 2) badZ.push('사육장 ' + JSON.stringify(gotZ.fkeep));
