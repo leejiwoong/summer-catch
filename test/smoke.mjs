@@ -998,7 +998,7 @@ try {
               // 느린 CI에서 다가가는 사이에 어지러움이 풀리지 않게, 시도마다 맞은 상태를 이어 줘요(맞은 새를 잡는 흐름만 봐요)
               await P(() => { const c = window.__b135; if (c && !c.gone && c.stun > 0) c.stun = Math.max(c.stun, 5); });
               for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; if (c.gone) return; p.x = c.pos.x + 1.4; p.z = c.pos.z; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, Math.hypot(dx, dz)); }); await sleep(150); }
-              await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 12000 }).catch(() => {});
+              await closeOv(); await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 12000 }).catch(() => {});
               if (await page.isVisible('#mg.on')) { gotV.slMg = 1; break; }
             }
             await page.waitForFunction(() => document.querySelector('#catch.on') || document.querySelector('#mg.on'), null, { timeout: 20000, polling: 300 }).catch(() => {});
@@ -1006,10 +1006,10 @@ try {
             gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
             if (!gotV.slCaught) {
               // 못 잡았으면 왜 그런지 적어 두고, 새를 발 앞 땅 높이로 내려 한 번 더 잡아 봐요(어질어질한 새를 잡는 흐름만 봐요)
-              gotV.slMiss = await P(() => { const c = window.__b135, p = __dbg.player; return c ? { gone: !!c.gone, stun: +(c.stun || 0).toFixed(1), y: +c.pos.y.toFixed(2), gy: +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(2), d: +Math.hypot(c.pos.x - p.x, c.pos.z - p.z).toFixed(2), tg: (document.querySelector('#tg135') || {}).className || '' } : null; }).catch(e => String(e));
+              gotV.slMiss = await P(() => { const c = window.__b135, p = __dbg.player; return c ? { gone: !!c.gone, stun: +(c.stun || 0).toFixed(1), y: +c.pos.y.toFixed(2), gy: +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(2), d: +Math.hypot(c.pos.x - p.x, c.pos.z - p.z).toFixed(2), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), vis: !!(c && c.mesh && c.mesh.visible), cst: c && c.state, tg: (document.querySelector('#tg135') || {}).className || '' } : null; }).catch(e => String(e));
               for (let k = 0; k < 3 && !(await page.isVisible('#catch.on')) && !(await page.isVisible('#mg.on')); k++) {
                 await P(() => { const c = window.__b135, p = __dbg.player; if (!c || c.gone) return; c.stun = Math.max(c.stun, 5); c.pos.y = __dbg.heightAt(c.pos.x, c.pos.z) + 0.3; if (c.mesh) c.mesh.position.copy(c.pos); p.x = c.pos.x + 1.2; p.z = c.pos.z; const cam = __dbg.camera.position; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, 1.2); });
-                await sleep(300); await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 8000 }).catch(() => {});
+                await closeOv(); await sleep(300); await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 8000 }).catch(() => {});
               }
               if (await page.isVisible('#mg.on')) gotV.slMg = 1;
               gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
