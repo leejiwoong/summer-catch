@@ -39,4 +39,4 @@ jobs:
         with:
           name: smoke-result
           path: test/out
-          retention-days: 14
+          retention-days: 3
