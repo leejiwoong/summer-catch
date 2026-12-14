@@ -5400,14 +5400,14 @@ if(window.__dbg)Object.assign(window.__dbg,{G16,G16C,g16Apply,g16CarpetBuild,hei
    - 탑승 중에도 채집채·뜰채·그물 발사기를 그대로 써요. 느리게 가면 동물이 덜 놀라요(살금살금과 같아요). */
 const VEH={
   bike:{n:'자전거',i:'🚲',reg:'korea',land:1,v:7.2,acc:1.8,turn:2.4,eye:1.42,seat:[0,0.22],c:400,shake:0.5,col:0xa47a4a,d:'시골길을 쌩쌩! 걷기보다 1.6배 빨라요'},
-  canoe:{n:'카누',i:'🛶',reg:'jungle',water:1,v:4.8,acc:1.1,turn:1.6,eye:0.95,seat:[0,0.55],c:450,d:'노를 저어 강과 연못을 건너요. 물고기를 바로 위에서 떠요'},
+  canoe:{n:'카누',i:'🛶',reg:'jungle',regs:['rockies'],water:1,v:4.8,acc:1.1,turn:1.6,eye:0.95,seat:[0,0.55],c:450,d:'노를 저어 강과 연못을 건너요. 물고기를 바로 위에서 떠요'},
   motorboat:{n:'모터보트',i:'🚤',reg:'jungle',water:1,v:10.5,acc:1.2,turn:1.35,eye:1.22,seat:[0,0.75],c:1100,s:15,engine:1,d:'부릉! 아마존 강을 빠르게 가로질러요'},
   dunejeep:{n:'오프로드 지프',i:'🚙',reg:'desert',land:1,v:11,acc:1.3,turn:1.6,eye:1.95,seat:[-0.38,0.45],c:1300,s:20,engine:1,shake:0.9,col:0xd8c49a,d:'모래 언덕도 거뜬! 사막을 가로질러요'},
   safarijeep:{n:'사파리 지프',i:'🛻',reg:'savanna',land:1,v:10,acc:1.25,turn:1.55,eye:2.0,seat:[-0.38,0.45],c:1300,s:20,engine:1,shake:0.7,col:0xc9a46a,d:'높은 자리에서 초원 동물을 내려다봐요'},
   skate:{n:'스케이트보드',i:'🛹',reg:'outback',land:1,v:6.8,acc:1.5,turn:2.6,eye:1.45,seat:[0,0],c:450,shake:0.6,col:0xc2643a,d:'붉은 흙길을 미끄러지듯 달려요'}};
 const VEH_IDS=Object.keys(VEH),VEH_UP={s:{n:'속도',i:'⚡',d:l=>`최고 속도 +${l*12}%`},q:{n:'조용히',i:'🤫',d:l=>`동물이 덜 놀라요 -${l*15}%`}};
 const vehCost=(id,k,l)=>Math.round(VEH[id].c*0.35*(l+1)/10)*10;
-const vehOf=r=>VEH_IDS.filter(id=>VEH[id].reg===r);
+const vehOf=r=>VEH_IDS.filter(id=>VEH[id].reg===r||(VEH[id].regs||[]).includes(r));
 /* ---- 저장 v6 마이그레이션: 빈 칸만 채워요 ---- */
 (function v17Mig(){let v=save.veh;if(!v||typeof v!=='object'||Array.isArray(v))v=save.veh={own:{},sel:{},dist:0};
   if(!v.own||typeof v.own!=='object'||Array.isArray(v.own))v.own={};if(!v.sel||typeof v.sel!=='object'||Array.isArray(v.sel))v.sel={};if(typeof v.dist!=='number')v.dist=0;
@@ -5563,7 +5563,7 @@ const _ft17=findTarget;findTarget=function(range,minDot,forShoot){if(RIDE.on&&!f
 const _rs17=renderShop;renderShop=function(){if(shopTab!=='veh')return _rs17();
   _rs17.call(null);/* 지갑·탭 표시를 위해 원래 화면을 그린 뒤 본문만 바꿔요 */
   document.querySelectorAll('#sTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='veh'));let h='<p class="sn">지역마다 어울리는 탈것이 있어요. 오른쪽 아래 탈것 버튼으로 타고 내려요. 타고 있어도 채집할 수 있어요!</p>';
-  for(const rid of ['korea','jungle','desert','savanna','outback']){const R0=REGIONS[rid];h+=`<div class="vreg">${R0.name}${REG.id===rid?' · 지금 여기':''}</div>`;
+  for(const rid of ['korea','jungle','desert','savanna','outback','rockies']){const R0=REGIONS[rid];h+=`<div class="vreg">${R0.name}${REG.id===rid?' · 지금 여기':''}</div>`;
     for(const id of vehOf(rid)){const V=VEH[id],o=save.veh.own[id],st=vehStats(id);
       h+=`<div class="gi${o?' eq':''}"><div class="ic">${V.i}</div><div class="tx">${V.n}<small>${V.d} · 최고 ${Math.round(st.vmax*3.6)}km/h${V.water?' · 물 위':''}</small>`;
       if(o){h+='<div class="vst">';for(const k of['s','q']){const l=o[k],U=VEH_UP[k],c=vehCost(id,k,l);h+=l>=3?`<button disabled>${U.i} ${U.n} Lv.3 최고</button>`:`<button data-vup="${id}:${k}" ${canPay(c)?'':'disabled'}>${U.i} ${U.n} Lv.${l}→${l+1} · ${price(c)}</button>`;}h+='</div>';}
@@ -6823,6 +6823,12 @@ if(window.__dbg)Object.assign(window.__dbg,{UND,USPL,digStart,digNear,W,shovelLv
    - 물속 친구는 SPI에만 등록(현실 도감 126종·미션 기준 그대로), 도감 '🤿 물속' 탭.
    - 저장 v11(채우기만): save.swim={n:잠수 횟수,t:물속 시간(초),max:가장 깊이(cm),sec:비밀 웅덩이 발견} */
 const DEEP_SP=[
+  {id:'laketrout',name:'호수송어',grp:3,tier:3,min:40,max:90,speed:0.4,catch:.42,ds:.012,mx:1.0,r:'rockies',
+    fact:'차갑고 깊은 산속 호수 바닥 가까이에서 살아요. 아주 천천히 자라서 수십 년을 사는 친구도 있어요.',hint:'잠수 · 로키 호수 깊은 곳'},
+  {id:'burbot',name:'모캐',grp:3,tier:2,min:30,max:60,speed:0.3,catch:.5,ds:.014,mx:.9,r:'rockies',night:1,bot:1,
+    fact:'대구 무리 중에 민물에 사는 유일한 친구예요. 턱 밑에 수염이 하나 있고, 한겨울 얼음 밑에서 알을 낳아요.',hint:'잠수 · 로키 호수 바닥 (밤에 많아요)'},
+  {id:'signalcray',name:'시그널가재',grp:0,tier:1,min:6,max:12,speed:0.05,catch:.8,ds:.06,mx:.4,r:'rockies',bot:1,
+    fact:'집게 마디에 하얀 점이 있어서 신호등처럼 보인대요. 밤에 바닥을 돌아다니며 먹이를 찾아요.',hint:'잠수 · 로키 개울·호수 돌 바닥'},
   {id:'bullhead',name:'동자개',grp:3,tier:2,min:12,max:25,speed:0.3,catch:.55,ds:.025,mx:.6,r:'korea',night:1,bot:1,
     fact:'수염이 네 쌍이나 있는 노란 메기 친구예요. 잡히면 지느러미 가시를 비벼 “빠각빠각” 소리를 내요. 그래서 빠가사리라고도 불러요.',hint:'잠수 · 한국 강·연못 바닥 (밤에 많아요)'},
   {id:'mussel',name:'말조개',grp:0,tier:1,min:6,max:10,speed:0.01,catch:.95,ds:.05,mx:.4,r:'korea',bot:1,
@@ -6851,7 +6857,7 @@ const DEEP_SP=[
     fact:'호주에서 가장 큰 민물고기예요. 50년 넘게 사는 친구도 있고, 물에 잠긴 통나무 아래를 집으로 삼아요.',hint:'잠수 · 아웃백 물웅덩이'},
   {id:'platypus',name:'오리너구리',grp:2,tier:4,min:40,max:50,speed:0.5,catch:.45,ds:.016,mx:.75,r:'outback',night:1,
     fact:'알을 낳는 포유류예요. 물속에선 눈을 감고, 오리 같은 부리로 먹이의 작은 전기 신호를 느껴서 찾아요.',hint:'잠수 · 아웃백 물웅덩이 (밤·새벽에 많아요)'}];
-const DEEP_ASP={bullhead:3.2,mussel:2.738,eel:7.211,wsnail:2.943,arapaima:4.376,discus:1.028,eeleel:8.533,babycaiman:4.971,devilpup:2.256,razorback:3.16,tigerfish:2.547,lungfish:4.876,murraycod:3.03,platypus:3.261};
+const DEEP_ASP={laketrout:3.03,burbot:3.2,signalcray:0.775,bullhead:3.2,mussel:2.738,eel:7.211,wsnail:2.943,arapaima:4.376,discus:1.028,eeleel:8.533,babycaiman:4.971,devilpup:2.256,razorback:3.16,tigerfish:2.547,lungfish:4.876,murraycod:3.03,platypus:3.261};
 for(const d of DEEP_SP){const T0=SPI.piranha;const s=Object.assign({},T0,d,{reg:'deep',deep:1,time:'any',mode:'swim',model:'fish',zones:['deep']});delete s.rare;delete s.idx;delete s.surf;if(!d.bite)delete s.bite;s.bite=0;s.bite13=d.bite?1:0;s._rt=0;
   s.food=s.grp===0?'leaf':T0.food||'cricket';SPI[s.id]=s;FIELD_ART[s.id]=DEEP_ASP[s.id];FA_SIDE.add(s.id);}
 const DSPL=DEEP_SP.map(d=>SPI[d.id]);
@@ -6879,7 +6885,7 @@ const SW={on:false,under:false,d:0,br:BR_MAX,up:0,dn:0,lock:0,wet:0,ctx:null,bub
 const swSurf=new T.Mesh(new T.PlaneGeometry(400,400).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0x9fe0e8,transparent:true,opacity:0.86,fog:false,depthWrite:false,side:T.FrontSide}));
 swSurf.position.y=WATER_Y-0.003;swSurf.visible=false;swSurf.renderOrder=3;scene.add(swSurf);
 const _uwC=new T.Color(),_uwS=new T.Color();
-const UWCLR={korea:10,jungle:6,desert:13,savanna:7,outback:8.5};
+const UWCLR={korea:10,jungle:6,desert:13,savanna:7,outback:8.5,rockies:12};
 let uwLP=null;
 function uwAudio(on){if(!AC||!master)return;try{if(!uwLP){uwLP=AC.createBiquadFilter();uwLP.type='lowpass';uwLP.frequency.value=22000;master.disconnect();master.connect(uwLP);uwLP.connect(AC.destination);}
   uwLP.frequency.setTargetAtTime(on?650:22000,AC.currentTime,0.08);}catch(e){}}
@@ -6925,7 +6931,8 @@ function boatDive(){if(!RIDE.on||cine)return;const V=VEH[RIDE.id];if(!V||!V.wate
 /* ---- 물속 친구 나타나기 ---- */
 const DEEP_T={korea:[['mandarin',18],['eel',18,'n'],['bullhead',20,'n'],['mussel',22],['wsnail',26],['beodeul',10]],
   jungle:[['arapaima',12],['discus',30],['eeleel',14],['angel',18]],
-  desert:[['devilpup',12],['razorback',24],['pupfish',14]],savanna:[['tigerfish',22],['lungfish',22],['tilapia',14]],outback:[['murraycod',24],['platypus',14,'n'],['barra',14]]};
+  desert:[['devilpup',12],['razorback',24],['pupfish',14]],savanna:[['tigerfish',22],['lungfish',22],['tilapia',14]],outback:[['murraycod',24],['platypus',14,'n'],['barra',14]],
+  rockies:[['laketrout',20],['burbot',18,'n'],['signalcray',26],['trout',14],['sockeye',8]]};
 const DEEP_SEC=[['arowana',28],['babycaiman',70],['arapaima',30],['discus',14]];
 function deepRoll(list){const w=x=>{const sp=SPI[x[0]];if(!sp)return 0;let v=x[1]*Math.min(1,tierOf(sp).w*(sp.tier>1?luck():1));if((x[2]||'').includes('n')&&isNight)v*=2.2;return v;};
   const tot=list.reduce((a,x)=>a+w(x),0);if(tot<=0)return null;let r=Math.random()*tot;for(const x of list){r-=w(x);if(r<0)return x[0];}return null;}
@@ -9796,6 +9803,8 @@ const TR137=[
   {id:'mask',n:'정글 나무 가면',i:'🎭',t:4,reg:['jungle'],d:'옛날 축제에서 쓰던 가면이에요'},
   {id:'beads',n:'조개 목걸이',i:'📿',t:2,reg:['savanna'],d:'작은 조개를 줄줄이 꿰었어요'},
   {id:'drum',n:'작은 북',i:'🪘',t:3,reg:['savanna'],d:'둥둥! 아직 소리가 나요'},
+  {id:'antler',n:'떨어진 엘크 뿔',i:'🦌',t:2,reg:['rockies'],d:'봄이면 엘크가 뿔을 떨어뜨리고 새 뿔이 자라요'},
+  {id:'goldnug',n:'사금 알갱이',i:'🪙',t:4,reg:['rockies'],d:'개울 모래 속에서 반짝! 옛날 사람들이 찾아 헤매던 금이에요'},
   {id:'starbit',n:'별 조각',i:'⭐',t:3,anom:1,d:'이상 공간 땅속에서만 반짝여요'},
   {id:'fairydust',n:'요정 가루 병',i:'🧪',t:4,anom:1,d:'흔들면 반짝이가 춤을 춰요'},
   {id:'rainbowgem',n:'무지개 수정',i:'💎',t:4,anom:1,d:'빛을 받으면 일곱 빛깔로 갈라져요'},
@@ -10488,6 +10497,15 @@ ZONES19.rockies=[{gates:[{to:1,x:-50,z:72},{to:2,x:72,z:-10}]},
   for(const d of add){if(!NPC_BY[d.id]){NPCS.push(d);NPC_BY[d.id]=d;}}}
 if(window.__dbg)Object.assign(window.__dbg,{RK143});
 /* END v1430 */
+/* ================= v1.44.0 로키 다듬기: 물속 친구·보물·카누 =================
+   지웅님 피드백(통화): "맵 지역을 더 많이, 더 다양하게" 이어서, 새 지역 로키를 다른 지역만큼 채워요.
+   1) 로키 연못·개울 잠수 친구 3종(그림): 호수송어★3 · 모캐★2(밤, 바닥) · 시그널가재★1(바닥). (핵심 DEEP_SP·DEEP_T)
+   2) 로키에서만 나오는 보물 2가지: 떨어진 엘크 뿔(보통) · 사금 알갱이(아주 희귀). (v1.38 보물 표)
+   3) 카누를 로키에서도 탈 수 있어요(정글과 같은 카누, 한 번 사면 두 지역 모두). (핵심 vehOf·VEH.canoe.regs)
+   4) 물속 시야: 로키의 맑은 빙하 물이라 더 멀리 보여요.
+   저장: 새 칸 없음(저장 v13 그대로). */
+if(window.__dbg)Object.assign(window.__dbg,{vehOf,SPI});
+/* END v1440 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
