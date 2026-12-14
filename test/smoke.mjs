@@ -1849,11 +1849,11 @@ try {
       try {
         await bootWith(page, url, { 'summer-catch-v1': fx });
         await page.waitForFunction(() => window.__dbg && __dbg.LIGHT151, null, { timeout: 90000 });
-        got = await page.evaluate(() => { const L = __dbg.LIGHT151, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo', 'mudflat', 'mongolia', 'jeju', 'glades', 'sichuan', 'alps', 'india', 'costarica', 'congo'];
+        got = await page.evaluate(() => { const L = __dbg.LIGHT151, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo', 'mudflat', 'mongolia', 'jeju', 'glades', 'sichuan', 'alps', 'india', 'costarica', 'congo', 'hawaii'];
           const one = (src) => new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = src; });
           return Promise.all(regs.flatMap(r => [['tex_grass', L.tex], ['key_main', L.key], ['sky_day', L.sky]].map(async ([k, mx]) => { const d = await one('art/' + r + '/env/' + (k === 'key_main' && r === 'korea' ? 'key_pond' : k) + '.webp'); return { r, k, d, ok: !!d && d[0] <= mx && d[0] >= 256 }; })))
             .then(a => ({ n: a.length, ok: a.filter(x => x.ok).length, bad: a.filter(x => !x.ok).map(x => x.r + '/' + x.k + ':' + (x.d || 'x')) })); });
-        if (got.n !== 57 || got.ok !== 57) bad.push(JSON.stringify(got));
+        if (got.n !== 60 || got.ok !== 60) bad.push(JSON.stringify(got));
         if (errs.length) bad.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
       } catch (e) { bad.push(e.message.split('\n')[0]); }
       await ctx.close();
@@ -2607,6 +2607,66 @@ try {
       check('콩고 열대우림(v1.64): 지역·친구 15종·그림·빽빽한 숲·참나무·오두막·카누·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
       console.log('  v1.64 점검 값 ' + JSON.stringify(gotK).slice(0, 1400));
     }
+    // ---------- 1-9AG) 하와이 화산섬 (v1.65): 스무 번째 지역, 친구 15종, 숲·참나무, 하레 오두막·서핑보드 거치대, 연기 나는 큰 화산, 캠프 사람 2명, 작은 구역 2곳, 보물 2가지 ----------
+    {
+      const badK = [], gotK = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      const RK = ['honu', 'kahuli', 'happyface', 'kamehameha', 'jchameleon', 'daygecko', 'koabug', 'pinao', 'oopu', 'ghostcrab', 'hawaiihawk', 'pueo', 'iiwi', 'hoarybat', 'hawaiistilt'];
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('hawaii')); await sleep(3500); await closeOv();
+        gotK.reg = await P(rk => { const R = __dbg.reg(), Pl = __dbg.player, K = __dbg.HW165, sp = __dbg.SPECIES.filter(s => s.reg === 'hawaii');
+          return { id: R.id, terr: R.terrain, sp: sp.length, ids: rk.every(id => sp.some(s => s.id === id)), trees: __dbg.W.trees.length, forest: K.forest, oak: __dbg.W.trees.filter(t => t.sap).length, hale: K.hale, rack: K.rack, vol: K.volcano, hor: K.horizon,
+            dep: +__dbg.depthAt(Pl.x, Pl.z).toFixed(2), h: +__dbg.heightAt(Pl.x, Pl.z).toFixed(2), npc: __dbg.NPCS.filter(d => d.reg === 'hawaii').length, zones: (__dbg.ZONES19.hawaii || []).length,
+            dexTab: (() => { document.querySelector('#bDex').click(); const b = document.querySelector('#dTabs [data-r="hawaii"]'); const ok = !!b && /\/1[5-9]/.test(b.textContent); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return ok; })() }; }, RK);
+        const g = gotK.reg;
+        if (g.id !== 'hawaii' || g.terr !== 'galapagos' || g.sp !== 15 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
+        if (!(g.forest >= 60) || !(g.oak >= 6) || g.hale !== 1 || g.rack !== 1 || g.vol !== 1 || !(g.hor >= 20)) badK.push('숲·참나무·하레·거치대·화산 ' + JSON.stringify(g));
+        if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/hawaii/' + k + '/' + id + '.webp'; })))
+          .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/hawaii/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
+        gotK.deep = await P(() => Promise.all(['yellowtang', 'humuhumu'].flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/deep/' + k + '/' + id + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (gotK.deep !== 4) badK.push('잠수 친구 그림 ' + gotK.deep + '/4');
+        if (gotK.art !== 34) badK.push('그림 ' + gotK.art + '/34');
+        // 친구가 실제로 나와요(낮)
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'hawaii'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'hawaii').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'hawaii').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'hawaii' && !c.sp.myth && !c.sp.anyReg).length }; });
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        // 하레 오두막·서핑보드 거치대·캠프 물건은 부딪혀요
+        gotK.solid = await P(() => __dbg.W.solids.length); if (!(gotK.solid >= 4)) badK.push('부딪히는 물건 ' + gotK.solid);
+        gotK.dupIds = await P(() => { const seen = new Set(), d = []; for (const sp of __dbg.SPECIES) { if (seen.has(sp.id)) d.push(sp.id); seen.add(sp.id); } return d; });
+        if (gotK.dupIds.length) badK.push('친구 id 겹침 ' + gotK.dupIds.join(','));
+        // 하레 오두막과 서핑보드 거치대에는 부딪혀요
+        gotK.hale = await P(() => __dbg.W.solids.some(o => Math.abs(o.hx - 1.75) < 0.01 && Math.abs(o.hz - 1.85) < 0.01) && __dbg.W.solids.some(o => Math.abs(o.hx - 1.45) < 0.01 && Math.abs(o.hz - 0.55) < 0.01));
+        if (!gotK.hale) badK.push('하레·거치대 부딪힘');
+        await shot('v165-hawaii');
+        // 작은 구역 2곳
+        for (const k of [1, 2]) {
+          await P(k => __dbg.zoneLoad('hawaii', k), k);
+          const z = await page.waitForFunction(k => { const c = __dbg.crs().filter(c => !c.gone); return __dbg.ZN.k === k && c.length > 0 ? { k: __dbg.ZN.k, n: c.length, dep: +__dbg.depthAt(__dbg.player.x, __dbg.player.z).toFixed(2), reg: __dbg.reg().id } : null; }, k, { timeout: 60000, polling: 500 }).then(h => h.jsonValue()).catch(() => null);
+          gotK['z' + k] = z; if (!z || z.reg !== 'hawaii' || z.dep > 0) badK.push('작은 구역 ' + k + ' ' + JSON.stringify(z));
+          await sleep(1200); await closeOv(); await shot('v165-zone' + k);
+        }
+        gotK.tr = await P(() => { const ids = __dbg.trPool().map(x => x.id); return ids.includes('flowerlei') && ids.includes('olivinesand'); });
+        if (!gotK.tr) badK.push('하와이 보물');
+        gotK.amb = await P(() => !!__dbg.T145.hawaii && __dbg.amb145Where() === 'hawaii');
+        if (!gotK.amb) badK.push('하와이 자연 소리');
+        gotK.err = await P(() => __dbg.HW165.err);
+        if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
+        if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+      } catch (e) { badK.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('하와이 화산섬(v1.65): 지역·친구 15종·그림·숲·참나무·하레 오두막·서핑보드 거치대·화산·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
+      console.log('  v1.65 점검 값 ' + JSON.stringify(gotK).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
@@ -2711,7 +2771,7 @@ try {
     };
     const regInfo = () => ({ reg: __dbg.reg().id, zk: __dbg.ZN.k, crs: __dbg.crs().length, spots: __dbg.UND.spots.length, pools: __dbg.DP.pools.length });
 
-    for (const r of ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo', 'mudflat', 'mongolia', 'jeju', 'glades', 'sichuan', 'alps', 'india', 'costarica', 'congo']) {
+    for (const r of ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo', 'mudflat', 'mongolia', 'jeju', 'glades', 'sichuan', 'alps', 'india', 'costarica', 'congo', 'hawaii']) {
       await step(`지역 ${r}`, async () => {
         await page.evaluate(r => __dbg.travel(r), r);
         const i = await until(regInfo, null, i => i.reg === r && i.crs > 0 && i.spots > 0 && i.pools > 0);
@@ -2790,7 +2850,7 @@ try {
       const st = await page.evaluate(() => ({ reg: __dbg.reg().id, card: document.querySelector('#perfO').classList.contains('on'), zn: JSON.stringify(__dbg.save.zn), btn: !!document.querySelector('#bPerf') }));
       await page.evaluate(() => document.querySelector('#perfO').classList.remove('on'));
       return { regions: r && r.regions.length, fps: r && r.total.fps, back: st.reg, card: st.card, btn: st.btn, znSame: st.zn === zn0 };
-    }, i => i.regions === 19 && i.back === 'korea' && i.card && i.btn && i.znSame);
+    }, i => i.regions === 20 && i.back === 'korea' && i.card && i.btn && i.znSame);
     await step('문제 알리기 (기기·버전·최근 오류 복사)', async () => {
       await page.evaluate(() => { const s = document.createElement('script'); s.textContent = "console.warn('smoke-v115-check')"; document.head.appendChild(s); });
       await page.evaluate(() => { document.querySelector('#bBug').click(); document.querySelector('#bugNote').value = '스모크 점검'; document.querySelector('#bugNote').dispatchEvent(new Event('input')); });
