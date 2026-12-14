@@ -78,7 +78,8 @@
 | 10500 | v1.44.0 (`tools/v1440.js`) | 로키 다듬기: 핵심 DEEP_SP에 laketrout·burbot·signalcray(r rockies, 그림 `art/deep/*/`), DEEP_ASP·DEEP_T.rockies·UWCLR.rockies, v1.38 표 TR137에 antler·goldnug(reg rockies), `vehOf`가 `VEH[id].regs`도 보고 canoe.regs=['rockies'], 장비점 탈것 목록에 rockies, `tools/v1440.js`는 점검용 노출만 |
 | 10509 | v1.45.0 (`tools/v1450.js`) | 지역 자연 소리: `S145` 소리 18가지(`v145` 미끄러지는 음·떨림·필터·좌우, `w145` 걸러 낸 바람), `T145` 지역·낮밤 목록(korea·jungle·desert·savanna·outback·rockies·fairy·sky·sea), `amb145Where`(SEA→sea, ANOM+SKYV 근처→sky, ANOM→fairy, 아니면 REG.id), uxFrame 감싸서 `amb145Frame`이 시간 되면 하나 울림(ambG로 나가서 자연 소리 설정을 따름, HOME·물속·폭풍·멈춤 때 쉼) |
 | 10576 | v1.46.0 (`tools/v14600.js`) | 소리 균형: `aud146Ins`가 ambG 뒤에 저역 필터+음량, 숲 소리(streamG·cicG·nightG) 뒤에 음량 fg를 끼움. `aud146Mode`(HOME→in, SEA→sea, ANOM→fairy, 아니면 out)와 `M146` 값으로 updAudio 감싸서 매 프레임 맞춤 |
-| 10599 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 10640 | v1.47.0 (`tools/v14700.js`) | 북극 툰드라: `AR147` 상태, 핵심에 REGIONS.arctic·baseH·groundColor(툰드라·눈)·AW.arctic·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록·물속 표(DEEP_T.arctic)·카누, SPECIES 13종(reg arctic, 그림 `art/arctic/*/`), `arTrees147`(덤불 InstancedMesh kind shrub, 눈 더미, 웅덩이 얼음 조각 PROPA), `arStation147`(연구소), `arInuk147`(이누크슈크), `arPeaks147`(먼 빙하), ZONES19.arctic(빙산 해안·사향소 언덕), NPCS 2명(arscience·arguide) |
+| 10740 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
