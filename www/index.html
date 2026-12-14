@@ -3679,7 +3679,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.50.0';
+const APP_VER='1.51.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -11124,6 +11124,13 @@ ZONES19.borneo=[{gates:[{to:1,x:-72,z:60},{to:2,x:70,z:30}]},
   for(const d of add){if(!NPC_BY[d.id]){NPCS.push(d);NPC_BY[d.id]=d;}}}
 if(window.__dbg)Object.assign(window.__dbg,{BN150});
 /* END v1500 */
+/* ================= v1.51.0 앱 가볍게 =================
+   로드맵 Q4 1단계. 지역이 10곳으로 늘어 APK가 60MB 목표에 가까워져서, 화면에서 거의 차이가 없는 큰 그림을 줄였어요.
+   땅 무늬(tex_*) 1024→768, 지역 대표 그림(key_*) 1600→1280, 하늘(sky_*) 가로 1536. 그림 약 5.9MB 줄임, 그래픽 메모리도 줄어요.
+   코드 동작은 그대로. 아래 값은 스모크 테스트가 그림 크기를 확인할 때 씁니다. 저장: 새 칸 없음(저장 v13 그대로). */
+const LIGHT151={tex:768,key:1280,sky:1536};
+if(window.__dbg)Object.assign(window.__dbg,{LIGHT151});
+/* END v1510 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
