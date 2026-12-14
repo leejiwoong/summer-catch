@@ -15,7 +15,14 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     # v1.29: 점검이 73개로 늘어 CI(소프트웨어 WebGL)에서 약 20분 걸려 시간 제한에 걸림(store #48) → 35분
-    timeout-minutes: 50
+    # v1.63: 지역이 18곳으로 늘어 점검이 느린 러너에서 46분을 넘김(main APK 빌드) → 안쪽 제한 62분, 작업 제한 70분
+    # v1.64: 점검이 48분까지 길어져 다섯 묶음으로 나눠 나란히 돌려요(1 새로 시작·첫 실행, 2 저장·한 바퀴, 3 아동 사용성, 4 화면·기능, 5 지역별)
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    name: smoke (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
 
@@ -31,12 +38,12 @@ jobs:
 
       - name: 스모크 테스트 (시스템 크롬 · 소프트웨어 WebGL)
         working-directory: test
-        run: node smoke.mjs --shots=out/shots
+        run: node smoke.mjs --part=${{ matrix.part }} --shots=out/shots
 
       - name: 결과·화면 올리기
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-result
+          name: smoke-result-${{ matrix.part }}
           path: test/out
           retention-days: 3
