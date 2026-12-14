@@ -2175,7 +2175,7 @@ try {
         gotZ.b1 = await step(); if (!gotZ.b1 || gotZ.b1.st !== 1 || !/굼벵이/.test(gotZ.b1.txt) || !/톱밥/.test(gotZ.b1.feed)) badZ.push('굼벵이 ' + JSON.stringify(gotZ.b1));
         gotZ.soilPx = await px(30, 300); if (!(gotZ.soilPx[0] > gotZ.soilPx[2] + 15)) badZ.push('흙 그림 ' + gotZ.soilPx);
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v158-beetle-larva.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
-        for (let k = 0; k < 4; k++) { await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(250); await page.click('#bLcFeed').catch(() => {}); await sleep(250); }
+        for (let k = 0; k < 4; k++) { await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(250); await page.click('#bLcFeed', { timeout: 6000 }).catch(() => P(() => { const b = document.querySelector('#bLcFeed'); if (b) b.click(); })); await sleep(250); }
         gotZ.bfed = (await step()).fed; if (gotZ.bfed !== 5) badZ.push('톱밥 ' + gotZ.bfed);
         await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(500);
         gotZ.b2 = await step(); if (!gotZ.b2 || gotZ.b2.st !== 2 || !/번데기방/.test(gotZ.b2.txt)) badZ.push('번데기방 ' + JSON.stringify(gotZ.b2));
@@ -2203,7 +2203,7 @@ try {
         gotZ.f1 = await step(); if (!gotZ.f1 || gotZ.f1.st !== 1 || !/수채/.test(gotZ.f1.txt) || !/장구벌레/.test(gotZ.f1.feed)) badZ.push('수채 ' + JSON.stringify(gotZ.f1));
         gotZ.waterPx = await px(30, 220); if (!(gotZ.waterPx[2] > gotZ.waterPx[0] + 15)) badZ.push('물 그림 ' + gotZ.waterPx);
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v158-fly-nymph.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
-        for (let k = 0; k < 4; k++) { await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(250); await page.click('#bLcFeed').catch(() => {}); await sleep(250); }
+        for (let k = 0; k < 4; k++) { await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(250); await page.click('#bLcFeed', { timeout: 6000 }).catch(() => P(() => { const b = document.querySelector('#bLcFeed'); if (b) b.click(); })); await sleep(250); }
         await P(() => { const L = __dbg.save.lc; L.leafT -= 1e8; __dbg.lcRender(); }); await sleep(500);
         gotZ.f2 = await step(); if (!gotZ.f2 || gotZ.f2.st !== 2 || !/물 밖으로/.test(gotZ.f2.txt)) badZ.push('물 밖으로 ' + JSON.stringify(gotZ.f2));
         await P(() => { const L = __dbg.save.lc; L.t -= 1e9; __dbg.lcRender(); }); await sleep(500);
