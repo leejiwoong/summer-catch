@@ -92,7 +92,8 @@
 | 11934 | v1.58.0 (`tools/v15800.js`) | 장수풍뎅이·잠자리 한살이(LC158): 관찰 상자를 '곤충 한살이 관찰 상자'로 넓혀요. LC_KIND(bf·beetle·fly)로 단계 이름·시간·문구·그리기(lcDrawBeetle 흙 단면, lcDrawFly 물속과 풀줄기)를 나눠요. LC_SP에 rhino·redfly, save.lcKinds, 업적 lc_kinds, 그림 art/lc 8장 더 |
 | 12024 | v1.59.0 (`tools/v15900.js`) | 밤 불빛 채집(LAMP159): 장비점 아이템 '불빛 채집 세트'(gear.own.lamp). 밤·야외에서 가방 펴기 → 눈앞 3.2m에 천·등불 그룹, 6.5~11초마다 그 지역 밤 곤충(perch·fly, 반딧불이 빼고)을 천 위 자리에 makeCreature(c.lamp159), 나방은 newFly 감싸기로 등불 둘레. 5마리까지. 아침·지역 바뀜·60m에서 접기. 새 종 actias(zones 'lamp', 자리 없음). 업적 lamp1·actias1, trk.lamp |
 | 12165 | v1.60.0 (`tools/v16000.js`) | 새 지역 쓰촨 대나무 숲: 친구 15종·잠수 2종, 북쪽 안개 산(높이는 REG.id, SC_HILLS 언덕), 산비탈 넓은잎나무 숲·수액 참나무·들판 대나무 숲(scTrees160, 대나무 덤불마다 W.solids), 판다 연구소(scStation160), 대나무 먹이 단(scPlatform160), 먼 산(scHorizon160), 작은 구역 2곳, 캠프 사람 2명 (물가 규칙은 galapagos 재사용, 넓은잎나무는 기본 나무 그리기로) |
-| 12271 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 12316 | v1.61.0 (`tools/v16100.js`) | 새 지역 스위스 알프스: 친구 15종·잠수 2종, 북쪽·서쪽 높은 산(높이는 REG.id, AL_HILLS 언덕, 높은 곳은 바위색·눈색, 눈 위엔 풀·꽃 안 심음), 산비탈 가문비나무 숲·수액 참나무(alTrees161), 나무 산장(alChalet161), 우유통·알프호른 단(alMilk161), 먼 눈 봉우리(alHorizon161), 작은 구역 2곳, 캠프 사람 2명 (물가 규칙은 galapagos 재사용) |
+| 12415 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
