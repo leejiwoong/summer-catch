@@ -31,8 +31,8 @@ const CORE = ['dex', 'pets', 'eggs', 'coins', 'dust', 'score', 'total', 'nature'
 
 const results = [];
 const t0 = Date.now();
-// 점검이 어딘가에서 멈추면(느린 CI) 작업 시간 제한(50분)에 걸려 기록이 사라지기 전에, 마지막으로 끝난 점검을 남기고 끝내요
-setTimeout(() => { const last = results[results.length - 1]; console.log(`✗ 실패  점검 시간 초과(46분) · 마지막으로 끝난 점검: ${last ? last.name : '없음'} · 끝난 점검 ${results.length}개`); process.exit(1); }, 46 * 60 * 1000).unref();
+// 점검이 어딘가에서 멈추면(느린 CI) 작업 시간 제한(70분)에 걸려 기록이 사라지기 전에, 마지막으로 끝난 점검을 남기고 끝내요
+setTimeout(() => { const last = results[results.length - 1]; console.log(`✗ 실패  점검 시간 초과(62분) · 마지막으로 끝난 점검: ${last ? last.name : '없음'} · 끝난 점검 ${results.length}개`); process.exit(1); }, 62 * 60 * 1000).unref();
 // v1.18 Q7: 열린 창(없으면 HUD)의 누를 수 있는 것들을 검사(들어가는 영역 48dp · 서로 겹침 · 스크롤 없는 곳에서 화면 밖)
 function AUDIT118() {
   const scrollAnc = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p; } return null; };

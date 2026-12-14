@@ -15,7 +15,8 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     # v1.29: 점검이 73개로 늘어 CI(소프트웨어 WebGL)에서 약 20분 걸려 시간 제한에 걸림(store #48) → 35분
-    timeout-minutes: 50
+    # v1.63: 지역이 18곳으로 늘어 점검이 느린 러너에서 46분을 넘김(main APK 빌드) → 안쪽 제한 62분, 작업 제한 70분
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
 
