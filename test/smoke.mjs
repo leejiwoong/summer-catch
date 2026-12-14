@@ -771,10 +771,13 @@ try {
         // 뛰어서 바짝 다가가면 놀라 뛰쳐나와요(보상 없음)
         // 주변에 저절로 숨은 다른 동물을 찾아 보상이 섞일 수 있어서 고라니 기록(trk.sp.gorani)으로 확인해요. 흔적을 밟기 전에 곧장 숨은 곳 옆으로 가요(만들기와 같은 순간)
         await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.sp.gorani || 0 }));
+        // 저절로 숨은 다른 고라니가 조용히 나와 보상(고라니 기록)이 섞이지 않게, 시험용 고라니 말고 다른 숨은 고라니는 치워요
+        const rmOtherGorani = () => P(() => { for (const c of [...__dbg.creatures]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); });
+        await rmOtherGorani();
         let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => { const r = __dbg.hidSpawn127('gorani'); if (r) { const pl = __dbg.player; pl.x = r.x + 1.2; pl.z = r.z + 1.2; } return r; });
         if (g) {
           // 느린 CI에서는 다음 판정 전에 플레이어가 밀려 2.2m 밖(조용히 나오기 거리)으로 나갈 수 있어요. 나올 때까지 숨은 곳 바로 옆에 다시 세워요.
-          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
+          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); for (const c of [...__dbg.creatures]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
           got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: __dbg.save.coins - c1.c, dn: (__dbg.save.trk.sp.gorani || 0) - c1.n, picked: h.picked }; }, c1);
           if (got9.burst.hid || got9.burst.st !== 'flee' || got9.burst.dn !== 0 || got9.burst.picked) bad9.push('뛰쳐나오기 ' + JSON.stringify(got9.burst));
           // 없어지면 덤불·발자국도 치워요
@@ -1326,12 +1329,13 @@ try {
             if (c.pos.y < gh + 3.5) { c.pos.y = gh + 3.5; c.target.copy(c.pos); }
             __dbg.SKY.py = c.pos.y + c.h * 0.45 - 1.3; }, k);
           for (let j = 0; j < 25; j++) {
-            const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
+            const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); for (const o of [...__dbg.crs()]) if (o !== c && !o.gone && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 25) __dbg.removeCreature(o); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
             if (f) break; await sleep(300);
           }
           await shot('v140-near');
           await page.keyboard.press('Space');
           await page.waitForFunction(() => !!document.querySelector('#catch.on,#mg.on'), null, { timeout: 9000 }).catch(() => {});
+          if (await P(() => !!document.querySelector('#catch.on') && !/드래곤/.test(document.querySelector('#cName')?.textContent || ''))) { gotD.other = (gotD.other || '') + (await P(() => document.querySelector('#cName')?.textContent || '')) + ' '; await page.click('#bFree').catch(() => P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')))); await sleep(600); }
         }
         gotD.caught = await P(() => document.querySelector('#catch.on') ? 'catch' : document.querySelector('#mg.on') ? 'mg' : '');
         if (!gotD.caught) badD.push('날아가서 하늘 드래곤 잡기 실패 ' + JSON.stringify(await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); const cam = __dbg.camera.position; return { focus: !!(__dbg.focus && __dbg.focus.sk140), fly: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), cy: c ? +c.pos.y.toFixed(1) : null, camY: +cam.y.toFixed(1), camG: +__dbg.heightAt(cam.x, cam.z).toFixed(1), cG: c ? +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(1) : null, st: c ? c.state : null, vis: c ? c.mesh.visible : null }; })));
