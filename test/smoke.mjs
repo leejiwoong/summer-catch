@@ -2215,6 +2215,82 @@ try {
       check('장수풍뎅이·잠자리 한살이(v1.58): 고르기 4종·흙/물 그림·굼벵이·번데기방·수채·날개돋이(번데기 없음)·놓아주기·사육장·업적·화면 4종', !badZ.length, badZ.length ? badZ.join(' / ').slice(0, 1600) : JSON.stringify(gotZ).slice(0, 420));
       console.log('  v1.58 점검 값 ' + JSON.stringify(gotZ).slice(0, 1400));
     }
+    // ---------- 1-9AA) 밤 불빛 채집 (v1.59): 장비점 구매, 낮에는 못 펴요, 가방 → 펴기, 천·등불, 곤충이 모여요(첫 손님 긴꼬리산누에나방), 5마리까지, 아침·멀어지면 접기, 업적, 화면 4종 ----------
+    {
+      const badL = [], gotL = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('korea')); await sleep(4000); await closeOv();
+        await P(() => { __dbg.setWx('clear'); __dbg.setNight(false); });
+        if (!(await P(() => !!window.__dbg.LAMP159))) throw new Error('LAMP159 없음 (불빛 채집 없음)');
+        // 긴꼬리산누에나방: 한국 밤 친구, 지도에 자리가 없어서 저절로는 안 나와요
+        gotL.sp = await P(() => { const sp = __dbg.SPI.actias; return sp ? { reg: sp.reg, t: sp.time, spots: __dbg.spotsFor(sp).length, cand: __dbg.lampCands159().map(s => s.id) } : null; });
+        if (!gotL.sp || gotL.sp.reg !== 'korea' || gotL.sp.t !== 'night' || gotL.sp.spots !== 0 || !gotL.sp.cand.includes('actias') || !gotL.sp.cand.includes('rhino') || gotL.sp.cand.includes('firefly')) badL.push('새 친구 ' + JSON.stringify(gotL.sp));
+        // 장비점 아이템 탭에서 사요
+        gotL.shop = await P(() => { const s = __dbg.save; s.coins = 5000; document.querySelector('#bShop').click(); document.querySelector('#sTabs [data-t="item"]').click();
+          const b = document.querySelector('#sBody button[data-lamp159b]'); const t = b ? b.textContent : ''; const c0 = s.coins; b && b.click();
+          const own = document.querySelector('#sBody .lamp159 .eqb'); return { t, dc: c0 - s.coins, own: !!own, saved: !!JSON.parse(localStorage.getItem('summer-catch-v1')).gear.own.lamp }; });
+        if (!/900/.test(gotL.shop.t) || gotL.shop.dc !== 900 || !gotL.shop.own || !gotL.shop.saved) badL.push('장비점 구매 ' + JSON.stringify(gotL.shop));
+        await closeOv();
+        // 낮에는 펴지지 않아요
+        gotL.day = await P(() => { const ok = __dbg.lampOn159(); return { ok, on: __dbg.LAMP159.on, why: __dbg.lampWhy159() }; });
+        if (gotL.day.ok || gotL.day.on || !/밤/.test(gotL.day.why)) badL.push('낮에 펴기 ' + JSON.stringify(gotL.day));
+        // 밤 → 가방 → 펴기
+        await P(() => __dbg.setNight(true)); await sleep(300);
+        gotL.on = await P(() => { document.querySelector('#bBag').click(); const b = document.querySelector('#bagP button[data-lamp159]'); const t = b ? b.textContent : ''; b && b.click();
+          const L = __dbg.LAMP159, pl = __dbg.player; return { btn: t, on: L.on, scene: !!(L.g && L.g.parent), d: L.pos ? +Math.hypot(L.pos.x - pl.x, L.pos.z - pl.z).toFixed(2) : -1, bag: document.querySelector('#bagP').classList.contains('open'), trk: __dbg.save.trk.lamp }; });
+        if (gotL.on.btn !== '펴기' || !gotL.on.on || !gotL.on.scene || !(gotL.on.d > 1.5 && gotL.on.d < 3.6) || gotL.on.bag || gotL.on.trk < 1) badL.push('가방 → 펴기 ' + JSON.stringify(gotL.on));
+        // 첫 손님은 저절로(4초쯤) 날아와요: 긴꼬리산누에나방, 등불 근처를 맴돌아요
+        await page.waitForFunction(() => __dbg.LAMP159.spawned >= 1, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        await sleep(2500);
+        gotL.first = await P(() => { const L = __dbg.LAMP159, c = L.cs[0]; if (!c) return null; const q = L.lant.getWorldPosition(c.pos.clone());
+          return { id: c.sp.id, art: !!c.art, vis: c.mesh.visible, dl: +c.pos.distanceTo(q).toFixed(2), dSheet: +Math.hypot(c.pos.x - L.pos.x, c.pos.z - L.pos.z).toFixed(2) }; });
+        if (!gotL.first || gotL.first.id !== 'actias' || !gotL.first.art || !(gotL.first.dl < 3.5) || !(gotL.first.dSheet < 4)) badL.push('첫 손님 ' + JSON.stringify(gotL.first));
+        // 천에는 5마리까지, 천에 붙는 곤충은 천 위에 있어요
+        gotL.many = await P(() => { const L = __dbg.LAMP159; for (let i = 0; i < 12; i++) __dbg.lampSpawn159(); const cs = L.cs.filter(c => !c.gone);
+          const per = cs.filter(c => c.sp.mode === 'perch'), onSheet = per.filter(c => { const dx = c.pos.x - L.pos.x, dz = c.pos.z - L.pos.z; return Math.hypot(dx, dz) < 1.6 && c.pos.y > L.pos.y + 0.3 && c.pos.y < L.pos.y + 2.2; });
+          return { n: cs.length, ids: [...new Set(cs.map(c => c.sp.id))], per: per.length, onSheet: onSheet.length, inCrs: cs.every(c => __dbg.crs().includes(c)) }; });
+        if (gotL.many.n !== 5 || gotL.many.onSheet !== gotL.many.per || !gotL.many.inCrs) badL.push('여러 마리 ' + JSON.stringify(gotL.many));
+        // 가방 줄: 접기 버튼, 화면 4종 안에 보여요
+        gotL.vp = [];
+        for (const [w, h, k] of [[360, 740, 'port'], [800, 360, 'land'], [673, 841, 'fold'], [1280, 800, 'tab']]) {
+          await page.setViewportSize({ width: w, height: h }); await sleep(500);
+          const r = await P(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const bp = document.querySelector('#bagP'); if (!bp.classList.contains('open')) document.querySelector('#bBag').click();
+            const b = document.querySelector('#bagP button[data-lamp159]'); if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect();
+            return { t: b.textContent, x: Math.round(q.left), r: Math.round(q.right), y: Math.round(q.top), b: Math.round(q.bottom), w: Math.round(q.width), h: Math.round(q.height), vw: innerWidth, vh: innerHeight }; });
+          gotL.vp.push([k, r]);
+          if (!r || r.t !== '접기' || r.x < 0 || r.r > r.vw || r.y < 0 || r.b > r.vh || r.w < 40 || r.h < 28) badL.push(k + ' 가방 접기 버튼 ' + JSON.stringify(r));
+        }
+        await page.setViewportSize({ width: 800, height: 360 }); await sleep(300); await P(() => { const bp = document.querySelector('#bagP'); bp.classList.remove('open'); });
+        // 아침이 되면 저절로 접혀요
+        await P(() => __dbg.setNight(false)); await sleep(800);
+        gotL.dawn = await P(() => ({ on: __dbg.LAMP159.on, g: !!__dbg.LAMP159.g }));
+        if (gotL.dawn.on || gotL.dawn.g) badL.push('아침에 접기 ' + JSON.stringify(gotL.dawn));
+        // 다시 밤에 펴고 멀리(70m) 가면 접혀요
+        await P(() => __dbg.setNight(true)); await sleep(300);
+        gotL.far = await P(() => { const ok = __dbg.lampOn159(); const L = __dbg.LAMP159, pl = __dbg.player; pl.x = L.pos.x + (L.pos.x > 0 ? -70 : 70); return { ok }; });
+        await sleep(800);
+        gotL.far.on = await P(() => __dbg.LAMP159.on); gotL.far.trk = await P(() => __dbg.save.trk.lamp);
+        if (!gotL.far.ok || gotL.far.on || gotL.far.trk < 2) badL.push('멀어지면 접기 ' + JSON.stringify(gotL.far));
+        // 업적: 등불 채집가 · 옥색 요정
+        gotL.ach = await P(() => { const S = __dbg.save; S.dex.actias = S.dex.actias || { n: 1, best: 11, rare: false }; const A = __dbg.ACH_BY || {}; return { lamp: !!A.lamp1, actias: !!A.actias1, d: !!S.dex.actias }; });
+        if (!gotL.ach.lamp || !gotL.ach.actias) badL.push('업적 ' + JSON.stringify(gotL.ach));
+        gotL.img = await P(() => Promise.all(['sp/actias', 'sp/actias__rare', 'field/actias', 'field/actias__rare'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 100 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/korea/' + k + '.webp'; }))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (gotL.img !== 4) badL.push('그림 ' + gotL.img + '/4');
+        gotL.err = await P(() => __dbg.LAMP159.err); if (gotL.err) badL.push('오류 ' + String(gotL.err).slice(0, 600));
+        if (errs.length) badL.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotL.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotL.sv !== 13) badL.push('저장 버전 ' + gotL.sv);
+      } catch (e) { badL.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('밤 불빛 채집(v1.59): 장비점 구매·낮에는 못 펴기·가방 펴기·천과 등불·첫 손님 긴꼬리산누에나방·5마리까지·아침/멀어지면 접기·업적·화면 4종', !badL.length, badL.length ? badL.join(' / ').slice(0, 1600) : JSON.stringify(gotL).slice(0, 420));
+      console.log('  v1.59 점검 값 ' + JSON.stringify(gotL).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
