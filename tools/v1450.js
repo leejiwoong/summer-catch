@@ -41,7 +41,10 @@ const S145={
   loon:()=>{const p=P145(),k=D145();v145([600,950,900,1150,900],2.4,{v:0.024*k,pan:p,vib:[5,10],lp:2400,a:0.3,r:0.6});return true;},
   fairy:()=>{const p=P145(),N=[1568,1760,2093,2349,2637,3136],n=3+((Math.random()*3)|0);for(let i=0;i<n;i++){const f=N[(Math.random()*N.length)|0];v145([f,f],1.1,{v:0.014,pan:p,t0:i*0.14,a:0.005,r:1.0});v145([f*2,f*2],0.5,{v:0.004,pan:p,t0:i*0.14,a:0.005,r:0.45});}return true;},
   chime:()=>{const p=P145(),N=[1046,1175,1397,1568,1760];for(let i=0;i<4;i++){const f=N[(Math.random()*N.length)|0];v145([f,f],1.6,{v:0.012,pan:p,t0:i*R(0.15,0.35),a:0.005,r:1.5});}w145(2.5,600,1200,0.018,p);return true;},
-  beluga:()=>{const p=P145(),k=D145();for(let i=0;i<4;i++){const b=R(1200,2600);v145([b,b*R(1.2,1.6),b*0.9],R(0.15,0.35),{v:0.018*k,pan:p,t0:i*R(0.25,0.45),a:0.02,r:0.08});}return true;}};
+  beluga:()=>{const p=P145(),k=D145();for(let i=0;i<4;i++){const b=R(1200,2600);v145([b,b*R(1.2,1.6),b*0.9],R(0.15,0.35),{v:0.018*k,pan:p,t0:i*R(0.25,0.45),a:0.02,r:0.08});}return true;},
+  surf:()=>{const p=P145(),k=D145();w145(R(3.5,5),200,R(500,800),0.055*k,p);w145(R(2.5,3.5),400,R(1200,1800),0.025*k,-p*0.6,R(0.8,1.4));return true;},
+  sealion:()=>{const p=P145(),k=D145(),n=2+((Math.random()*3)|0);for(let i=0;i<n;i++)v145([300,420,260],0.35,{v:0.026*k,pan:p,type:'sawtooth',lp:1100,t0:i*R(0.45,0.7),a:0.03,r:0.12});return true;},
+  booby:()=>{const p=P145(),k=D145();for(let i=0;i<3;i++)v145([1800,1500],0.18,{v:0.018*k,pan:p,t0:i*0.32,a:0.01,r:0.06});return true;}};
 /* 지역·낮밤별 목록: [소리, 다음까지 최소, 최대 초] */
 const T145={
   korea:{d:[['pheasant',14,28],['cuckoo',18,34]],n:[['scops',16,30]]},
@@ -51,6 +54,7 @@ const T145={
   outback:{d:[['kooka',16,30]],n:[['frogs',8,16]]},
   rockies:{d:[['forestwind',9,18],['elk',26,46]],n:[['wolf',22,40],['loon',20,36]]},
   arctic:{d:[['sandwind',10,20],['beluga',30,50]],n:[['wolf',26,44],['loon',22,40]]},
+  galapagos:{d:[['surf',8,16],['sealion',20,38],['booby',18,34]],n:[['surf',9,18],['sealion',26,44]]},
   fairy:{d:[['fairy',5,10]],n:[['fairy',6,12]]},
   sky:{d:[['chime',6,12]],n:[['chime',7,14]]},
   sea:{d:[['beluga',7,14]],n:[['beluga',7,14]]}};
