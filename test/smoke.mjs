@@ -1575,6 +1575,39 @@ try {
       await ctx.close();
       check('지역 자연 소리(v1.45): 9곳 소리 목록·하나씩 울림·저절로 울림', !badM.length, badM.length ? badM.join(' / ').slice(0, 1600) : JSON.stringify(gotM).slice(0, 420));
     }
+    // ---------- 1-9n) 소리 균형 (v1.46): 집 안은 바깥 소리가 먹먹하게, 깊은 바다는 숲 소리 끔, 나오면 원래대로 ----------
+    {
+      const badN = [], gotN = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(2000); await closeOv();
+        const rd = () => P(() => { const A = __dbg.AUD146; return { mode: A.mode, have: !!A.lp, f: A.lp ? Math.round(A.lp.frequency.value) : null, v: A.g ? +A.g.gain.value.toFixed(2) : null, fg: A.fg ? +A.fg.gain.value.toFixed(2) : null, want: __dbg.aud146Mode(), err: A.err }; });
+        gotN.out = await rd();
+        if (gotN.out.want !== 'out') badN.push('밖 ' + JSON.stringify(gotN.out));
+        await P(() => __dbg.homeEnter(__dbg.HOMES[0])); await page.waitForFunction(() => __dbg.HOME.on, null, { timeout: 15000 }).catch(() => badN.push('집에 못 들어감'));
+        await sleep(2500); gotN.in = await rd();
+        if (gotN.in.want !== 'in') badN.push('집 안 모드 ' + JSON.stringify(gotN.in));
+        if (gotN.in.have && !(gotN.in.f < 2000 && gotN.in.v < 0.7)) badN.push('집 안 소리 ' + JSON.stringify(gotN.in));
+        await P(() => __dbg.homeLeave(true)); await page.waitForFunction(() => !__dbg.HOME.on, null, { timeout: 15000 }).catch(() => badN.push('집에서 못 나옴'));
+        await sleep(2500); await closeOv(); gotN.back = await rd();
+        if (gotN.back.want !== 'out' || (gotN.back.have && !(gotN.back.f > 10000 && gotN.back.v > 0.9))) badN.push('나온 뒤 ' + JSON.stringify(gotN.back));
+        await P(() => __dbg.seaEnter()); await page.waitForFunction(() => __dbg.SEA.on, null, { timeout: 20000 }).catch(() => badN.push('바다에 못 들어감'));
+        await sleep(2500); await closeOv(); gotN.sea = await rd();
+        if (gotN.sea.want !== 'sea' || (gotN.sea.have && !(gotN.sea.fg < 0.2))) badN.push('바다 ' + JSON.stringify(gotN.sea));
+        await P(() => document.querySelector('#seaBack').click()); await page.waitForFunction(() => !__dbg.SEA.on, null, { timeout: 30000 }).catch(() => badN.push('바다에서 못 돌아옴'));
+        await sleep(2500); await closeOv(); gotN.land = await rd();
+        if (gotN.land.have && !(gotN.land.fg > 0.8)) badN.push('돌아온 뒤 ' + JSON.stringify(gotN.land));
+        const e = await P(() => __dbg.AUD146.err); if (e) badN.push('소리 오류 ' + e.slice(0, 300));
+        if (errs.length) badN.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+      } catch (e) { badN.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('소리 균형(v1.46): 집 안 먹먹하게·깊은 바다 숲 소리 끔·나오면 원래대로', !badN.length, badN.length ? badN.join(' / ').slice(0, 1600) : JSON.stringify(gotN).slice(0, 420));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
