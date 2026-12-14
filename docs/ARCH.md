@@ -73,7 +73,8 @@
 | 9875 | v1.39.0 (`tools/v1390.js`) | 하늘 마을 가는 길: `SKY` 상태·`SKYV` 구름 섬(신비한 숲 위 y30), 떠 있는 버섯 갓 8개 통통 계단(나선, 첫 갓 landPt19), groundY 감싸 날기·섬 위 높이, collide 감싸 섬 위에선 섬 장애물만, 구름 집·무지개 분수·등불·요정 날개 나무·무지개 문 → CatmullRom 미끄럼틀(4.6초), `#fly139` 날기/내리기 버튼(F 키, 시선 높이로 오르내림), drawMini 감싸 섬·첫 갓 표시, 업적 sky1·wing1. 저장 `save.sky139` |
 | 10024 | v1.40.0 (`tools/v1400.js`) | 하늘 드래곤: MYTH에 `skydragon` 더함(들판·도감 그림 `art/rift/*/skydragon.webp`), newFly/startleFly 감싸 하늘 마을 둘레(`SKD` 중심, 반지름 20±4, 높이 SKYV.y−6~+10) 비행, 9m 안에서만 달아나고 세 번째에 숨 고르기(`sk140.tired`), manage 감싸 72m 안이면 2마리, 하늘 마을에 서 있으면 신비한 세계 시계 절반 속도, drawMini 감싸 하늘색 점, mythall 목표 8종, 업적 skyd1 |
 | 10074 | v1.41.0 (`tools/v1410.js`) | 무지개 호수 물속 친구: MYTH에 물속 5종(`prismdiscus`·`pearlclam`·`starsnail`·`moonarapaima`·`waterdragon`, 그림 `art/rift/*/`) 더함(reg rift, deep, zones deep), deepRoll 감싸 FAIRY.on이면 `FDEEP141` 표, deepSpawn 감싸 빛 스프라이트(`fw141Glow`), `fw141Frame` 빛 방울(최대 40)·호숫가 알림 `fw141`, mythall 목표 13종, 업적 fwater |
-| 10127 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 10127 | v1.42.0 (`tools/v1420.js`) | 깊은 바다 세계: `SEA` 상태, buildRegion 감싸 `SEA.go`일 때만 바다(다른 이동은 모두 풀림), setRegion 감싸 `SEA_DEF`(terrain sea, 강 없음, 산호섬 `SEA_IS`), baseH→`seaH`, groundColor→`seaColor`, buildTrees/Structures/Art/Zone19→산호·다시마·바위·가라앉은 배·돌아가는 고리, 바다 친구 8종 `SEA_SP`(reg sea, 그림 `art/sea/*/`), manage 감싸 바다에서는 땅 친구 없음, deepSpawn→`seaSpawn`(`SEA_T`, 최대 10), 현실 연못 바닥 소용돌이 `seaPortalBuild`·`seaFrame`(0.7초 머물면 seaEnter), 거품 마법(숨 고정)·물속 안개 28m, 돌아가기 고리·`#seaBack`, riftOpen 막음, 도감 물속 탭에 `.seaHead` 칸, 업적 sea1·seaall |
+| 10357 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
