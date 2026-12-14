@@ -1817,6 +1817,24 @@ try {
       check('보르네오(v1.50): 지역·친구 13종·그림·수액 나무·니파야자·키나발루산·롱하우스·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
       console.log('  v1.50 점검 값 ' + JSON.stringify(gotK).slice(0, 1400));
     }
+    // ---------- 1-9s) 앱 가볍게 (v1.51): 땅 무늬 768·대표 그림 1280·하늘 1536 이하, 그림이 모두 열려요 ----------
+    {
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      let got = {}; const bad = [];
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        await page.waitForFunction(() => window.__dbg && __dbg.LIGHT151, null, { timeout: 90000 });
+        got = await page.evaluate(() => { const L = __dbg.LIGHT151, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo'];
+          const one = (src) => new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = src; });
+          return Promise.all(regs.flatMap(r => [['tex_grass', L.tex], ['key_main', L.key], ['sky_day', L.sky]].map(async ([k, mx]) => { const d = await one('art/' + r + '/env/' + (k === 'key_main' && r === 'korea' ? 'key_pond' : k) + '.webp'); return { r, k, d, ok: !!d && d[0] <= mx && d[0] >= 256 }; })))
+            .then(a => ({ n: a.length, ok: a.filter(x => x.ok).length, bad: a.filter(x => !x.ok).map(x => x.r + '/' + x.k + ':' + (x.d || 'x')) })); });
+        if (got.n !== 30 || got.ok !== 30) bad.push(JSON.stringify(got));
+        if (errs.length) bad.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+      } catch (e) { bad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('앱 가볍게(v1.51): 땅 무늬·대표 그림·하늘 그림 크기 줄이고 10곳 모두 열림', !bad.length, bad.length ? bad.join(' / ').slice(0, 800) : JSON.stringify(got));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
