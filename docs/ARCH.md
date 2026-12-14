@@ -75,7 +75,8 @@
 | 10074 | v1.41.0 (`tools/v1410.js`) | 무지개 호수 물속 친구: MYTH에 물속 5종(`prismdiscus`·`pearlclam`·`starsnail`·`moonarapaima`·`waterdragon`, 그림 `art/rift/*/`) 더함(reg rift, deep, zones deep), deepRoll 감싸 FAIRY.on이면 `FDEEP141` 표, deepSpawn 감싸 빛 스프라이트(`fw141Glow`), `fw141Frame` 빛 방울(최대 40)·호숫가 알림 `fw141`, mythall 목표 13종, 업적 fwater |
 | 10127 | v1.42.0 (`tools/v1420.js`) | 깊은 바다 세계: `SEA` 상태, buildRegion 감싸 `SEA.go`일 때만 바다(다른 이동은 모두 풀림), setRegion 감싸 `SEA_DEF`(terrain sea, 강 없음, 산호섬 `SEA_IS`), baseH→`seaH`, groundColor→`seaColor`, buildTrees/Structures/Art/Zone19→산호·다시마·바위·가라앉은 배·돌아가는 고리, 바다 친구 8종 `SEA_SP`(reg sea, 그림 `art/sea/*/`), manage 감싸 바다에서는 땅 친구 없음, deepSpawn→`seaSpawn`(`SEA_T`, 최대 10), 현실 연못 바닥 소용돌이 `seaPortalBuild`·`seaFrame`(0.7초 머물면 seaEnter), 거품 마법(숨 고정)·물속 안개 28m, 돌아가기 고리·`#seaBack`, riftOpen 막음, 도감 물속 탭에 `.seaHead` 칸, 업적 sea1·seaall |
 | 10393 | v1.43.0 (`tools/v1430.js`) | 캐나다 로키 산맥: `RK143` 상태, 핵심에 REGIONS.rockies·baseH(북·서 산)·groundColor(바위·눈)·AW.rockies·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록, SPECIES 13종(reg rockies, 그림 `art/rockies/*/`), `rkTrees143`(가문비 원뿔 4층 InstancedMesh + 눈 모자, W.trees kind spruce), `rkCabin143`(통나무 오두막), `rkPeaks143`(먼 봉우리), ZONES19.rockies(옥빛 빙하 호수·고산 초원), NPCS 2명(rkranger·rkfisher) |
-| 10491 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 10500 | v1.44.0 (`tools/v1440.js`) | 로키 다듬기: 핵심 DEEP_SP에 laketrout·burbot·signalcray(r rockies, 그림 `art/deep/*/`), DEEP_ASP·DEEP_T.rockies·UWCLR.rockies, v1.38 표 TR137에 antler·goldnug(reg rockies), `vehOf`가 `VEH[id].regs`도 보고 canoe.regs=['rockies'], 장비점 탈것 목록에 rockies, `tools/v1440.js`는 점검용 노출만 |
+| 10509 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 

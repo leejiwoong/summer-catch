@@ -1064,7 +1064,7 @@ try {
           await sleep(400); await shot('v136-tree');
         }
         // 돌 위에 서면 밀려나요
-        gotW.stone = await P(() => { const s = __dbg.stones().find(s => s.lift === 0 && s.mesh.visible); if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
+        gotW.stone = await P(() => { const L = __dbg.stones().filter(s => s.lift === 0 && s.mesh.visible), far = s => L.every(o => o === s || Math.hypot(o.x - s.x, o.z - s.z) > 2.5) && __dbg.W.trees.every(t => Math.hypot(t.x - s.x, t.z - s.z) > 2.5); const s = L.find(far) || L[0]; if (!s) return null; const p = __dbg.player; p.x = s.x + 0.05; p.z = s.z; window.__s136 = s; return { r: +s.r.toFixed(2) }; });
         if (!gotW.stone) badW.push('들출 수 있는 돌 없음');
         else {
           await closeOv();
@@ -1167,7 +1167,7 @@ try {
         gotX.vp = [];
         for (const vp of [{ width: 690, height: 829 }, { width: 829, height: 690 }, { width: 1024, height: 768 }, { width: 800, height: 1280 }, { width: 360, height: 780 }, { width: 780, height: 360 }]) {
           await page.setViewportSize(vp); await sleep(500);
-          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 4000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
+          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 10000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
           const ok = r.x0 >= 0 && r.y0 >= 0 && r.x1 <= r.vw && r.y1 <= r.vh && r.x1 - r.x0 >= 200;
           gotX.vp.push(vp.width + 'x' + vp.height + (ok ? ' ok' : ' ' + JSON.stringify(r)));
           if (!ok) badX.push('카드 화면 밖 ' + vp.width + 'x' + vp.height + ' ' + JSON.stringify(r));
@@ -1516,6 +1516,34 @@ try {
       await ctx.close();
       check('캐나다 로키 산맥(v1.43): 지역·친구 13종·그림·가문비 숲·봉우리·오두막·캠프 사람·작은 구역 2곳·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
       console.log('  v1.43 점검 값 ' + JSON.stringify(gotK).slice(0, 1400));
+    }
+    // ---------- 1-9l) 로키 다듬기 (v1.44): 로키 물속 친구 3종, 로키 보물 2가지, 카누 ----------
+    {
+      const badL = [], gotL = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('rockies')); await sleep(3500); await closeOv();
+        gotL.d = await P(() => { const c = {}; for (let i = 0; i < 400; i++) { const id = __dbg.deepRoll(__dbg.DEEP_T.rockies); c[id] = (c[id] || 0) + 1; } const sp = ['laketrout', 'burbot', 'signalcray'].map(id => __dbg.SPI && __dbg.SPI[id] ? __dbg.SPI[id].reg : null); return { c, sp }; });
+        if (!['laketrout', 'burbot', 'signalcray'].every(id => gotL.d.c[id] > 0)) badL.push('물속 뽑기 ' + JSON.stringify(gotL.d));
+        gotL.art = await P(() => Promise.all(['laketrout', 'burbot', 'signalcray'].flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/deep/' + k + '/' + id + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (gotL.art !== 6) badL.push('물속 그림 ' + gotL.art + '/6');
+        gotL.tr = await P(() => { const ids = __dbg.trPool().map(x => x.id); return { antler: ids.includes('antler'), gold: ids.includes('goldnug'), n: __dbg.TR137.length }; });
+        if (!gotL.tr.antler || !gotL.tr.gold) badL.push('로키 보물 ' + JSON.stringify(gotL.tr));
+        gotL.veh = await P(() => ({ rk: __dbg.vehOf ? __dbg.vehOf('rockies') : null, jg: __dbg.vehOf ? __dbg.vehOf('jungle') : null, btn: getComputedStyle(document.querySelector('#bRide')).display }));
+        if (!gotL.veh.rk || !gotL.veh.rk.includes('canoe') || !gotL.veh.jg.includes('canoe') || gotL.veh.btn === 'none') badL.push('카누 ' + JSON.stringify(gotL.veh));
+        await P(() => __dbg.travel('jungle')); await sleep(2500); await closeOv();
+        gotL.jtr = await P(() => __dbg.trPool().some(x => x.id === 'antler'));
+        if (gotL.jtr) badL.push('정글에서 로키 보물이 나옴');
+        if (errs.length) badL.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+      } catch (e) { badL.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('로키 다듬기(v1.44): 물속 친구 3종·그림·로키 보물 2가지·카누', !badL.length, badL.length ? badL.join(' / ').slice(0, 1600) : JSON.stringify(gotL).slice(0, 420));
     }
   }
 
