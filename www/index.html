@@ -974,7 +974,13 @@ const REGIONS={
    paths:[[[54,52],[36,30],[14,18],[-6,22]]],
    pal:{a:0x4a8a2e,b:0x5a9a38,fa:0x2a2624,fb:0x3a3430,dirt:0x5a3e30,sand:0x3a3634,bed:0x2a2a2a,rim:0x242220,grass:0x5a9a38},
    sky:{top:0x2a8ae8,bot:0xd8ecf8,fog:0xd0e6f2,near:55,far:200,hs:0xf4faff,hg:0x4a7a3a},water:{sh:0x3ad8d0,dp:0x0a5a8a},
-   stones:[['ghostcrab',24],[null,32]],art:'linear-gradient(#2a8ae8,#d8ecf8 48%,#4a8a2e 49%,#2a2624)'}
+   stones:[['ghostcrab',24],[null,32]],art:'linear-gradient(#2a8ae8,#d8ecf8 48%,#4a8a2e 49%,#2a2624)'},
+ patagonia:{id:'patagonia',name:'파타고니아',flag:'남아메리카 · 아르헨티나·칠레',desc:'남아메리카 맨 아래, 바람이 아주 센 금빛 초원. 저 멀리 눈 덮인 뾰족한 화강암 봉우리와 청록 빙하 호수, 가을빛 너도밤나무 숲이 있어요',terrain:'galapagos',
+   river:{a:6,b:3,c:-12,f1:22,f2:8,ph:0.6,w:2.6},pond:{x:-20,z:24,r:15},air:[56,56],spawn:[48,46,2.4],arrive:[48,46,2.4],camp:[36,30],
+   paths:[[[54,52],[36,30],[14,18],[-6,22]]],
+   pal:{a:0x9a9a4a,b:0xa8a454,fa:0x7a7a3a,fb:0xb8a860,dirt:0x8a7a5a,sand:0xc8bca0,bed:0x8a8a7a,rim:0x6a6a4a,grass:0xa8a454},
+   sky:{top:0x3a86d8,bot:0xdce8f4,fog:0xd4e0ec,near:60,far:210,hs:0xf4f8ff,hg:0x8a8a4a},water:{sh:0x48c8c8,dp:0x1a7a8a},
+   stones:[['aegla',24],[null,32]],art:'linear-gradient(#3a86d8,#dce8f4 48%,#a8a454 49%,#6a6a3a)'}
 };
 let REG,RV,RW=0,POND,AIR,VIL,PATHS,CAMP,PC={};
 function setRegion(id){REG=REGIONS[id]||REGIONS.korea;RV=REG.river;RW=RV?RV.w:0;POND=REG.pond;AIR={x:REG.air[0],z:REG.air[1]};VIL=REG.vil?{x:REG.vil[0],z:REG.vil[1]}:null;PATHS=REG.paths;CAMP=REG.camp?{x:REG.camp[0],z:REG.camp[1]}:null;for(const k in REG.pal)PC[k]=C(REG.pal[k]);}
@@ -989,6 +995,8 @@ function baseH(x,z){
     h+=smooth(-40,-86,z)*(5.2+1.8*Math.sin(x*0.055+0.3))+1.2*Math.max(0,Math.sin(x*0.03+0.9)*Math.cos(z*0.034+1.4));}
   else if(t==='savanna'){h=0.6*Math.sin(x*0.03)*Math.cos(z*0.035)+0.4*Math.sin(x*0.08+z*0.05)+0.15*Math.cos(x*0.2-z*0.17);}
   else if(t==='madagascar'){h=0.5*Math.sin(x*0.045+0.6)*Math.cos(z*0.04)+0.3*Math.sin(x*0.11-z*0.09)+0.18*Math.cos(x*0.21+z*0.17)+0.3+1.4*smooth(-30,-70,z)*Math.max(0,0.5+0.5*Math.sin(x*0.07));}
+  else if(REG.id==='patagonia'){h=0.4*Math.sin(x*0.035)*Math.cos(z*0.045)+0.28*Math.sin(x*0.09+z*0.07)+0.12*Math.cos(x*0.21-z*0.18)+0.35;
+    for(const [ox,oz,orr,oh] of PT_HILLS)h+=Math.pow(Math.max(0,1-Math.hypot(x-ox,z-oz)/orr),1.5)*oh;}
   else if(REG.id==='hawaii'){h=0.45*Math.sin(x*0.04)*Math.cos(z*0.05)+0.3*Math.sin(x*0.1+z*0.08)+0.15*Math.cos(x*0.23-z*0.19)+0.35;
     for(const [ox,oz,orr,oh] of HW_HILLS)h+=Math.pow(Math.max(0,1-Math.hypot(x-ox,z-oz)/orr),1.5)*oh;}
   else if(REG.id==='congo'){h=0.4*Math.sin(x*0.04)*Math.cos(z*0.045)+0.3*Math.sin(x*0.1+z*0.08)+0.15*Math.cos(x*0.24-z*0.19)+0.4;
@@ -1050,6 +1058,8 @@ function groundColor(x,z,h,out){
     out.multiplyScalar(0.9+n3*0.14);_c2.copy(PC.fa).lerp(PC.fb,n3);out.lerp(_c2,smooth(0.55,0.75,n2)*0.75*smooth(1.0,0.6,h));
     _c2.setRGB(0.78,0.72,0.58);out.lerp(_c2,smooth(0.8,1.3,h)*0.85);out.lerp(PC.grass,smooth(1.2,1.8,h)*smooth(0.35,0.65,n3)*0.7);
     const dl=Math.hypot(x-POND.x,z-POND.z)-POND.r;out.lerp(PC.bed,smooth(6,1,dl)*0.45);}
+  else if(REG.id==='patagonia'){const n2=0.5+0.5*Math.sin(x*0.07+z*0.06)*Math.cos(x*0.045-z*0.08),n3=0.5+0.5*Math.sin(x*0.5+Math.cos(z*0.4)*2);
+    out.multiplyScalar(0.9+n3*0.14);_c2.copy(PC.fa).lerp(PC.fb,n3);out.lerp(_c2,smooth(0.45,0.85,n2)*0.5);}
   else if(REG.id==='hawaii'){const n2=0.5+0.5*Math.sin(x*0.12+z*0.08)*Math.cos(x*0.05-z*0.11),n3=0.5+0.5*Math.sin(x*0.45+Math.cos(z*0.38)*2);
     out.multiplyScalar(0.88+n3*0.14);_c2.copy(PC.fa).lerp(PC.fb,n3);out.lerp(_c2,smooth(0.6,0.88,n2)*0.7);}
   else if(REG.id==='congo'){const n2=0.5+0.5*Math.sin(x*0.085+z*0.065)*Math.cos(x*0.055-z*0.07),n3=0.5+0.5*Math.sin(x*0.4+Math.cos(z*0.32)*2);
@@ -1304,6 +1314,7 @@ function buildTrees(){
     for(let i=0;i<8000&&tr.length<62;i++){const x=R(-86,86),z=R(-86,86);if(isWater(x,z)||nearWater(x,z)<2.5||pathDist(x,z)<3||Math.hypot(x-AIR.x,z-AIR.z)<22||Math.hypot(x-CAMP.x,z-CAMP.z)<9)continue;if(nearWater(x,z)>28&&Math.random()<0.6)continue;if(!farFrom(x,z,tr,6))continue;addTree(x,z,'euc');}
   }else if(t==='rockies'){rkTrees143();return;
   }else if(t==='arctic'){arTrees147();return;
+  }else if(REG.id==='patagonia'){ptTrees166();
   }else if(REG.id==='hawaii'){hwTrees165();
   }else if(REG.id==='congo'){cgTrees164();
   }else if(REG.id==='costarica'){crTrees163();
@@ -1384,6 +1395,7 @@ function buildPlants(){
     :REG.id==='mongolia'?{N:7600,g:bladeGeo(4,0.28,0.6,0.03,[0.36,0.48,0.2],[0.74,0.86,0.46],0.16),h:[0.2,0.28],l:[0.36,0.5]}
     :t==='savanna'?{N:8500,g:bladeGeo(4,0.5,0.95,0.03,[0.55,0.45,0.2],[0.92,0.82,0.5],0.2),h:[0.1,0.14],l:[0.5,0.62]}
     :t==='madagascar'?{N:4800,g:bladeGeo(3,0.24,0.44,0.03,[0.3,0.42,0.14],[0.62,0.78,0.3],0.1),h:[0.2,0.3],l:[0.32,0.48]}
+    :REG.id==='patagonia'?{N:6400,g:bladeGeo(3,0.32,0.58,0.024,[0.4,0.42,0.18],[0.78,0.72,0.38],0.16),h:[0.12,0.18],l:[0.36,0.52]}
     :REG.id==='hawaii'?{N:5600,g:bladeGeo(3,0.26,0.46,0.028,[0.24,0.44,0.16],[0.5,0.78,0.32],0.12),h:[0.2,0.3],l:[0.32,0.46]}
     :REG.id==='congo'?{N:6800,g:bladeGeo(3,0.3,0.55,0.026,[0.16,0.32,0.1],[0.38,0.56,0.22],0.12),h:[0.14,0.22],l:[0.3,0.42]}
     :REG.id==='costarica'?{N:7000,g:bladeGeo(3,0.28,0.5,0.026,[0.2,0.36,0.14],[0.42,0.62,0.3],0.12),h:[0.14,0.22],l:[0.28,0.4]}
@@ -1454,8 +1466,8 @@ function buildPlants(){
   }
   reed.count=rn;cat.count=stk.count=cn;[reed,cat,stk].forEach(o=>{o.receiveShadow=true;world.add(o);});QA.reed={m:reed,n:rn};
   // 꽃
-  const FN=REG.id==='hawaii'?260:REG.id==='congo'?200:REG.id==='costarica'?240:REG.id==='india'?260:REG.id==='alps'?360:REG.id==='sichuan'?220:REG.id==='glades'?200:REG.id==='jeju'?320:REG.id==='mongolia'?300:t==='korea'?380:t==='jungle'?260:t==='savanna'?120:t==='outback'?150:t==='rockies'?300:t==='arctic'?340:t==='galapagos'?160:t==='madagascar'?220:90;
-  const FC=REG.id==='hawaii'?[0xe83a3a,0xf8d040,0xffffff,0xf06aa0,0xe8602a,0xd8302a]:REG.id==='congo'?[0xe83a2a,0xf8c020,0xffffff,0xe86a2a,0xd03a8a,0xf8e060]:REG.id==='costarica'?[0xe83a3a,0xf8a020,0xe84a8a,0xffffff,0xb05ae0,0xf8d040]:REG.id==='india'?[0xf8a020,0xf06a1a,0xe84a8a,0xffffff,0xf8d040,0xd03a5a]:REG.id==='alps'?[0xffffff,0x3a5ae0,0xf8e040,0xe85a8a,0xffffff,0xb07ae0]:REG.id==='sichuan'?[0xf0a0c8,0xffffff,0xb080e0,0xf8e060,0xffffff]:REG.id==='glades'?[0x8a5ae0,0xffffff,0xf8e030,0xe86aa0,0xffffff]:REG.id==='jeju'?[0xf8e030,0xf8e030,0xf0d020,0xffffff,0xe86aa0,0x8a6ae0]:REG.id==='mongolia'?[0xf4f0e0,0xb07ae0,0xf0d040,0xe85a6a,0x6a8ae8]:REG.id==='mudflat'?[0xf06aa0,0xb08ae0,0xffffff,0xf0d040]:t==='madagascar'?[0xe83a8a,0xffffff,0xf0c020,0xb04ad8,0xff6a2a]:t==='galapagos'?[0xffd23f,0xffffff,0xf0a020,0xb07ae0]:t==='arctic'?[0xffe23a,0xffffff,0xb060e0,0xff7ab8,0xfff07a]:t==='rockies'?[0x7a6aff,0xd94ad0,0xffffff,0xffd23f,0x5a8aff,0xff7ab8]:t==='savanna'?[0xffd23f,0xffffff,0xff9a3d]:t==='outback'?[0xff7ab0,0xffd23f,0xffffff,0xb070ff]:t==='korea'?[0xffffff,0xfff07a,0xd9a6ff,0xff9fc2,0xffffff,0xffd34d]:t==='jungle'?[0xff3b3b,0xff8c1a,0xff5fa8,0xffd23f,0xb34dff]:[0xff7aa8,0xffd23f,0xffffff];
+  const FN=REG.id==='patagonia'?220:REG.id==='hawaii'?260:REG.id==='congo'?200:REG.id==='costarica'?240:REG.id==='india'?260:REG.id==='alps'?360:REG.id==='sichuan'?220:REG.id==='glades'?200:REG.id==='jeju'?320:REG.id==='mongolia'?300:t==='korea'?380:t==='jungle'?260:t==='savanna'?120:t==='outback'?150:t==='rockies'?300:t==='arctic'?340:t==='galapagos'?160:t==='madagascar'?220:90;
+  const FC=REG.id==='patagonia'?[0xffffff,0xf8d040,0x8a5ae0,0xe85a6a,0xffffff,0xf0a020]:REG.id==='hawaii'?[0xe83a3a,0xf8d040,0xffffff,0xf06aa0,0xe8602a,0xd8302a]:REG.id==='congo'?[0xe83a2a,0xf8c020,0xffffff,0xe86a2a,0xd03a8a,0xf8e060]:REG.id==='costarica'?[0xe83a3a,0xf8a020,0xe84a8a,0xffffff,0xb05ae0,0xf8d040]:REG.id==='india'?[0xf8a020,0xf06a1a,0xe84a8a,0xffffff,0xf8d040,0xd03a5a]:REG.id==='alps'?[0xffffff,0x3a5ae0,0xf8e040,0xe85a8a,0xffffff,0xb07ae0]:REG.id==='sichuan'?[0xf0a0c8,0xffffff,0xb080e0,0xf8e060,0xffffff]:REG.id==='glades'?[0x8a5ae0,0xffffff,0xf8e030,0xe86aa0,0xffffff]:REG.id==='jeju'?[0xf8e030,0xf8e030,0xf0d020,0xffffff,0xe86aa0,0x8a6ae0]:REG.id==='mongolia'?[0xf4f0e0,0xb07ae0,0xf0d040,0xe85a6a,0x6a8ae8]:REG.id==='mudflat'?[0xf06aa0,0xb08ae0,0xffffff,0xf0d040]:t==='madagascar'?[0xe83a8a,0xffffff,0xf0c020,0xb04ad8,0xff6a2a]:t==='galapagos'?[0xffd23f,0xffffff,0xf0a020,0xb07ae0]:t==='arctic'?[0xffe23a,0xffffff,0xb060e0,0xff7ab8,0xfff07a]:t==='rockies'?[0x7a6aff,0xd94ad0,0xffffff,0xffd23f,0x5a8aff,0xff7ab8]:t==='savanna'?[0xffd23f,0xffffff,0xff9a3d]:t==='outback'?[0xff7ab0,0xffd23f,0xffffff,0xb070ff]:t==='korea'?[0xffffff,0xfff07a,0xd9a6ff,0xff9fc2,0xffffff,0xffd34d]:t==='jungle'?[0xff3b3b,0xff8c1a,0xff5fa8,0xffd23f,0xb34dff]:[0xff7aa8,0xffd23f,0xffffff];
   const fs=t==='jungle'?1.8:1;
   const head=IM(new T.IcosahedronGeometry(0.075*fs,0),new T.MeshPhongMaterial({flatShading:true,shininess:0,specular:0x000000}),FN);
   const stem=IM(new T.CylinderGeometry(0.008,0.012,0.38,4).translate(0,0.19,0),new T.MeshLambertMaterial({color:0x4d8a2a}),FN);let f=0;
@@ -1534,6 +1546,8 @@ function buildStructures(){
       propCrates(x-1.9,z+2);solidBox(x-1.8,z+2,0.6,0.6,0);rkCabin143(mb,x-7,z+5,0);solidBox(x-7,z+5,2.6,2.1,0);}
     else if(t==='madagascar'){propTent(x+2,z,0,0x4a8a3a,'ridge');solidBox(x+2,z,1.6,1.6,0);
       propCrates(x-1.9,z+2);solidBox(x-1.8,z+2,0.6,0.6,0);mgStation149(mb,x-7,z+5);solidBox(x-7,z+5,2.4,1.9,0);}
+    else if(REG.id==='patagonia'){propTent(x+2,z,0,0xe8782a,'ridge');solidBox(x+2,z,1.6,1.6,0);
+      propCrates(x-1.9,z+2);solidBox(x-1.8,z+2,0.6,0.6,0);ptShed166(mb,x-7,z-6);ptRail166(mb,x+6,z+6);}
     else if(REG.id==='hawaii'){propTent(x+2,z,0,0xf0c030,'ridge');solidBox(x+2,z,1.6,1.6,0);
       propCrates(x-1.9,z+2);solidBox(x-1.8,z+2,0.6,0.6,0);hwHale165(mb,x-7,z-6);hwRack165(mb,x+6,z+6);}
     else if(REG.id==='congo'){propTent(x+2,z,0,0x3a7a3a,'ridge');solidBox(x+2,z,1.6,1.6,0);
@@ -1574,7 +1588,7 @@ function buildStructures(){
   if(t==='rockies')rkPeaks143(mb);
   if(t==='arctic')arPeaks147(mb);
   if(REG.id==='mongolia')mgPeaks154(mb);
-  if(REG.id==='hawaii')hwHorizon165(mb);else if(REG.id==='congo')cgHorizon164(mb);else if(REG.id==='costarica')crHorizon163(mb);else if(REG.id==='india')inHorizon162(mb);else if(REG.id==='alps')alHorizon161(mb);else if(REG.id==='sichuan')scHorizon160(mb);else if(REG.id==='glades')glHorizon156(mb);else if(REG.id==='jeju')jjIslands155(mb);else if(REG.id==='mudflat')mfIslands152(mb);else if(t==='galapagos')gpIslands148(mb);
+  if(REG.id==='patagonia')ptHorizon166(mb);else if(REG.id==='hawaii')hwHorizon165(mb);else if(REG.id==='congo')cgHorizon164(mb);else if(REG.id==='costarica')crHorizon163(mb);else if(REG.id==='india')inHorizon162(mb);else if(REG.id==='alps')alHorizon161(mb);else if(REG.id==='sichuan')scHorizon160(mb);else if(REG.id==='glades')glHorizon156(mb);else if(REG.id==='jeju')jjIslands155(mb);else if(REG.id==='mudflat')mfIslands152(mb);else if(t==='galapagos')gpIslands148(mb);
   if(t==='madagascar')mgTsingy149(mb);
   if(REG.id==='borneo')bnKinabalu150(mb);
   for(let i=0;i<0;i++){const a=i/22*6.283,r=R(190,240),hh=t==='desert'||t==='outback'?R(18,45):t==='savanna'?R(15,40):R(35,85);
@@ -2235,6 +2249,26 @@ SPECIES.push(
 /* ---- v1.59 불빛 채집 친구 (불빛 채집 천에서만 만나요. 'lamp' 자리는 지도에 없어서 저절로 나오지 않아요) ---- */
 SPECIES.push(
 {id:'actias',reg:'korea',name:'긴꼬리산누에나방',grp:0,mode:'fly',zones:['lamp'],time:'night',min:10,max:13,n:1,tier:3,model:'butter',c:{wing:0xb0e8c0,edge:0x6aa080,spot:0xf8d070},rare:{name:'황금 산누에나방',c:{wing:0xf0d860,edge:0xb08a30,spot:0xf8f0e0},p:.04},speed:1.1,perch:.5,catch:.6,fh:[0.8,2.2],ds:.024,fact:'옥색 날개에 긴 꼬리가 달린 큰 나방이에요. 어른벌레는 입이 없어서 아무것도 먹지 않고 일주일쯤 살아요. 긴 꼬리를 펄럭여 박쥐를 헷갈리게 한대요.',hint:'밤 · 불빛 채집 천 (등불에 모여요)'}
+);
+/* ---- v1.66 파타고니아 친구 15종 ---- */
+SPECIES.push(
+{id:'guanaco',reg:'patagonia',name:'과나코',grp:2,mode:'beast',zones:['meadow'],time:'day',min:160,max:200,n:3,tier:3,c:{type:'deer',tint:{body:0xb8743a}},hp:5,ws:0.9,rs:7,ds:.007,mx:1.6,near:4.5,far:10,food:'leaf',fact:'낙타의 친척이에요. 혹은 없지만 물을 조금만 마셔도 잘 버텨요. 화가 나면 침을 퉤 뱉어요!',hint:'낮 · 넓은 초원 (무리 지어 다녀요)'},
+{id:'rhea',reg:'patagonia',name:'다윈레아',grp:2,mode:'beast',model:'emu',zones:['meadow'],time:'day',min:90,max:100,n:2,tier:3,c:{},hp:3,ws:1,rs:8,ds:.006,mx:1.2,near:5,far:11,upright:1,food:'leaf',fact:'날지 못하는 큰 새예요. 다윈이 이 새를 찾아다녔대요. 아빠 레아가 알을 품고 새끼를 키워요.',hint:'낮 · 초원 (엄청 빨라요)'},
+{id:'mara',reg:'patagonia',name:'파타고니아마라',grp:2,mode:'beast',zones:['meadow'],time:'day',min:65,max:75,n:3,tier:3,c:{type:'rabbit'},hp:1,ws:1.1,rs:7.5,ds:.012,near:4,far:9,food:'leaf',fact:'토끼처럼 생겼지만 기니피그의 친척이에요. 다리가 길어서 사슴처럼 껑충껑충 뛰어요. 짝과 평생 함께 다녀요.',hint:'낮 · 초원 (빨라요)'},
+{id:'pudu',reg:'patagonia',name:'푸두',grp:2,mode:'beast',zones:['forest'],time:'any',min:32,max:40,n:1,tier:4,c:{type:'deer',tint:{body:0x7a3a22}},hp:2,ws:0.8,rs:6,ds:.012,near:3.5,far:8,food:'leaf',fact:'세상에서 가장 작은 사슴이에요. 다 커도 고양이보다 조금 클 뿐이에요. 겁이 많아서 숲 덤불에 숨어 있어요.',hint:'호숫가 숲 그늘 (드물어요)'},
+{id:'grayfox',reg:'patagonia',name:'남미회색여우',grp:2,mode:'beast',zones:['meadow','forest'],time:'any',min:50,max:65,n:2,tier:2,c:{type:'coyote',tint:{body:0x9a9088}},hp:3,ws:1.1,rs:6.5,ds:.012,near:3,far:7,food:'meat',fact:'은회색 털에 다리는 연한 주황색인 작은 여우예요. 쥐와 곤충, 열매까지 뭐든 잘 먹어요.',hint:'초원과 숲 가장자리'},
+{id:'andeancat',reg:'patagonia',name:'안데스고양이',grp:2,mode:'beast',zones:['rock'],time:'any',min:57,max:85,n:1,tier:5,c:{type:'puma',tint:{body:0xb8b0a6,belly:0xe4ddd2}},hp:3,ws:0.8,rs:4.4,ds:.011,near:3.5,far:8,food:'meat',fact:'높은 바위산에 사는 아주 드문 야생 고양이예요. 굵은 줄무늬 꼬리로 바위 위에서 균형을 잡아요. 본 사람이 거의 없어요.',hint:'바위 틈 (아주 드물어요)'},
+{id:'darwinfrog',reg:'patagonia',name:'다윈코개구리',grp:1,mode:'hop',zones:['bank','forest'],time:'any',min:2.5,max:3.5,n:2,tier:3,model:'frog',c:{body:0x5a9a3a,leg:0x4a7a2a},near:1.1,far:3,catch:.65,frog:1,fact:'코끝이 뾰족해요. 아빠 개구리가 올챙이를 입속 울음주머니에 넣어 키우다가, 다 자란 새끼 개구리를 입에서 퐁 내보내요!',hint:'호숫가와 숲 (작아요)'},
+{id:'chstag',reg:'patagonia',name:'다윈사슴벌레',grp:0,mode:'perch',sub:'beetle',zones:['oak'],time:'night',min:6,max:9,n:2,tier:4,model:'stag',c:{body:0x6a5a2a,jaw:0x8a6a2a},catch:.6,fact:'턱이 몸보다도 길어요! 구릿빛 초록으로 반짝이고, 다윈이 이 사슴벌레에게 손가락을 물렸대요.',hint:'밤 · 숲 속 수액 나무 (드물어요)'},
+{id:'patbutter',reg:'patagonia',name:'파타고니아주황나비',grp:0,mode:'fly',zones:['flower'],time:'day',min:4,max:5,n:3,tier:2,model:'butter',c:{wing:0xe8902a,edge:0x2a1a10,spot:0x1a1a1a},speed:1.6,perch:.8,catch:.7,fh:[0.5,1.6],fact:'바람이 센 초원에서는 땅에 가깝게 낮게 날아요. 햇볕이 나면 날개를 활짝 펴고 몸을 데워요.',hint:'낮 · 꽃밭 (낮게 날아요)'},
+{id:'liolaemus',reg:'patagonia',name:'파타고니아도마뱀',grp:1,mode:'run',zones:['meadow','rock'],time:'day',min:8,max:12,n:4,tier:1,model:'lizard',c:{body:0x8a7a5a,stripe:0xd8c060,tail:0x7a6a4a},near:1.6,far:4,catch:.65,tailDrop:1,fact:'추운 곳에 사는 도마뱀이에요. 알을 낳지 않고 새끼를 바로 낳아서 차가운 땅에서도 살 수 있어요.',hint:'낮 · 풀밭과 바위'},
+{id:'aegla',reg:'patagonia',name:'에글라게',grp:3,mode:'stone',model:'crab',min:2,max:4,tier:2,c:{body:0x7a6a3a,claw:0x9a8a4a},fact:'남아메리카의 차가운 맑은 물에만 사는 민물게예요. 물이 깨끗하다는 표시라서 아주 소중해요.',hint:'물가 돌 밑 (돌 들추기)'}
+);
+SPECIES.push(
+{id:'condor',reg:'patagonia',name:'안데스콘도르',grp:4,mode:'bird',zones:['meadow','rock'],time:'day',min:100,max:130,n:1,tier:5,hp:6,catch:0,food:'meat',b:{alt:[16,26],r:[12,22],v:7,ff:1.6,gl:.95,land:.3,lz:['rock'],shy:8,low:.05,big:1,dodge:.1,span:2.8,call:'hiss'},fact:'세상에서 가장 큰 날아다니는 새 중 하나예요. 날개를 펴면 3미터가 넘어요. 날갯짓 없이 바람만 타고 몇 시간이나 날아요.',hint:'낮 · 하늘 아주 높이 (새총으로만 잡아요)'},
+{id:'caracara',reg:'patagonia',name:'남방카라카라',grp:4,mode:'bird',zones:['meadow'],time:'day',min:50,max:60,n:2,tier:3,catch:.32,food:'meat',b:{alt:[3,9],r:[7,13],v:6,ff:3,gl:.6,land:.7,lz:['meadow','rock'],shy:4,low:.5,dodge:.15,span:1.5,call:'screech'},fact:'매의 친척인데 땅 위를 성큼성큼 걸어 다니길 좋아해요. 까만 모자를 쓰고 얼굴은 주황색이에요.',hint:'낮 · 초원 (겁이 없어요)'},
+{id:'burowl',reg:'patagonia',name:'굴올빼미',grp:4,mode:'bird',zones:['meadow'],time:'any',min:19,max:25,n:2,tier:3,catch:.42,food:'cricket',b:{alt:[1,4],r:[4,8],v:5,ff:5,gl:.4,land:.85,lz:['meadow'],shy:3.5,low:.8,dodge:.2,span:1.1,call:'hoot'},fact:'땅굴에서 사는 다리 긴 작은 올빼미예요. 낮에도 굴 앞에 서서 고개를 까딱까딱 흔들어요.',hint:'초원 땅굴 근처'},
+{id:'chflamingo',reg:'patagonia',name:'칠레홍학',grp:4,mode:'bird',zones:['bank'],time:'day',min:100,max:120,n:4,tier:2,catch:.28,food:'fish',b:{alt:[5,12],r:[9,16],v:7.5,ff:4,gl:.2,land:.8,lz:['wade'],shy:7,low:.15,flock:5,dodge:.1,span:1.2,sw:.6,call:'honk'},fact:'추운 남쪽 호수에도 사는 연분홍 홍학이에요. 무릎처럼 보이는 곳이 사실은 발목이에요.',hint:'낮 · 빙하 호숫가'}
 );
 /* ---- v1.65 하와이 화산섬 친구 15종 ---- */
 SPECIES.push(
@@ -3949,7 +3983,7 @@ $('#bTrX').addEventListener('click',()=>$('#travel').classList.remove('on'));
 function travelTo(id){
   $('#travel').classList.remove('on');$('#fText').textContent=`${REGIONS[id].name}${josaRo(REGIONS[id].name)} 날아가는 중…`;$('#flight').classList.add('on');sfx('plane');
   setTimeout(()=>{buildRegion(id,true);},120);
-  setTimeout(()=>{$('#flight').classList.remove('on');toast(`${REG.name}에 도착! (${REG.flag})`,3);tip('arr_'+REG.id,REG.id==='hawaii'?'하와이 화산섬에 왔어요! 빨간 오히아 꽃 앞에선 이이위를, 검은 모래 해변에선 바다거북 호누를 찾아봐요. 하늘 높이 나는 하와이매는 새총으로만 잡을 수 있어요':REG.id==='congo'?'콩고 열대우림에 왔어요! 나무 위에선 콜로부스원숭이와 회색앵무를, 강가에선 골리앗개구리를 찾아봐요. 오카피는 아주 드물고 숨기를 잘해요. 낙엽 무늬 독뱀은 조심!':REG.id==='costarica'?'코스타리카 구름숲에 왔어요! 안개 낀 나무 줄기에서 나무늘보를, 꽃 앞에서 벌새를 찾아봐요. 노란 속눈썹살무사는 조심! 케찰은 아주 드물어요':REG.id==='india'?'인도 정글에 왔어요! 숲에선 공작과 랑구르원숭이를, 물가에선 늪악어를 조심하며 찾아봐요. 벵골호랑이는 아주 드물고 위험해요':REG.id==='alps'?'스위스 알프스에 왔어요! 바위 위의 아이벡스와 마멋, 꽃밭의 아폴로모시나비를 찾아봐요. 하늘 높이 나는 수염수리는 새총으로만 잡을 수 있어요':REG.id==='sichuan'?'쓰촨 대나무 숲에 왔어요! 자이언트판다는 대나무 숲에 아주 드물게 나타나요. 나무 위의 황금들창코원숭이, 계곡의 중국장수도롱뇽도 찾아봐요':REG.id==='glades'?'에버글레이즈에 왔어요! 물가의 앨리게이터는 가까이 가면 위험해요. 분홍색 붉은저어새와 큰청왜가리는 물가에서, 붉은가재는 돌 밑에서 찾아봐요':REG.id==='jeju'?'제주도에 왔어요! 한라산 숲에는 팔색조와 두점박이사슴벌레가, 돌담 옆 들판에는 노루가 살아요. 돌하르방에게도 인사해 봐요':REG.id==='mongolia'?'몽골 초원에 왔어요! 넓은 들판에서는 가젤이 무리 지어 달리고, 북쪽 바위산에는 눈표범이 숨어 살아요. 게르 캠프 사람들에게 인사해 봐요':REG.id==='mudflat'?'서해 갯벌은 세계 자연 유산이에요! 갯벌 구멍 앞에서 가만히 기다리면 칠게와 농게가 나오고, 갯골 물가에서는 짱뚱어가 통통 뛰어요':REG.id==='borneo'?'보르네오 열대우림은 1억 년도 넘은 아주 오래된 숲이에요! 붉은잎원숭이는 강가 나무 위, 장수풍뎅이는 거대한 나무의 수액 근처를 살펴봐요':REG.id==='madagascar'?'마다가스카르 동물은 대부분 세상에서 이 섬에만 살아요! 여우원숭이는 숲과 바오바브 근처, 카멜레온은 나무줄기에 붙어 있어요':REG.id==='galapagos'?'갈라파고스 동물들은 사람을 별로 무서워하지 않아요. 그래도 살금살금 다가가요! 큰 땅거북은 아주 느리지만 100년도 넘게 살아요':REG.id==='arctic'?'북극곰은 아주 위험해요! 가까이 가지 말고 그물을 준비하세요. 여름 북극은 밤에도 해가 지지 않아요':REG.id==='savanna'?'사자·하마·악어는 아주 위험해요! 그물을 준비하세요':REG.id==='outback'?'빌라봉 연못에는 바다악어가 숨어 있어요. 조심!':REG.id==='jungle'?'강가의 카이만을 조심하세요!':'');},2900);
+  setTimeout(()=>{$('#flight').classList.remove('on');toast(`${REG.name}에 도착! (${REG.flag})`,3);tip('arr_'+REG.id,REG.id==='patagonia'?'파타고니아에 왔어요! 바람 부는 초원에선 과나코와 레아를, 빙하 호숫가에선 칠레홍학을 찾아봐요. 하늘 높이 나는 안데스콘도르는 새총으로만 잡을 수 있어요':REG.id==='hawaii'?'하와이 화산섬에 왔어요! 빨간 오히아 꽃 앞에선 이이위를, 검은 모래 해변에선 바다거북 호누를 찾아봐요. 하늘 높이 나는 하와이매는 새총으로만 잡을 수 있어요':REG.id==='congo'?'콩고 열대우림에 왔어요! 나무 위에선 콜로부스원숭이와 회색앵무를, 강가에선 골리앗개구리를 찾아봐요. 오카피는 아주 드물고 숨기를 잘해요. 낙엽 무늬 독뱀은 조심!':REG.id==='costarica'?'코스타리카 구름숲에 왔어요! 안개 낀 나무 줄기에서 나무늘보를, 꽃 앞에서 벌새를 찾아봐요. 노란 속눈썹살무사는 조심! 케찰은 아주 드물어요':REG.id==='india'?'인도 정글에 왔어요! 숲에선 공작과 랑구르원숭이를, 물가에선 늪악어를 조심하며 찾아봐요. 벵골호랑이는 아주 드물고 위험해요':REG.id==='alps'?'스위스 알프스에 왔어요! 바위 위의 아이벡스와 마멋, 꽃밭의 아폴로모시나비를 찾아봐요. 하늘 높이 나는 수염수리는 새총으로만 잡을 수 있어요':REG.id==='sichuan'?'쓰촨 대나무 숲에 왔어요! 자이언트판다는 대나무 숲에 아주 드물게 나타나요. 나무 위의 황금들창코원숭이, 계곡의 중국장수도롱뇽도 찾아봐요':REG.id==='glades'?'에버글레이즈에 왔어요! 물가의 앨리게이터는 가까이 가면 위험해요. 분홍색 붉은저어새와 큰청왜가리는 물가에서, 붉은가재는 돌 밑에서 찾아봐요':REG.id==='jeju'?'제주도에 왔어요! 한라산 숲에는 팔색조와 두점박이사슴벌레가, 돌담 옆 들판에는 노루가 살아요. 돌하르방에게도 인사해 봐요':REG.id==='mongolia'?'몽골 초원에 왔어요! 넓은 들판에서는 가젤이 무리 지어 달리고, 북쪽 바위산에는 눈표범이 숨어 살아요. 게르 캠프 사람들에게 인사해 봐요':REG.id==='mudflat'?'서해 갯벌은 세계 자연 유산이에요! 갯벌 구멍 앞에서 가만히 기다리면 칠게와 농게가 나오고, 갯골 물가에서는 짱뚱어가 통통 뛰어요':REG.id==='borneo'?'보르네오 열대우림은 1억 년도 넘은 아주 오래된 숲이에요! 붉은잎원숭이는 강가 나무 위, 장수풍뎅이는 거대한 나무의 수액 근처를 살펴봐요':REG.id==='madagascar'?'마다가스카르 동물은 대부분 세상에서 이 섬에만 살아요! 여우원숭이는 숲과 바오바브 근처, 카멜레온은 나무줄기에 붙어 있어요':REG.id==='galapagos'?'갈라파고스 동물들은 사람을 별로 무서워하지 않아요. 그래도 살금살금 다가가요! 큰 땅거북은 아주 느리지만 100년도 넘게 살아요':REG.id==='arctic'?'북극곰은 아주 위험해요! 가까이 가지 말고 그물을 준비하세요. 여름 북극은 밤에도 해가 지지 않아요':REG.id==='savanna'?'사자·하마·악어는 아주 위험해요! 그물을 준비하세요':REG.id==='outback'?'빌라봉 연못에는 바다악어가 숨어 있어요. 조심!':REG.id==='jungle'?'강가의 카이만을 조심하세요!':'');},2900);
 }
 
 /* ================= 낮·밤, 화질 ================= */
@@ -4496,7 +4530,7 @@ function propLogs(){const t=REG.terrain;if(t==='desert')return;const bm=MBK(),em
     else{const L=R(2.2,3.8),r=R(0.2,0.32),ry=R(0,6.28);addM(world,new T.CylinderGeometry(r,r*1.1,L,14),[bm,em,em],x,h+r*0.85,z,0,ry,Math.PI/2);W.solids.push({x,z,hx:L/2,hz:r,ry});}}}
 function propSigns(){const S=REG.spawn,yaw=S[2],fx=-Math.sin(yaw),fz=-Math.cos(yaw),lx=-Math.cos(yaw),lz=Math.sin(yaw);
   let px=null,pz=null;for(const [a,b] of[[4,2.2],[4,-2.2],[3,3],[5,0],[2.5,-3],[6,3]]){const x=S[0]+fx*a+lx*b,z=S[1]+fz*a+lz*b;if(!isWater(x,z)&&nearWater(x,z)>1.2&&pathDist(x,z)>0.8){px=x;pz=z;break;}}
-  if(px!==null){const tg=[['비행장',AIR.x,AIR.z]];if(VIL)tg.push(['마을',VIL.x,VIL.z]);if(CAMP)tg.push(['베이스캠프',CAMP.x,CAMP.z]);tg.push([REG.id==='desert'?'오아시스':REG.id==='outback'?'빌라봉 연못':REG.id==='rockies'?'빙하 호수':REG.id==='arctic'?'얼음 웅덩이':REG.id==='galapagos'?'석호':REG.id==='madagascar'?'숲속 연못':REG.id==='borneo'?'우각호':REG.id==='mudflat'?'갯벌 웅덩이':REG.id==='mongolia'?'초원 호수':REG.id==='jeju'?'바닷가 물웅덩이':REG.id==='glades'?'습지 호수':REG.id==='sichuan'?'계곡 연못':REG.id==='alps'?'빙하 호수':REG.id==='india'?'연꽃 연못':REG.id==='costarica'?'이끼 연못':REG.id==='congo'?'숲속 늪':REG.id==='hawaii'?'용암 웅덩이':'연못',POND.x,POND.z]);
+  if(px!==null){const tg=[['비행장',AIR.x,AIR.z]];if(VIL)tg.push(['마을',VIL.x,VIL.z]);if(CAMP)tg.push(['베이스캠프',CAMP.x,CAMP.z]);tg.push([REG.id==='desert'?'오아시스':REG.id==='outback'?'빌라봉 연못':REG.id==='rockies'?'빙하 호수':REG.id==='arctic'?'얼음 웅덩이':REG.id==='galapagos'?'석호':REG.id==='madagascar'?'숲속 연못':REG.id==='borneo'?'우각호':REG.id==='mudflat'?'갯벌 웅덩이':REG.id==='mongolia'?'초원 호수':REG.id==='jeju'?'바닷가 물웅덩이':REG.id==='glades'?'습지 호수':REG.id==='sichuan'?'계곡 연못':REG.id==='alps'?'빙하 호수':REG.id==='india'?'연꽃 연못':REG.id==='costarica'?'이끼 연못':REG.id==='congo'?'숲속 늪':REG.id==='hawaii'?'용암 웅덩이':REG.id==='patagonia'?'빙하 호수':'연못',POND.x,POND.z]);
     signPost(px,pz,tg.filter(t=>Math.hypot(t[1]-px,t[2]-pz)>12).slice(0,3));W.solids.push({x:px,z:pz,hx:0.15,hz:0.15,ry:0});}
   {const ry=Math.atan2(-AIR.x,-AIR.z),cs=Math.cos(ry),sn=Math.sin(ry),ax=-4.8,az=6;const x=AIR.x+ax*cs+az*sn,z=AIR.z-ax*sn+az*cs;bigSign(x,z,ry,REG.name+' 비행장');}
   propLogs();}
@@ -4570,7 +4604,7 @@ function ecoMul(sp){let m=1;const w=WX.id,mo=sp.model;
   return Math.min(3.2,m);}
 function calmMul(){return CALMV;}
 function wxPick(){const r=REG.id;if(isNight&&Math.random()<0.4)return 'moon';
-  const tab=r==='desert'?[['clear',.75],['cloud',.15],['fog',.05],['rain',.05]]:r==='jungle'?[['clear',.3],['cloud',.2],['rain',.35],['fog',.15]]:r==='outback'||r==='savanna'?[['clear',.6],['cloud',.2],['rain',.12],['fog',.08]]:r==='rockies'?[['clear',.5],['cloud',.25],['rain',.12],['fog',.13]]:r==='arctic'?[['clear',.45],['cloud',.3],['fog',.17],['rain',.08]]:r==='galapagos'?[['clear',.6],['cloud',.25],['fog',.08],['rain',.07]]:r==='madagascar'?[['clear',.5],['cloud',.28],['rain',.14],['fog',.08]]:r==='borneo'?[['clear',.34],['cloud',.3],['rain',.24],['fog',.12]]:r==='mudflat'?[['clear',.45],['cloud',.3],['rain',.13],['fog',.12]]:r==='mongolia'?[['clear',.58],['cloud',.26],['rain',.1],['fog',.06]]:r==='jeju'?[['clear',.42],['cloud',.3],['rain',.18],['fog',.1]]:r==='glades'?[['clear',.44],['cloud',.26],['rain',.22],['fog',.08]]:r==='sichuan'?[['clear',.3],['cloud',.3],['rain',.2],['fog',.2]]:r==='alps'?[['clear',.48],['cloud',.28],['rain',.14],['fog',.1]]:r==='india'?[['clear',.46],['cloud',.26],['rain',.2],['fog',.08]]:r==='costarica'?[['clear',.26],['cloud',.28],['rain',.2],['fog',.26]]:r==='congo'?[['clear',.32],['cloud',.28],['rain',.3],['fog',.1]]:r==='hawaii'?[['clear',.5],['cloud',.28],['rain',.18],['fog',.04]]:[['clear',.4],['cloud',.2],['rain',.25],['fog',.15]];
+  const tab=r==='desert'?[['clear',.75],['cloud',.15],['fog',.05],['rain',.05]]:r==='jungle'?[['clear',.3],['cloud',.2],['rain',.35],['fog',.15]]:r==='outback'||r==='savanna'?[['clear',.6],['cloud',.2],['rain',.12],['fog',.08]]:r==='rockies'?[['clear',.5],['cloud',.25],['rain',.12],['fog',.13]]:r==='arctic'?[['clear',.45],['cloud',.3],['fog',.17],['rain',.08]]:r==='galapagos'?[['clear',.6],['cloud',.25],['fog',.08],['rain',.07]]:r==='madagascar'?[['clear',.5],['cloud',.28],['rain',.14],['fog',.08]]:r==='borneo'?[['clear',.34],['cloud',.3],['rain',.24],['fog',.12]]:r==='mudflat'?[['clear',.45],['cloud',.3],['rain',.13],['fog',.12]]:r==='mongolia'?[['clear',.58],['cloud',.26],['rain',.1],['fog',.06]]:r==='jeju'?[['clear',.42],['cloud',.3],['rain',.18],['fog',.1]]:r==='glades'?[['clear',.44],['cloud',.26],['rain',.22],['fog',.08]]:r==='sichuan'?[['clear',.3],['cloud',.3],['rain',.2],['fog',.2]]:r==='alps'?[['clear',.48],['cloud',.28],['rain',.14],['fog',.1]]:r==='india'?[['clear',.46],['cloud',.26],['rain',.2],['fog',.08]]:r==='costarica'?[['clear',.26],['cloud',.28],['rain',.2],['fog',.26]]:r==='congo'?[['clear',.32],['cloud',.28],['rain',.3],['fog',.1]]:r==='hawaii'?[['clear',.5],['cloud',.28],['rain',.18],['fog',.04]]:r==='patagonia'?[['clear',.42],['cloud',.34],['rain',.16],['fog',.08]]:[['clear',.4],['cloud',.2],['rain',.25],['fog',.15]];
   let u=Math.random();for(const [k,w] of tab){if((u-=w)<=0)return k;}return 'clear';}
 function updWxChip(){const d=WXD[WX.id];$('#lWx').textContent=d.i+' '+d.n;}
 function setWx(id,quiet){if(id==='moon'&&!isNight)id='clear';const ch=WX.id!==id;WX.id=id;WX.t=now+R(150,260);updWxChip();if(!quiet&&ch&&started)toast(WXD[id].i+' '+WXD[id].m,3.4);for(const sp of SPECIES)sp._rt=0;}
@@ -4969,7 +5003,7 @@ A13('gear6',3,'장비 수집가','새 장비 6개 갖기',()=>Object.keys(save.g
 A13('up5',3,'강화 시작','장비 강화 5번',()=>Object.values(save.up||{}).reduce((a,b)=>a+b,0),5,{c:200});
 A13('up15',3,'장비 마스터','장비 강화 15번',()=>Object.values(save.up||{}).reduce((a,b)=>a+b,0),15,{c:800,s:15},'장비 마스터');
 A13('att7',3,'개근상','7일 연속 출석',()=>Math.max(S13('attMax'),save.att.streak||0),7,{c:300,s:10},'개근상');
-A13('trav',3,'세계 여행','20개 지역에서 친구 잡기',()=>Object.keys(REGIONS).filter(id=>dexCount(id)>0).length,Object.keys(REGIONS).length,{c:500,s:10},'세계 여행가');
+A13('trav',3,'세계 여행','21개 지역에서 친구 잡기',()=>Object.keys(REGIONS).filter(id=>dexCount(id)>0).length,Object.keys(REGIONS).length,{c:500,s:10},'세계 여행가');
 [[10000,'행운의 시작',{c:200}],[100000,'행운이 가득',{c:600,s:10}],[1000000,'행운아',{c:1500,s:30},'행운아']].forEach(([g,n,rw,ti])=>A13('luck'+g,3,n,`행운 점수 ${g.toLocaleString()}점`,()=>save.score||0,g,rw,ti));
 A13('lbjoin',4,'세계 무대','전체 랭킹에 참여하기',()=>save.lb.on?1:0,1,{c:100});
 const achDone=a=>{try{return a.f()>=a.g;}catch(e){return false;}};
@@ -5880,7 +5914,7 @@ if(window.__dbg)Object.assign(window.__dbg,{G16,G16C,g16Apply,g16CarpetBuild,hei
    - 탑승 중에도 채집채·뜰채·그물 발사기를 그대로 써요. 느리게 가면 동물이 덜 놀라요(살금살금과 같아요). */
 const VEH={
   bike:{n:'자전거',i:'🚲',reg:'korea',land:1,v:7.2,acc:1.8,turn:2.4,eye:1.42,seat:[0,0.22],c:400,shake:0.5,col:0xa47a4a,d:'시골길을 쌩쌩! 걷기보다 1.6배 빨라요'},
-  canoe:{n:'카누',i:'🛶',reg:'jungle',regs:['rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii'],water:1,v:4.8,acc:1.1,turn:1.6,eye:0.95,seat:[0,0.55],c:450,d:'노를 저어 강과 연못을 건너요. 물고기를 바로 위에서 떠요'},
+  canoe:{n:'카누',i:'🛶',reg:'jungle',regs:['rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii','patagonia'],water:1,v:4.8,acc:1.1,turn:1.6,eye:0.95,seat:[0,0.55],c:450,d:'노를 저어 강과 연못을 건너요. 물고기를 바로 위에서 떠요'},
   motorboat:{n:'모터보트',i:'🚤',reg:'jungle',water:1,v:10.5,acc:1.2,turn:1.35,eye:1.22,seat:[0,0.75],c:1100,s:15,engine:1,d:'부릉! 아마존 강을 빠르게 가로질러요'},
   dunejeep:{n:'오프로드 지프',i:'🚙',reg:'desert',land:1,v:11,acc:1.3,turn:1.6,eye:1.95,seat:[-0.38,0.45],c:1300,s:20,engine:1,shake:0.9,col:0xd8c49a,d:'모래 언덕도 거뜬! 사막을 가로질러요'},
   safarijeep:{n:'사파리 지프',i:'🛻',reg:'savanna',land:1,v:10,acc:1.25,turn:1.55,eye:2.0,seat:[-0.38,0.45],c:1300,s:20,engine:1,shake:0.7,col:0xc9a46a,d:'높은 자리에서 초원 동물을 내려다봐요'},
@@ -6043,7 +6077,7 @@ const _ft17=findTarget;findTarget=function(range,minDot,forShoot){if(RIDE.on&&!f
 const _rs17=renderShop;renderShop=function(){if(shopTab!=='veh')return _rs17();
   _rs17.call(null);/* 지갑·탭 표시를 위해 원래 화면을 그린 뒤 본문만 바꿔요 */
   document.querySelectorAll('#sTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='veh'));let h='<p class="sn">지역마다 어울리는 탈것이 있어요. 오른쪽 아래 탈것 버튼으로 타고 내려요. 타고 있어도 채집할 수 있어요!</p>';
-  for(const rid of ['korea','jungle','desert','savanna','outback','rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii']){const R0=REGIONS[rid];h+=`<div class="vreg">${R0.name}${REG.id===rid?' · 지금 여기':''}</div>`;
+  for(const rid of ['korea','jungle','desert','savanna','outback','rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii','patagonia']){const R0=REGIONS[rid];h+=`<div class="vreg">${R0.name}${REG.id===rid?' · 지금 여기':''}</div>`;
     for(const id of vehOf(rid)){const V=VEH[id],o=save.veh.own[id],st=vehStats(id);
       h+=`<div class="gi${o?' eq':''}"><div class="ic">${V.i}</div><div class="tx">${V.n}<small>${V.d} · 최고 ${Math.round(st.vmax*3.6)}km/h${V.water?' · 물 위':''}</small>`;
       if(o){h+='<div class="vst">';for(const k of['s','q']){const l=o[k],U=VEH_UP[k],c=vehCost(id,k,l);h+=l>=3?`<button disabled>${U.i} ${U.n} Lv.3 최고</button>`:`<button data-vup="${id}:${k}" ${canPay(c)?'':'disabled'}>${U.i} ${U.n} Lv.${l}→${l+1} · ${price(c)}</button>`;}h+='</div>';}
@@ -6547,7 +6581,7 @@ const HOMES=[];/* 지금 지역의 들어갈 수 있는 집·텐트 */
 const _ph111=propHouse;propHouse=function(x,z,ry,roof){_ph111(x,z,ry,roof);try{const i=HOMES.filter(h=>h.type==='house').length;HOMES.push(homeRec('house',x,z,ry,{roof,idx:i}));}catch(e){}};
 const _pt111=propTent;propTent=function(x,z,ry,col,style,stripe){_pt111(x,z,ry,col,style,stripe);try{HOMES.push(homeRec('tent',x,z,ry,{col,style,idx:HOMES.filter(h=>h.type==='tent').length}));}catch(e){}};
 const HOUSE_NM=['순자 할머니 댁','박 씨 아저씨 댁','하나 박사네 집'];
-const TENT_NM={korea:'야영 텐트',jungle:'탐험 가이드 텐트',desert:'레인저 텐트',savanna:'사파리 텐트',outback:'목장 텐트',rockies:'산림 레인저 텐트',arctic:'극지 연구 텐트',galapagos:'섬 연구 텐트',madagascar:'여우원숭이 연구 텐트',borneo:'열대우림 연구 텐트',mudflat:'갯벌 탐사 텐트',mongolia:'초원 게르 캠프',jeju:'제주 탐험 텐트',glades:'습지 레인저 캠프',sichuan:'판다 연구 캠프',alps:'산장 캠프',india:'정글 관찰 캠프',costarica:'구름숲 캠프',congo:'열대우림 캠프',hawaii:'화산섬 캠프'};
+const TENT_NM={korea:'야영 텐트',jungle:'탐험 가이드 텐트',desert:'레인저 텐트',savanna:'사파리 텐트',outback:'목장 텐트',rockies:'산림 레인저 텐트',arctic:'극지 연구 텐트',galapagos:'섬 연구 텐트',madagascar:'여우원숭이 연구 텐트',borneo:'열대우림 연구 텐트',mudflat:'갯벌 탐사 텐트',mongolia:'초원 게르 캠프',jeju:'제주 탐험 텐트',glades:'습지 레인저 캠프',sichuan:'판다 연구 캠프',alps:'산장 캠프',india:'정글 관찰 캠프',costarica:'구름숲 캠프',congo:'열대우림 캠프',hawaii:'화산섬 캠프',patagonia:'초원 캠프'};
 function homeRec(type,x,z,ry,o){const zk=ZN.k||0,reg=REG.id,dd=type==='house'?3.85:2.45,n=[Math.sin(ry),Math.cos(ry)];
   const r={type,x,z,ry,n,door:{x:x+n[0]*dd,z:z+n[1]*dd},reg,zk,idx:o.idx,col:o.col,style:o.style,roof:o.roof};
   r.key=reg+'.'+zk+'.'+(type==='house'?'h':'t')+o.idx;
@@ -6939,7 +6973,7 @@ function homeOnCatch(sp){if(sp.home){save.home.caught++;}
 /* ---- 만난 사람들 ---- */
 function openMet(){if(paused())return;menuSet(false);renderMet();$('#metO').classList.add('on');resetInput();}
 function renderMet(){const met=Object.keys(save.home.met).length;$('#metS').textContent=`${met}/${NPCS.length}명 만남 · 들어준 부탁 ${reqDone()}개 · 집·텐트 ${save.home.enter}번 방문 · 서랍·상자 ${save.home.opened}개 열어 봄`;
-  let h='';const RN={korea:'🏡',jungle:'🌴',desert:'🏜️',savanna:'🦁',outback:'🦘',rockies:'🏔️',arctic:'🧊',galapagos:'🐢',madagascar:'🦎',borneo:'🦧',mudflat:'🦀',mongolia:'🐎',jeju:'🍊',glades:'🐊',sichuan:'🐼',alps:'🐐',india:'🐅',costarica:'🦥',congo:'🦜',hawaii:'🌋','*':'🗺️'};
+  let h='';const RN={korea:'🏡',jungle:'🌴',desert:'🏜️',savanna:'🦁',outback:'🦘',rockies:'🏔️',arctic:'🧊',galapagos:'🐢',madagascar:'🦎',borneo:'🦧',mudflat:'🦀',mongolia:'🐎',jeju:'🍊',glades:'🐊',sichuan:'🐼',alps:'🐐',india:'🐅',costarica:'🦥',congo:'🦜',hawaii:'🌋',patagonia:'🏔️','*':'🗺️'};
   for(const d of NPCS){const m=save.home.met[d.id],rq=save.home.req[d.id];
     if(!m){h+=`<div class="mc no"><div class="mf">❔</div><div class="mt"><b>???</b><small>${RN[d.reg]} · ${d.where}</small></div></div>`;continue;}
     const sp=rq&&SPI[rq.sp];h+=`<div class="mc"><div class="mf">${d.em}</div><div class="mt"><b>${d.name} <i>${d.job}</i></b><small>${RN[d.reg]} · ${d.where}</small>
@@ -7145,7 +7179,8 @@ const STONE_LAND={korea:[['pillbug',30],['housecent',18],['centipede',10,'n'],['
   india:[['indcrab',22],['pillbug',12],[null,30]],
   costarica:[['crcrab',22],['pillbug',12],[null,30]],
   congo:[['congocrab',22],['pillbug',12],[null,30]],
-  hawaii:[['ghostcrab',22],['pillbug',10],[null,32]]};
+  hawaii:[['ghostcrab',22],['pillbug',10],[null,32]],
+  patagonia:[['aegla',20],['pillbug',12],[null,32]]};
 const DIG_T={korea:[['earthworm',35,'r'],['molecricket',20,'n'],['antlion',10],['mole',12],[null,25],['$',10]],
   jungle:[['earthworm',30,'r'],['caecilian',12,'r'],['centipede',10,'n'],[null,25],['$',10]],
   desert:[['antlion',25],['sandskink',22],['scorp',12,'n'],[null,30],['$',10]],
@@ -7165,7 +7200,8 @@ const DIG_T={korea:[['earthworm',35,'r'],['molecricket',20,'n'],['antlion',10],[
   india:[['earthworm',22,'r'],[null,30],['$',16]],
   costarica:[['earthworm',24,'r'],[null,30],['$',16]],
   congo:[['earthworm',24,'r'],[null,30],['$',16]],
-  hawaii:[['earthworm',18,'r'],[null,32],['$',18]]};
+  hawaii:[['earthworm',18,'r'],[null,32],['$',18]],
+  patagonia:[['earthworm',20,'r'],[null,32],['$',16]]};
 const SHOVEL=[{n:'맨손',i:'✋',t:2.4},{n:'모종삽',i:'🥄',t:1.7,c:200},{n:'튼튼한 삽',i:'⛏️',t:1.3,c:500,p:4},{n:'황금 삽',i:'🏆',t:0.9,c:900,p:6,s:15}];
 const shovelLv=()=>clamp(save.dig.lv|0,0,3);
 function rollT(list,extra){const rain=['rain','storm'].includes(WX.id)||(WX.rk||0)>0.3;const w=x=>{let v=x[1];if(x[0]&&x[0]!=='$'){const sp=SPI[x[0]];if(sp)v*=Math.min(1,tierOf(sp).w*(sp.tier>1?luck():1));}
@@ -7416,8 +7452,12 @@ const DEEP_SP=[
   {id:'yellowtang',name:'옐로탱',grp:3,tier:1,min:15,max:20,speed:0.6,catch:.65,ds:.028,mx:.6,r:'hawaii',
     fact:'온몸이 레몬처럼 샛노란 물고기예요. 꼬리 옆에 칼처럼 날카로운 가시가 숨어 있어서 조심해야 해요. 산호초의 이끼를 뜯어 먹어요.',hint:'잠수 · 용암 웅덩이'},
   {id:'humuhumu',name:'후무후무',grp:3,tier:3,min:20,max:25,speed:0.5,catch:.45,ds:.015,mx:.8,r:'hawaii',
-    fact:'하와이 주를 대표하는 물고기예요. 진짜 이름은 후무후무누쿠누쿠아푸아아로, 돼지처럼 꿀꿀 소리를 낸다는 뜻이에요.',hint:'잠수 · 깊은 곳 (드물어요)'}];
-const DEEP_ASP={laketrout:3.03,burbot:3.2,signalcray:0.775,bullhead:3.2,mussel:2.738,eel:7.211,wsnail:2.943,arapaima:4.376,discus:1.028,eeleel:8.533,babycaiman:4.971,devilpup:2.256,razorback:3.16,tigerfish:2.547,lungfish:4.876,murraycod:3.03,platypus:3.261,seaturtle:1.816,surgeon:2.393,mgcichlid:2.393,mgeel:7.211,pearlgourami:1.028,spotcat:3.2,kkotge:1.449,rockfish:2.283,lenok:3.03,pike:3.03,jaridom:1.028,okdom:3.03,bluegill:1.028,bass:3.03,yafish:3.03,banded:1.028,alpchar:3.03,huchen:3.03,giantgourami:1.028,goonch:3.2,tropgar:3.45,tarpon:3.45,bichir:3.459,elephantnose:4.876,yellowtang:2.393,humuhumu:2.286};
+    fact:'하와이 주를 대표하는 물고기예요. 진짜 이름은 후무후무누쿠누쿠아푸아아로, 돼지처럼 꿀꿀 소리를 낸다는 뜻이에요.',hint:'잠수 · 깊은 곳 (드물어요)'},
+  {id:'puyen',name:'푸옌',grp:3,tier:1,min:8,max:15,speed:0.7,catch:.7,ds:.03,mx:.5,r:'patagonia',
+    fact:'몸이 반투명한 작은 물고기예요. 공룡이 살던 시절 남쪽 대륙들이 붙어 있을 때부터 살아온 아주 오래된 물고기 무리예요.',hint:'잠수 · 빙하 호수'},
+  {id:'patperch',name:'파타고니아농어',grp:3,tier:2,min:30,max:50,speed:0.5,catch:.55,ds:.014,mx:.9,r:'patagonia',
+    fact:'차가운 빙하 호수에 사는 올리브빛 농어예요. 입이 커서 작은 물고기와 게를 꿀꺽 삼켜요.',hint:'잠수 · 호수 깊은 곳'}];
+const DEEP_ASP={laketrout:3.03,burbot:3.2,signalcray:0.775,bullhead:3.2,mussel:2.738,eel:7.211,wsnail:2.943,arapaima:4.376,discus:1.028,eeleel:8.533,babycaiman:4.971,devilpup:2.256,razorback:3.16,tigerfish:2.547,lungfish:4.876,murraycod:3.03,platypus:3.261,seaturtle:1.816,surgeon:2.393,mgcichlid:2.393,mgeel:7.211,pearlgourami:1.028,spotcat:3.2,kkotge:1.449,rockfish:2.283,lenok:3.03,pike:3.03,jaridom:1.028,okdom:3.03,bluegill:1.028,bass:3.03,yafish:3.03,banded:1.028,alpchar:3.03,huchen:3.03,giantgourami:1.028,goonch:3.2,tropgar:3.45,tarpon:3.45,bichir:3.459,elephantnose:4.876,yellowtang:2.393,humuhumu:2.286,puyen:3.03,patperch:3.03};
 for(const d of DEEP_SP){const T0=SPI.piranha;const s=Object.assign({},T0,d,{reg:'deep',deep:1,time:'any',mode:'swim',model:'fish',zones:['deep']});delete s.rare;delete s.idx;delete s.surf;if(!d.bite)delete s.bite;s.bite=0;s.bite13=d.bite?1:0;s._rt=0;
   s.food=s.grp===0?'leaf':T0.food||'cricket';SPI[s.id]=s;FIELD_ART[s.id]=DEEP_ASP[s.id];FA_SIDE.add(s.id);}
 const DSPL=DEEP_SP.map(d=>SPI[d.id]);
@@ -7445,7 +7485,7 @@ const SW={on:false,under:false,d:0,br:BR_MAX,up:0,dn:0,lock:0,wet:0,ctx:null,bub
 const swSurf=new T.Mesh(new T.PlaneGeometry(400,400).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0x9fe0e8,transparent:true,opacity:0.86,fog:false,depthWrite:false,side:T.FrontSide}));
 swSurf.position.y=WATER_Y-0.003;swSurf.visible=false;swSurf.renderOrder=3;scene.add(swSurf);
 const _uwC=new T.Color(),_uwS=new T.Color();
-const UWCLR={korea:10,jungle:6,desert:13,savanna:7,outback:8.5,rockies:12,arctic:11,galapagos:14,madagascar:11,borneo:6,mudflat:5,mongolia:10,jeju:15,glades:2,sichuan:6,alps:6,india:3,costarica:8,congo:3,hawaii:16};
+const UWCLR={korea:10,jungle:6,desert:13,savanna:7,outback:8.5,rockies:12,arctic:11,galapagos:14,madagascar:11,borneo:6,mudflat:5,mongolia:10,jeju:15,glades:2,sichuan:6,alps:6,india:3,costarica:8,congo:3,hawaii:16,patagonia:12};
 let uwLP=null;
 function uwAudio(on){if(!AC||!master)return;try{if(!uwLP){uwLP=AC.createBiquadFilter();uwLP.type='lowpass';uwLP.frequency.value=22000;master.disconnect();master.connect(uwLP);uwLP.connect(AC.destination);}
   uwLP.frequency.setTargetAtTime(on?650:22000,AC.currentTime,0.08);}catch(e){}}
@@ -7506,7 +7546,8 @@ const DEEP_T={korea:[['mandarin',18],['eel',18,'n'],['bullhead',20,'n'],['mussel
   india:[['giantgourami',22],['goonch',8],['mahseer',14]],
   costarica:[['tropgar',22],['tarpon',8],['guapote',14]],
   congo:[['bichir',22],['elephantnose',10],['congotetra',14]],
-  hawaii:[['yellowtang',24],['humuhumu',12],['seaturtle',8]]};
+  hawaii:[['yellowtang',24],['humuhumu',12],['seaturtle',8]],
+  patagonia:[['puyen',24],['patperch',14],['browntrout',8]]};
 const DEEP_SEC=[['arowana',28],['babycaiman',70],['arapaima',30],['discus',14]];
 function deepRoll(list){const w=x=>{const sp=SPI[x[0]];if(!sp)return 0;let v=x[1]*Math.min(1,tierOf(sp).w*(sp.tier>1?luck():1));if((x[2]||'').includes('n')&&isNight)v*=2.2;return v;};
   const tot=list.reduce((a,x)=>a+w(x),0);if(tot<=0)return null;let r=Math.random()*tot;for(const x of list){r-=w(x);if(r<0)return x[0];}return null;}
@@ -7627,7 +7668,7 @@ async function perfRun(total){total=Math.max(5,Math.min(300,+total||60));
   document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='start')o.classList.remove('on');});
   if(typeof RIDE!=='undefined'&&RIDE.on){try{rideToggle();}catch(e){}}
   const H={reg:REG.id,zk:ZN.k||0,x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,region:save.region,zn:JSON.stringify(save.zn||null)};
-  const regs=['korea','jungle','desert','savanna','outback','rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii'],per=total/regs.length,out=[],all=[];let done=0;
+  const regs=['korea','jungle','desert','savanna','outback','rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii','patagonia'],per=total/regs.length,out=[],all=[];let done=0;
   try{
     for(const id of regs){if(PERF.stop)break;
       perfBanner(`📊 측정 중 · ${REGIONS[id].name} 준비 · ${Math.round(done)}/${total}초`);
@@ -7679,7 +7720,7 @@ function perfCopy(){const t=PERF.txt||'';const ok=()=>{$('#perfNote').textConten
 /* 지역을 오갈수록 느려지던 문제: 떠난 지역의 풍경·친구 그림(텍스처)이 그래픽 메모리에 계속 남아 쌓였어요.
    새 지역을 만든 뒤 다른 본 지역 그림은 그래픽 메모리에서 내려요(다시 가면 자동으로 다시 올라가요). */
 const TRIM114={n:0,last:0};
-function texTrim(){const cur=REG&&REG.id,MAIN=['korea','jungle','desert','savanna','outback','rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii'],other=rg=>MAIN.includes(rg)&&rg!==cur;let n=0;
+function texTrim(){const cur=REG&&REG.id,MAIN=['korea','jungle','desert','savanna','outback','rockies','arctic','galapagos','madagascar','borneo','mudflat','mongolia','jeju','glades','sichuan','alps','india','costarica','congo','hawaii','patagonia'],other=rg=>MAIN.includes(rg)&&rg!==cur;let n=0;
   const drop=t=>{if(t&&t.dispose){t.dispose();n++;}};
   for(const k in ART)if(other(k.split('/')[0]))drop(ART[k]);
   for(const k in FA_TEX){const sp=SPI[k.replace(/__rare$/,'')];if(sp&&other(sp.reg||'korea'))drop(FA_TEX[k]);}
@@ -9157,7 +9198,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',stat1290Save);
 
 /* ---- 보여 주기 ---- */
-const REG1290={korea:'한국 시골',jungle:'아마존',desert:'사막',savanna:'사바나',outback:'아웃백',rockies:'로키 산맥',arctic:'북극 툰드라',galapagos:'갈라파고스',madagascar:'마다가스카르',borneo:'보르네오',mudflat:'서해 갯벌',mongolia:'몽골 초원',jeju:'제주도',glades:'에버글레이즈 습지',sichuan:'쓰촨 대나무 숲',alps:'스위스 알프스',india:'인도 정글',costarica:'코스타리카 구름숲',congo:'콩고 열대우림',hawaii:'하와이 화산섬',home:'집 안',rift:'이상 공간',deep:'물속'};
+const REG1290={korea:'한국 시골',jungle:'아마존',desert:'사막',savanna:'사바나',outback:'아웃백',rockies:'로키 산맥',arctic:'북극 툰드라',galapagos:'갈라파고스',madagascar:'마다가스카르',borneo:'보르네오',mudflat:'서해 갯벌',mongolia:'몽골 초원',jeju:'제주도',glades:'에버글레이즈 습지',sichuan:'쓰촨 대나무 숲',alps:'스위스 알프스',india:'인도 정글',costarica:'코스타리카 구름숲',congo:'콩고 열대우림',hawaii:'하와이 화산섬',patagonia:'파타고니아',home:'집 안',rift:'이상 공간',deep:'물속'};
 const HOW1290={swing:'채집채',net:'그물',scoop:'뜰채',stone:'돌 들추기',beast:'큰 동물 그물',dig:'땅 파기'};
 function fmtMin1290(s){s=s|0;const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return h?`${h}시간 ${m}분`:`${m}분`;}
 function stat1290Rate(){return STAT1290.tries?Math.round(STAT1290.hits/STAT1290.tries*100):null;}
@@ -10407,6 +10448,8 @@ const TR137=[
   {id:'kolanut',n:'콜라나무 열매',i:'🌰',t:2,reg:['congo'],d:'콩고 숲에서 자라는 콜라나무의 열매. 옛날에는 손님이 오면 반갑다는 뜻으로 나눠 먹었대요'},
   {id:'flowerlei',n:'플루메리아 꽃목걸이 레이',i:'🌺',t:2,reg:['hawaii'],d:'하와이에서 반가운 손님 목에 걸어 주는 꽃목걸이. 알로하, 환영한다는 뜻이에요'},
   {id:'olivinesand',n:'초록 모래 유리병',i:'🫙',t:3,reg:['hawaii'],d:'화산에서 나온 초록 보석 감람석이 부서져 생긴 반짝이는 초록 모래. 세상에 몇 곳 없는 귀한 해변 모래예요'},
+  {id:'calafateberry',n:'칼라파테 열매 한 줌',i:'🫐',t:2,reg:['patagonia'],d:'파타고니아의 가시덤불에 열리는 보라색 열매. 이 열매를 먹은 사람은 꼭 다시 파타고니아로 돌아온다는 이야기가 있어요'},
+  {id:'glacierice',n:'파란 빙하 얼음 조각',i:'🧊',t:3,reg:['patagonia'],d:'수천 년 동안 눈이 눌려 만들어진 빙하 얼음. 공기 방울이 빠져나가서 하늘처럼 파랗게 보여요'},
   {id:'starbit',n:'별 조각',i:'⭐',t:3,anom:1,d:'이상 공간 땅속에서만 반짝여요'},
   {id:'fairydust',n:'요정 가루 병',i:'🧪',t:4,anom:1,d:'흔들면 반짝이가 춤을 춰요'},
   {id:'rainbowgem',n:'무지개 수정',i:'💎',t:4,anom:1,d:'빛을 받으면 일곱 빛깔로 갈라져요'},
@@ -12928,6 +12971,91 @@ ZONES19.hawaii=[{gates:[{to:1,x:-60,z:72},{to:2,x:72,z:-20}]},
 T145.hawaii={d:[['surf',8,16],['gull',14,28],['tropic',18,34]],n:[['surf',9,18],['scops',18,34]]};
 if(window.__dbg)Object.assign(window.__dbg,{HW165});
 /* END v1650 */
+/* ================= v1.66.0 새 지역: 파타고니아 =================
+   지웅님 피드백(통화): "맵 지역을 더 많이, 더 다양하게". 이번에는 남아메리카 맨 아래, 바람이 아주 센 넓은 초원과 뾰족한 화강암 봉우리예요.
+   1) 스물한 번째 지역 '파타고니아'. 금빛 초원, 바람에 기운 나무, 가을빛 너도밤나무 숲, 청록 빙하 호수, 저 멀리 눈 덮인 뾰족 봉우리들.
+   2) 새 친구 15종(그림): 안데스콘도르★5 · 안데스고양이★5 · 푸두★4 · 다윈사슴벌레★4 · 과나코★3 · 다윈레아★3 · 파타고니아마라★3
+      · 남방카라카라★3 · 굴올빼미★3 · 다윈코개구리★3 · 칠레홍학★2 · 남미회색여우★2 · 파타고니아주황나비★2 · 파타고니아도마뱀★1 · 에글라게(돌).
+      잠수 친구 2종: 파타고니아농어★2 · 푸옌★1.
+   3) 캠프: 주황 텐트 + 빨간 지붕 양털 헛간(부딪혀요) + 말 매는 기둥과 안장 걸이(부딪혀요). 가우초 '호세 아저씨', 콘도르 박사 '카밀라 누나'.
+   4) 작은 구역 2곳: '바람 부는 초원'(과나코·레아·마라·카라카라·굴올빼미), '빙하 호숫가'(홍학·코개구리·에글라게·푸두).
+   저장: 새 칸 없음(저장 v13 그대로). */
+const PT166={forest:0,oak:0,shed:0,rail:0,horizon:0,peaks:0,err:null};
+function err166(e){if(!PT166.err){PT166.err=String(e&&e.stack||e).slice(0,1200);console.warn('v166',e);}}
+const PT_HILLS=[[-60,-58,26,2.2],[58,-52,20,1.6],[-74,36,16,1.0],[18,-84,24,2.0]];
+Object.assign(FIELD_ART,{guanaco:1.369,rhea:1.085,condor:2.056,mara:1.261,pudu:1.369,grayfox:1.889,andeancat:2.535,darwinfrog:0.713,chflamingo:1.51,chstag:0.705,caracara:1.835,burowl:1.889,liolaemus:0.301,patbutter:1.566,aegla:1.484});
+for(const id of['guanaco','mara','pudu','grayfox','andeancat'])FA_SIDE.add(id);
+Object.assign(ART_ASP,{'patagonia/flower_a':1.28,'patagonia/flower_b':1.28,'patagonia/key_main':1.778,'patagonia/plant_bush':1.446,'patagonia/plant_pond':1.407,'patagonia/plant_reeds':1.277,'patagonia/plant_scatter':0.742,'patagonia/rock':1.344,'patagonia/sky_day':3.0,'patagonia/sky_night':3.0,'patagonia/tex_dirt':1.0,'patagonia/tex_grass':1.0,'patagonia/tex_riverbed':1.0,'patagonia/tree_a':1.074,'patagonia/tree_b':1.074,'patagonia/tree_bank':1.074,'patagonia/tree_c':1.071,'patagonia/wind_a':1.067,'patagonia/wind_b':1.067,'patagonia/wind_c':0.906});
+BUSH127.patagonia=[0x5a6a2a,0x6a7a34,0x4a5a2a];
+/* 그림 배치: 북쪽엔 초록·가을빛 너도밤나무 숲, 남쪽 초원엔 바람에 기운 나무가 드문드문, 풀밭엔 칼라파테 덤불과 금빛 풀 */
+AW.patagonia={trees:[['tree_a',.4],['tree_b',.35],['tree_c',.25]],th:[6,10],tin:5,bh:[3,5],reeds:[1.0,1.5],pond:[0.5,0.8],fl:[0.4,0.7],bush:[0.8,1.2],sc:[0.7,1.1],rock:[1.2,2.6],nf:40,nb:40,ns:110,nr:40,wz:[0.36,0.28,0.2]};
+
+/* 파타고니아 나무: 북쪽 비탈엔 숲, 남쪽 초원은 아주 드문드문 + 길가 수액 나무 10그루 */
+function ptTrees166(){
+  const tr=W.trees;
+  try{
+    const bad=(x,z)=>isWater(x,z)||nearWater(x,z)<2.4||pathDist(x,z)<2.6||(AIR&&Math.hypot(x-AIR.x,z-AIR.z)<20)||(CAMP&&Math.hypot(x-CAMP.x,z-CAMP.z)<12)||Math.hypot(x-REG.spawn[0],z-REG.spawn[1])<6;
+    for(let i=0;i<9000&&PT166.forest<64;i++){const x=R(-86,86),z=R(-88,-22);if(bad(x,z)||!farFrom(x,z,tr,4.5))continue;addTree(x,z,'n');PT166.forest++;}
+    for(let i=0;i<5000&&PT166.forest<84;i++){const x=R(-86,86),z=R(-22,86);if(bad(x,z)||!farFrom(x,z,tr,9))continue;addTree(x,z,'n');PT166.forest++;}
+    const cand=tr.filter(t=>!t.sap&&pathDist(t.x,t.z)>3).sort((p,q)=>pathDist(p.x,p.z)-pathDist(q.x,q.z)).slice(0,10);
+    for(const o of cand){if(o.sap)continue;o.kind='oak';o.sap=true;o.s=1.5;o.H=3.2;o.rb=0.42;o.rt=0.3;PT166.oak++;}
+  }catch(e){err166(e);}
+}
+/* 빨간 지붕 양털 헛간: 하얀 나무 벽 + 빨간 박공지붕 + 큰 미닫이문 (부딪혀요) */
+function ptShed166(mb,x,z){
+  try{const y=heightAt(x,z),wall=0xeae4d6,roof=0xb83a2a,Wd=3.4,Dp=2.6,H=2.0;
+    mb.put('flat',GEO.box,wall,[x,y+H/2,z],[Wd,H,Dp]);
+    for(const sd of[-1,1])mb.put('flat',GEO.box,roof,[x+sd*Wd*0.27,y+H+0.42,z],[Wd*0.6,0.12,Dp+0.4],[0,0,sd*-0.5]);
+    mb.put('flat',new T.CylinderGeometry(0.02,Wd/2,0.95,4),wall,[x,y+H+0.47,z+Dp/2-0.02],[1,1,0.04]);
+    mb.put('flat',new T.CylinderGeometry(0.02,Wd/2,0.95,4),wall,[x,y+H+0.47,z-Dp/2+0.02],[1,1,0.04]);
+    mb.put('flat',GEO.box,0x8a2a1e,[x,y+0.8,z+Dp/2+0.03],[1.3,1.6,0.05]);
+    mb.put('flat',GEO.box,0xffffff,[x,y+0.8,z+Dp/2+0.06],[0.06,1.6,0.02],[0,0,0.68]);
+    mb.put('flat',GEO.box,0xffffff,[x,y+0.8,z+Dp/2+0.06],[0.06,1.6,0.02],[0,0,-0.68]);
+    W.solids.push({x,z,hx:Wd/2+0.1,hz:Dp/2+0.1,ry:0});PT166.shed++;}catch(e){err166(e);}
+}
+/* 말 매는 기둥과 안장 걸이: 기둥 셋 + 가로대 + 가죽 안장 두 개 + 담요 (부딪혀요) */
+function ptRail166(mb,x,z){
+  try{const y=heightAt(x,z),wood=0x6a4a2a;
+    for(const sd of[-1,0,1])mb.put('flat',GEO.box,wood,[x+sd*1.3,y+0.6,z],[0.14,1.2,0.14]);
+    mb.put('flat',GEO.box,wood,[x,y+1.15,z],[2.9,0.12,0.12]);
+    for(const sd of[-1,1]){mb.put('flat',GEO.sph,0x7a3a1a,[x+sd*0.65,y+1.25,z],[0.32,0.16,0.4]);mb.put('flat',GEO.box,0x3a5a8a,[x+sd*0.65,y+0.95,z],[0.5,0.5,0.03]);}
+    W.solids.push({x,z,hx:1.55,hz:0.35,ry:0});PT166.rail++;}catch(e){err166(e);}
+}
+/* 먼 풍경: 북쪽에 눈 덮인 뾰족한 화강암 봉우리들 + 낮은 금빛 언덕 */
+function ptHorizon166(mb){
+  try{const peaks=[[-40,-170,26,70],[-12,-178,22,86],[14,-172,20,76],[40,-165,26,62],[-70,-160,30,52],[70,-158,30,50],[-100,-140,34,42],[100,-142,34,40]];
+    for(const [px,pz,r,hh] of peaks){
+      mb.put('flat',new T.ConeGeometry(r,hh,7,1,true),0x6e6a72,[px,hh/2-4,pz],[1,1,1],[0,R(0,3),0]);
+      mb.put('flat',new T.ConeGeometry(r*0.3,hh*0.3,7,1,true),0xf0f4fa,[px,hh*0.85-4,pz],[1,1,1],[0,R(0,3),0]);PT166.peaks++;}
+    for(let i=0;i<36;i++){const a=i/36*6.283+R(-0.05,0.05),r=R(128,172),px=Math.cos(a)*r,pz=Math.sin(a)*r;if(pz<-120&&Math.abs(px)<120)continue;
+      mb.put('flat',GEO.sph,new T.Color().setHSL(R(0.13,0.18),0.32,R(0.38,0.48)),[px,-3,pz],[R(28,42),R(5,10),R(22,34)],[0,R(0,3),0]);PT166.horizon++;}
+  }catch(e){err166(e);}
+}
+/* 작은 구역 */
+ZONES19.patagonia=[{gates:[{to:1,x:-60,z:72},{to:2,x:72,z:-20}]},
+  {n:'바람 부는 초원',d:'끝없이 펼쳐진 금빛 초원. 바람이 세게 불고, 과나코와 레아가 무리 지어 다니며, 땅굴 앞에는 굴올빼미가 서 있어요',ox:150,oz:-130,river:{a:5,b:3,c:-28,f1:20,f2:8,ph:0.4,w:1.8},pond:{x:18,z:-8,r:9},camp:[40,44],air:[56,56],
+    hills:[[-40,-30,18,1.2],[44,-24,14,0.9]],boost:{guanaco:3,rhea:2.5,mara:2.5,caracara:2,burowl:2.5,liolaemus:2,grayfox:2,andeancat:1.6},rare:1.3,
+    secrets:[[-52,-52,'과나코 모래 목욕터'],[60,-40,'굴올빼미 땅굴']],gates:[{to:0,x:60,z:72}]},
+  {n:'빙하 호숫가',d:'빙하가 녹아 생긴 청록색 호수. 물가에는 칠레홍학이 서 있고, 너도밤나무 숲 그늘에는 작은 사슴 푸두와 다윈코개구리가 숨어 있어요',ox:-150,oz:-100,river:{a:8,b:4,c:12,f1:20,f2:8,ph:1.0,w:3.0},pond:{x:-24,z:28,r:17},camp:[38,40],air:[56,56],
+    hills:[[-40,-40,14,1.4],[40,-44,12,1.0]],boost:{chflamingo:3,darwinfrog:3,aegla:2.5,pudu:2.5,chstag:2,patbutter:2},rare:1.3,
+    secrets:[[-56,-56,'빙하 얼음 조각'],[58,-10,'푸두 쉼터']],gates:[{to:0,x:-72,z:24}]}];
+/* 캠프 사람들 */
+{const add=[
+  {id:'ptgaucho',reg:'patagonia',hk:'camp',name:'호세 아저씨',job:'가우초 목동',em:'🐎',lk:{skin:0xc89a72,shirt:0x2a3a5a,pants:0x3a3a3a,hair:0x2a1a10,h:1.78,hat:'cowboy'},
+    when:(n,r)=>n||r?'in':'yard',where:'양털 헛간 · 낮엔 마당, 밤·비엔 텐트 안',
+    hi:['올라! 파타고니아 캠프에 온 걸 환영해. 나는 말을 타고 양을 돌보는 가우초야.','여기는 바람이 아주 세. 그래서 나무들이 한쪽으로 기울어서 자라.'],
+    tip:['과나코는 낙타의 친척이야. 화나면 침을 뱉으니까 너무 가까이 가지 마!','다윈레아는 날지 못하지만 말만큼 빨리 달려.','남방카라카라는 겁이 없어. 캠프 근처까지 걸어와.'],
+    req:[{pool:['mara','liolaemus'],n:1,say:'파타고니아마라나 파타고니아도마뱀을 보여 줄래? 초원 친구들이 잘 있는지 궁금해.',rw:{c:320,p:2}},{pool:['guanaco','rhea'],n:1,say:'과나코나 다윈레아를 데려와 줘. 양 떼와 같이 잘 지내는지 기록하고 싶어!',rw:{c:600,s:7,hint:1}}]},
+  {id:'ptcondor',reg:'patagonia',hk:'camp',name:'카밀라 누나',job:'콘도르 박사',em:'🦅',lk:{skin:0xd0a080,shirt:0xe0702a,pants:0x2a4a3a,hair:0x3a2414,h:1.66,hat:'beanie'},
+    when:(n,r)=>n||WX.id==='storm'?null:'yard',where:'말 매는 기둥 옆 · 날씨 좋은 낮',
+    hi:['안녕! 나는 안데스콘도르를 연구해. 날개를 펴면 3미터나 돼.','콘도르는 날갯짓을 거의 안 해. 바람을 타고 몇 시간이나 떠 있어.'],
+    tip:['안데스콘도르는 하늘 높이 날아. 새총으로만 잡을 수 있어.','다윈사슴벌레는 턱이 몸보다 길어. 너도밤나무 숲 수액 나무를 살펴봐.','푸두는 세상에서 제일 작은 사슴이야. 호숫가 숲 그늘에 숨어 있어.'],
+    req:[{pool:['caracara','burowl'],n:1,say:'남방카라카라나 굴올빼미를 보여 줄래? 새 그림을 그리고 싶어.',rw:{c:320,p:2}},{pool:['condor','andeancat'],n:1,say:'안데스콘도르나 안데스고양이를 만나면 꼭 데려와 줘. 아주 귀한 친구들이야!',rw:{c:640,s:7,hint:1}}]}];
+  for(const d of add){if(!NPC_BY[d.id]){NPCS.push(d);NPC_BY[d.id]=d;}}}
+/* 초원 소리: 낮엔 센 바람과 말 울음, 갈매기, 밤엔 바람과 부엉이 */
+T145.patagonia={d:[['sandwind',8,16],['horse',24,44],['gull',20,40]],n:[['sandwind',12,24],['scops',20,36]]};
+if(window.__dbg)Object.assign(window.__dbg,{PT166});
+/* END v1660 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
