@@ -1235,6 +1235,8 @@ try {
         await P(() => { const p = __dbg.player; p.x = -10; p.z = 30; }); await sleep(300);
         await P(() => document.querySelector('#fly139').click());
         await page.waitForFunction(() => !__dbg.SKY.anim && !__dbg.SKY.fly, null, { timeout: 8000 }).catch(() => {});
+        // 느린 CI에서는 눈높이가 땅에 맞춰 내려오는 데 시간이 더 걸려요
+        await page.waitForFunction(() => Math.abs(__dbg.camera.position.y - __dbg.gT139(__dbg.player.x, __dbg.player.z) - 1.3) < 0.35, null, { timeout: 6000, polling: 200 }).catch(() => {});
         gotY.land = await P(() => ({ fly: __dbg.SKY.fly, stand: __dbg.SKY.stand, dy: +(__dbg.camera.position.y - __dbg.gT139(__dbg.player.x, __dbg.player.z)).toFixed(2) }));
         if (gotY.land.fly || gotY.land.stand !== null || Math.abs(gotY.land.dy - 1.3) > 0.4) badY.push('내려앉기 ' + JSON.stringify(gotY.land));
         // 무지개 미끄럼틀: 하늘 마을 무지개 문 → 땅
