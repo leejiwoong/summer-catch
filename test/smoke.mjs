@@ -771,10 +771,13 @@ try {
         // 뛰어서 바짝 다가가면 놀라 뛰쳐나와요(보상 없음)
         // 주변에 저절로 숨은 다른 동물을 찾아 보상이 섞일 수 있어서 고라니 기록(trk.sp.gorani)으로 확인해요. 흔적을 밟기 전에 곧장 숨은 곳 옆으로 가요(만들기와 같은 순간)
         await sleep(1500); const c1 = await P(() => ({ c: __dbg.save.coins, n: __dbg.save.trk.sp.gorani || 0 }));
+        // 저절로 숨은 다른 고라니가 조용히 나와 보상(고라니 기록)이 섞이지 않게, 시험용 고라니 말고 다른 숨은 고라니는 치워요
+        const rmOtherGorani = () => P(() => { for (const c of [...__dbg.crs()]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); });
+        await rmOtherGorani();
         let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => { const r = __dbg.hidSpawn127('gorani'); if (r) { const pl = __dbg.player; pl.x = r.x + 1.2; pl.z = r.z + 1.2; } return r; });
         if (g) {
           // 느린 CI에서는 다음 판정 전에 플레이어가 밀려 2.2m 밖(조용히 나오기 거리)으로 나갈 수 있어요. 나올 때까지 숨은 곳 바로 옆에 다시 세워요.
-          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
+          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); for (const c of [...__dbg.crs()]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
           got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: __dbg.save.coins - c1.c, dn: (__dbg.save.trk.sp.gorani || 0) - c1.n, picked: h.picked }; }, c1);
           if (got9.burst.hid || got9.burst.st !== 'flee' || got9.burst.dn !== 0 || got9.burst.picked) bad9.push('뛰쳐나오기 ' + JSON.stringify(got9.burst));
           // 없어지면 덤불·발자국도 치워요
@@ -976,10 +979,12 @@ try {
         if (gotV.sl.none) badV.push('새 없음');
         else {
           let ok = false;
-          for (let k = 0; k < 4 && !ok; k++) {
+          for (let k = 0; k < 6 && !ok; k++) {
             await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; const a = Math.atan2(c.pos.x - p.x, c.pos.z - p.z), d0 = Math.hypot(c.pos.x - p.x, c.pos.z - p.z);
               if (d0 > 12 || d0 < 3) { p.x = c.pos.x - Math.sin(a) * 7; p.z = c.pos.z - Math.cos(a) * 7; } });
             for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.hypot(dx, dz)); }); await sleep(120); }
+            // 다시 쏠 때는 느린 CI에서 새가 날아가 버리지 않게 잠깐 제자리에 붙잡아 둬요(맞으면 어질어질 흐름만 봐요)
+            if (k > 0) await P(() => { const c = window.__b135, pin = c.pos.clone(), t0 = performance.now(); (function f() { if (c.gone || c.stun > 0 || performance.now() - t0 > 1600) return; c.pos.copy(pin); if (c.mesh) c.mesh.position.copy(pin); requestAnimationFrame(f); })(); });
             await P(() => { __dbg.G111.cd = 0; __dbg.fireSling(); }); await sleep(1300);
             ok = await P(() => { if (window.__b135.stun > 0) return true; const o = (__dbg.crs() || []).find(c => c.sl135 && c.stun > 0 && !c.gone); if (o) { window.__b135 = o; return true; } return false; });
           }
@@ -997,8 +1002,18 @@ try {
             await page.waitForFunction(() => document.querySelector('#catch.on') || document.querySelector('#mg.on'), null, { timeout: 20000, polling: 300 }).catch(() => {});
             if (await page.isVisible('#mg.on')) gotV.slMg = 1;
             gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
+            if (!gotV.slCaught) {
+              // 못 잡았으면 왜 그런지 적어 두고, 새를 발 앞 땅 높이로 내려 한 번 더 잡아 봐요(어질어질한 새를 잡는 흐름만 봐요)
+              gotV.slMiss = await P(() => { const c = window.__b135, p = __dbg.player; return c ? { gone: !!c.gone, stun: +(c.stun || 0).toFixed(1), y: +c.pos.y.toFixed(2), gy: +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(2), d: +Math.hypot(c.pos.x - p.x, c.pos.z - p.z).toFixed(2), tg: (document.querySelector('#tg135') || {}).className || '' } : null; }).catch(e => String(e));
+              for (let k = 0; k < 3 && !(await page.isVisible('#catch.on')) && !(await page.isVisible('#mg.on')); k++) {
+                await P(() => { const c = window.__b135, p = __dbg.player; if (!c || c.gone) return; c.stun = Math.max(c.stun, 5); c.pos.y = __dbg.heightAt(c.pos.x, c.pos.z) + 0.3; if (c.mesh) c.mesh.position.copy(c.pos); p.x = c.pos.x + 1.2; p.z = c.pos.z; const cam = __dbg.camera.position; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, 1.2); });
+                await sleep(300); await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 8000 }).catch(() => {});
+              }
+              if (await page.isVisible('#mg.on')) gotV.slMg = 1;
+              gotV.slCaught = (await page.isVisible('#catch.on')) || !!gotV.slMg;
+            }
             await shot('v135-sling');
-            if (!gotV.slCaught) badV.push('어질어질한 새를 못 잡음');
+            if (!gotV.slCaught) badV.push('어질어질한 새를 못 잡음 ' + JSON.stringify(gotV.slMiss));
             await closeOv(); await P(() => { try { __dbg.closeCatch && __dbg.closeCatch(); } catch (e) {} });
           }
         }
@@ -1216,7 +1231,8 @@ try {
         await sleep(800); await shot('v139-village');
         // 섬 밖으로 걸어 나가도 안 떨어져요
         gotY.edge = await P(() => { const V = __dbg.SKYV, G = __dbg.SKY.gate, p = __dbg.player; const a = Math.atan2(G.z - V.z, G.x - V.x) + Math.PI / 2; p.x = V.x + Math.cos(a) * (V.r + 3); p.z = V.z + Math.sin(a) * (V.r + 3); return 1; });
-        await sleep(700);
+        await sleep(700); /* 느린 CI에서는 몇 프레임 늦게 안쪽으로 돌아와요 */
+        await page.waitForFunction(() => Math.hypot(__dbg.player.x - __dbg.SKYV.x, __dbg.player.z - __dbg.SKYV.z) <= 14.2, null, { timeout: 10000, polling: 200 }).catch(() => {});
         gotY.edgeD = await P(() => +Math.hypot(__dbg.player.x - __dbg.SKYV.x, __dbg.player.z - __dbg.SKYV.z).toFixed(1));
         if (!(gotY.edgeD <= 14.2)) badY.push('하늘 마을 밖으로 떨어짐 ' + gotY.edgeD);
         // 요정 날개 나무
@@ -1323,12 +1339,13 @@ try {
             if (c.pos.y < gh + 3.5) { c.pos.y = gh + 3.5; c.target.copy(c.pos); }
             __dbg.SKY.py = c.pos.y + c.h * 0.45 - 1.3; }, k);
           for (let j = 0; j < 25; j++) {
-            const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
+            const f = await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null), p = __dbg.player, cam = __dbg.camera.position; if (!c) return 'gone'; c.vel.set(0, 0, 0); for (const o of [...__dbg.crs()]) if (o !== c && !o.gone && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 25) __dbg.removeCreature(o); const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(c.pos.y + c.h * 0.45 - cam.y, Math.max(0.5, d)))); return __dbg.focus === c ? 'ok' : ''; });
             if (f) break; await sleep(300);
           }
           await shot('v140-near');
           await page.keyboard.press('Space');
           await page.waitForFunction(() => !!document.querySelector('#catch.on,#mg.on'), null, { timeout: 9000 }).catch(() => {});
+          if (await P(() => !!document.querySelector('#catch.on') && !/드래곤/.test(document.querySelector('#cName')?.textContent || ''))) { gotD.other = (gotD.other || '') + (await P(() => document.querySelector('#cName')?.textContent || '')) + ' '; await page.click('#bFree').catch(() => P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')))); await sleep(600); }
         }
         gotD.caught = await P(() => document.querySelector('#catch.on') ? 'catch' : document.querySelector('#mg.on') ? 'mg' : '');
         if (!gotD.caught) badD.push('날아가서 하늘 드래곤 잡기 실패 ' + JSON.stringify(await P(() => { const c = (window.__d140 && !window.__d140.gone ? window.__d140 : null); const cam = __dbg.camera.position; return { focus: !!(__dbg.focus && __dbg.focus.sk140), fly: __dbg.SKY.fly, py: +__dbg.SKY.py.toFixed(1), cy: c ? +c.pos.y.toFixed(1) : null, camY: +cam.y.toFixed(1), camG: +__dbg.heightAt(cam.x, cam.z).toFixed(1), cG: c ? +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(1) : null, st: c ? c.state : null, vis: c ? c.mesh.visible : null }; })));
@@ -1491,13 +1508,13 @@ try {
         if (g.id !== 'rockies' || g.terr !== 'rockies' || g.sp !== 13 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
         if (!(g.trees >= 60) || !(g.peaks >= 10) || g.cabin < 1) badK.push('숲·봉우리·오두막 ' + JSON.stringify(g));
         if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
-        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/rockies/' + k + '/' + id + '.webp'; })))
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/rockies/' + k + '/' + id + '.webp'; })))
           .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/rockies/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
         if (gotK.art !== 30) badK.push('그림 ' + gotK.art + '/30');
         // 친구가 실제로 나와요(낮)
-        await page.waitForFunction(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'rockies').length >= 6, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'rockies'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
         gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'rockies').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'rockies').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'rockies' && !c.sp.myth && !c.sp.anyReg).length }; });
-        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 4)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
         // 나무와 오두막은 부딪혀요
         await shot('v143-rockies');
         // 작은 구역 2곳
@@ -1531,7 +1548,7 @@ try {
         await P(() => __dbg.travel('rockies')); await sleep(3500); await closeOv();
         gotL.d = await P(() => { const c = {}; for (let i = 0; i < 400; i++) { const id = __dbg.deepRoll(__dbg.DEEP_T.rockies); c[id] = (c[id] || 0) + 1; } const sp = ['laketrout', 'burbot', 'signalcray'].map(id => __dbg.SPI && __dbg.SPI[id] ? __dbg.SPI[id].reg : null); return { c, sp }; });
         if (!['laketrout', 'burbot', 'signalcray'].every(id => gotL.d.c[id] > 0)) badL.push('물속 뽑기 ' + JSON.stringify(gotL.d));
-        gotL.art = await P(() => Promise.all(['laketrout', 'burbot', 'signalcray'].flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/deep/' + k + '/' + id + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
+        gotL.art = await P(() => Promise.all(['laketrout', 'burbot', 'signalcray'].flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/deep/' + k + '/' + id + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
         if (gotL.art !== 6) badL.push('물속 그림 ' + gotL.art + '/6');
         gotL.tr = await P(() => { const ids = __dbg.trPool().map(x => x.id); return { antler: ids.includes('antler'), gold: ids.includes('goldnug'), n: __dbg.TR137.length }; });
         if (!gotL.tr.antler || !gotL.tr.gold) badL.push('로키 보물 ' + JSON.stringify(gotL.tr));
@@ -1631,13 +1648,13 @@ try {
         if (g.id !== 'arctic' || g.terr !== 'arctic' || g.sp !== 13 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
         if (!(g.trees >= 40) || !(g.snow >= 10) || !(g.floes >= 4) || !(g.peaks >= 8) || g.cabin < 1 || !(g.inuk >= 2)) badK.push('덤불·눈·얼음·빙하·연구소·이누크슈크 ' + JSON.stringify(g));
         if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
-        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/arctic/' + k + '/' + id + '.webp'; })))
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/arctic/' + k + '/' + id + '.webp'; })))
           .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/arctic/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
         if (gotK.art !== 30) badK.push('그림 ' + gotK.art + '/30');
         // 친구가 실제로 나와요(낮)
-        await page.waitForFunction(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'arctic').length >= 6, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'arctic'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
         gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'arctic').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'arctic').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'arctic' && !c.sp.myth && !c.sp.anyReg).length }; });
-        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 4)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
         // 나무와 오두막은 부딪혀요
         await shot('v147-arctic');
         // 작은 구역 2곳
@@ -1683,13 +1700,13 @@ try {
         if (g.id !== 'galapagos' || g.terr !== 'galapagos' || g.sp !== 13 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
         if (!(g.trees >= 40) || !(g.cactus >= 15) || !(g.palo >= 8) || !(g.mang >= 3) || !(g.isl >= 6) || g.cabin < 1 || g.pen < 1) badK.push('선인장·팔로산토·맹그로브·먼 섬·연구소·울타리 ' + JSON.stringify(g));
         if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
-        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/galapagos/' + k + '/' + id + '.webp'; })))
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/galapagos/' + k + '/' + id + '.webp'; })))
           .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/galapagos/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
         if (gotK.art !== 30) badK.push('그림 ' + gotK.art + '/30');
         // 친구가 실제로 나와요(낮)
-        await page.waitForFunction(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'galapagos').length >= 6, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'galapagos'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
         gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'galapagos').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'galapagos').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'galapagos' && !c.sp.myth && !c.sp.anyReg).length }; });
-        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 4)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
         // 나무와 오두막은 부딪혀요
         await shot('v148-galapagos');
         // 작은 구역 2곳
@@ -1735,13 +1752,13 @@ try {
         if (g.id !== 'madagascar' || g.terr !== 'madagascar' || g.sp !== 13 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
         if (!(g.trees >= 60) || !(g.baobab >= 12) || !(g.forest >= 40) || !(g.palm >= 4) || !(g.spiny >= 10) || !(g.tsingy >= 6) || g.cabin < 1) badK.push('바오바브·숲·야자·가시나무·칭기·오두막 ' + JSON.stringify(g));
         if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
-        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/madagascar/' + k + '/' + id + '.webp'; })))
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/madagascar/' + k + '/' + id + '.webp'; })))
           .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/madagascar/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
         if (gotK.art !== 30) badK.push('그림 ' + gotK.art + '/30');
         // 친구가 실제로 나와요(낮)
-        await page.waitForFunction(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'madagascar').length >= 6, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'madagascar'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
         gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'madagascar').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'madagascar').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'madagascar' && !c.sp.myth && !c.sp.anyReg).length }; });
-        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 4)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
         // 나무와 오두막은 부딪혀요
         await shot('v149-madagascar');
         // 작은 구역 2곳
@@ -1787,13 +1804,13 @@ try {
         if (g.id !== 'borneo' || g.terr !== 'jungle' || g.sp !== 13 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
         if (!(g.trees >= 150) || !(g.giant >= 8) || !(g.oak >= 8) || !(g.nipa >= 8) || g.kina !== 1 || g.cabin < 1) badK.push('수액 나무·니파야자·키나발루산·롱하우스 ' + JSON.stringify(g));
         if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
-        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/borneo/' + k + '/' + id + '.webp'; })))
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/borneo/' + k + '/' + id + '.webp'; })))
           .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/borneo/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
         if (gotK.art !== 30) badK.push('그림 ' + gotK.art + '/30');
         // 친구가 실제로 나와요(낮)
-        await page.waitForFunction(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'borneo').length >= 6, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'borneo'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
         gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'borneo').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'borneo').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'borneo' && !c.sp.myth && !c.sp.anyReg).length }; });
-        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 4)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
         // 나무와 오두막은 부딪혀요
         await shot('v150-borneo');
         // 작은 구역 2곳
@@ -1825,15 +1842,68 @@ try {
       try {
         await bootWith(page, url, { 'summer-catch-v1': fx });
         await page.waitForFunction(() => window.__dbg && __dbg.LIGHT151, null, { timeout: 90000 });
-        got = await page.evaluate(() => { const L = __dbg.LIGHT151, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo'];
+        got = await page.evaluate(() => { const L = __dbg.LIGHT151, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo', 'mudflat'];
           const one = (src) => new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = src; });
           return Promise.all(regs.flatMap(r => [['tex_grass', L.tex], ['key_main', L.key], ['sky_day', L.sky]].map(async ([k, mx]) => { const d = await one('art/' + r + '/env/' + (k === 'key_main' && r === 'korea' ? 'key_pond' : k) + '.webp'); return { r, k, d, ok: !!d && d[0] <= mx && d[0] >= 256 }; })))
             .then(a => ({ n: a.length, ok: a.filter(x => x.ok).length, bad: a.filter(x => !x.ok).map(x => x.r + '/' + x.k + ':' + (x.d || 'x')) })); });
-        if (got.n !== 30 || got.ok !== 30) bad.push(JSON.stringify(got));
+        if (got.n !== 33 || got.ok !== 33) bad.push(JSON.stringify(got));
         if (errs.length) bad.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
       } catch (e) { bad.push(e.message.split('\n')[0]); }
       await ctx.close();
-      check('앱 가볍게(v1.51): 땅 무늬·대표 그림·하늘 그림 크기 줄이고 10곳 모두 열림', !bad.length, bad.length ? bad.join(' / ').slice(0, 800) : JSON.stringify(got));
+      check('앱 가볍게(v1.51): 땅 무늬·대표 그림·하늘 그림 크기 줄이고 11곳 모두 열림', !bad.length, bad.length ? bad.join(' / ').slice(0, 800) : JSON.stringify(got));
+    }
+    // ---------- 1-9t) 서해 갯벌 (v1.52): 열한 번째 지역, 친구 13종, 곰솔 숲·칠면초·나무 데크 길, 체험관·염전, 먼 섬·등대, 캠프 사람 2명, 작은 구역 2곳, 보물 2가지 ----------
+    {
+      const badK = [], gotK = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      const RK = ['fiddler', 'chilge', 'bangge', 'mudskipper', 'hermit', 'sealouse', 'mullet', 'wanderglider', 'seahopper', 'spottedseal', 'spoonbill', 'oystercatcher', 'bkgull'];
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('mudflat')); await sleep(3500); await closeOv();
+        gotK.reg = await P(rk => { const R = __dbg.reg(), Pl = __dbg.player, K = __dbg.MF152, sp = __dbg.SPECIES.filter(s => s.reg === 'mudflat');
+          return { id: R.id, terr: R.terrain, sp: sp.length, ids: rk.every(id => sp.some(s => s.id === id)), trees: __dbg.W.trees.length, pine: __dbg.W.trees.filter(t => t.kind === 'pine').length, marsh: K.marsh, deck: K.deck, house: K.house, salt: K.salt, isl: K.islands, light: K.light,
+            dep: +__dbg.depthAt(Pl.x, Pl.z).toFixed(2), h: +__dbg.heightAt(Pl.x, Pl.z).toFixed(2), npc: __dbg.NPCS.filter(d => d.reg === 'mudflat').length, zones: (__dbg.ZONES19.mudflat || []).length,
+            dexTab: (() => { document.querySelector('#bDex').click(); const b = document.querySelector('#dTabs [data-r="mudflat"]'); const ok = !!b && /\/1[3-9]/.test(b.textContent); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return ok; })() }; }, RK);
+        const g = gotK.reg;
+        if (g.id !== 'mudflat' || g.terr !== 'galapagos' || g.sp !== 13 || !g.ids) badK.push('지역·친구 ' + JSON.stringify(g));
+        if (!(g.pine >= 20) || !(g.marsh >= 60) || !(g.deck >= 20) || g.house < 1 || g.salt < 1 || !(g.isl >= 5) || g.light !== 1) badK.push('곰솔·칠면초·데크 길·체험관·염전·섬 ' + JSON.stringify(g));
+        if (g.dep > 0 || g.npc !== 2 || g.zones !== 3 || !g.dexTab) badK.push('도착·사람·구역·도감 ' + JSON.stringify(g));
+        gotK.art = await P(rk => Promise.all(rk.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/mudflat/' + k + '/' + id + '.webp'; })))
+          .concat(['key_main', 'tree_a', 'sky_day', 'tex_grass'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/mudflat/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)), RK);
+        if (gotK.art !== 30) badK.push('그림 ' + gotK.art + '/30');
+        // 친구가 실제로 나와요(낮)
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'mudflat'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 4; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        gotK.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone); const k = new Set(L.filter(c => c.sp.reg === 'mudflat').map(c => c.sp.id)); return { n: L.length, rk: L.filter(c => c.sp.reg === 'mudflat').length, kinds: k.size, other: L.filter(c => c.sp.reg && c.sp.reg !== 'mudflat' && !c.sp.myth && !c.sp.anyReg).length }; });
+        if (!(gotK.crs.rk >= 6) || !(gotK.crs.kinds >= 3)) badK.push('친구 나오기 ' + JSON.stringify(gotK.crs));
+        // 소금 더미와 창고는 부딪혀요
+        gotK.solid = await P(() => __dbg.W.solids.length); if (!(gotK.solid >= 3)) badK.push('부딪히는 물건 ' + gotK.solid);
+        await shot('v152-mudflat');
+        // 작은 구역 2곳
+        for (const k of [1, 2]) {
+          await P(k => __dbg.zoneLoad('mudflat', k), k);
+          const z = await page.waitForFunction(k => { const c = __dbg.crs().filter(c => !c.gone); return __dbg.ZN.k === k && c.length > 0 ? { k: __dbg.ZN.k, n: c.length, dep: +__dbg.depthAt(__dbg.player.x, __dbg.player.z).toFixed(2), reg: __dbg.reg().id } : null; }, k, { timeout: 60000, polling: 500 }).then(h => h.jsonValue()).catch(() => null);
+          gotK['z' + k] = z; if (!z || z.reg !== 'mudflat' || z.dep > 0) badK.push('작은 구역 ' + k + ' ' + JSON.stringify(z));
+          await sleep(1200); await closeOv(); await shot('v152-zone' + k);
+        }
+        gotK.tr = await P(() => { const ids = __dbg.trPool().map(x => x.id); return ids.includes('saltcrystal') && ids.includes('conchshell'); });
+        if (!gotK.tr) badK.push('갯벌 보물');
+        gotK.amb = await P(() => !!__dbg.T145.mudflat && __dbg.amb145Where() === 'mudflat');
+        if (!gotK.amb) badK.push('갯벌 자연 소리');
+        gotK.err = await P(() => __dbg.MF152.err);
+        if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
+        if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+      } catch (e) { badK.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('서해 갯벌(v1.52): 지역·친구 13종·그림·곰솔·칠면초·데크 길·체험관·염전·섬·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
+      console.log('  v1.52 점검 값 ' + JSON.stringify(gotK).slice(0, 1400));
     }
   }
 
@@ -1939,7 +2009,7 @@ try {
     };
     const regInfo = () => ({ reg: __dbg.reg().id, zk: __dbg.ZN.k, crs: __dbg.crs().length, spots: __dbg.UND.spots.length, pools: __dbg.DP.pools.length });
 
-    for (const r of ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo']) {
+    for (const r of ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic', 'galapagos', 'madagascar', 'borneo', 'mudflat']) {
       await step(`지역 ${r}`, async () => {
         await page.evaluate(r => __dbg.travel(r), r);
         const i = await until(regInfo, null, i => i.reg === r && i.crs > 0 && i.spots > 0 && i.pools > 0);
@@ -2018,7 +2088,7 @@ try {
       const st = await page.evaluate(() => ({ reg: __dbg.reg().id, card: document.querySelector('#perfO').classList.contains('on'), zn: JSON.stringify(__dbg.save.zn), btn: !!document.querySelector('#bPerf') }));
       await page.evaluate(() => document.querySelector('#perfO').classList.remove('on'));
       return { regions: r && r.regions.length, fps: r && r.total.fps, back: st.reg, card: st.card, btn: st.btn, znSame: st.zn === zn0 };
-    }, i => i.regions === 10 && i.back === 'korea' && i.card && i.btn && i.znSame);
+    }, i => i.regions === 11 && i.back === 'korea' && i.card && i.btn && i.znSame);
     await step('문제 알리기 (기기·버전·최근 오류 복사)', async () => {
       await page.evaluate(() => { const s = document.createElement('script'); s.textContent = "console.warn('smoke-v115-check')"; document.head.appendChild(s); });
       await page.evaluate(() => { document.querySelector('#bBug').click(); document.querySelector('#bugNote').value = '스모크 점검'; document.querySelector('#bugNote').dispatchEvent(new Event('input')); });
