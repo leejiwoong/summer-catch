@@ -13,7 +13,7 @@ const br = await launch();
 const { page } = await newPage(br, url);
 await bootWith(page, url, {});
 const data = await page.evaluate(() => {
-  const d = window.__dbg, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies'];
+  const d = window.__dbg, regs = ['korea', 'jungle', 'desert', 'savanna', 'outback', 'rockies', 'arctic'];
   const ex = (p, a) => d.bal1290Expect(p, a);
   const out = { a: d.BAL1290.a, cap: d.BAL1290.cap, minTier: d.BAL1290.minTier, regs: [] };
   for (const r of regs) {
@@ -33,7 +33,7 @@ const data = await page.evaluate(() => {
 await br.close(); srv.close();
 data.ver = 'v' + JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 
-const RN = { korea: '한국 시골', jungle: '아마존', desert: '사막', savanna: '사바나', outback: '아웃백', rockies: '로키 산맥' };
+const RN = { korea: '한국 시골', jungle: '아마존', desert: '사막', savanna: '사바나', outback: '아웃백', rockies: '로키 산맥', arctic: '북극 툰드라' };
 const TN = ['', '흔함', '보통', '희귀', '아주 희귀', '전설'];
 const TM = { day: '낮', night: '밤', any: '낮·밤' };
 const f = e => e ? `${e.mean} / ${e.p90}` : '바로';
