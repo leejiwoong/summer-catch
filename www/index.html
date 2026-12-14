@@ -12094,7 +12094,9 @@ function lampTick159(dt){const L=LAMP159;if(!L.on)return;
   L.t+=dt;const now=performance.now()/1000;
   try{const gl=L.lant.getObjectByName('glow');if(gl)gl.material.opacity=0.82+0.13*Math.sin(now*9)*Math.sin(now*3.7);L.lant.rotation.z=Math.sin(now*0.9)*0.05;}catch(e){}
   if(L.t>=L.next){L.next=L.t+R(6.5,11);try{lampSpawn159();}catch(e){err159(e);}}}
-{const _rr159=renderer.render.bind(renderer);let t159=performance.now();renderer.render=function(s,c){if(s===scene&&c===camera){const t=performance.now(),dt=Math.min(0.1,(t-t159)/1000);t159=t;try{lampTick159(dt);}catch(e){err159(e);}}return _rr159(s,c);};}
+/* 등불 시계: 그림 그리기와 따로 0.1초마다 돌아요(느린 기기·화면이 멈칫해도 첫 손님·아침 접기·멀어지면 접기가 늦지 않게) */
+{let t159=performance.now();setInterval(()=>{const t=performance.now(),dt=Math.min(0.25,(t-t159)/1000);t159=t;try{lampTick159(dt);}catch(e){err159(e);}},100);}
+document.head.insertAdjacentHTML('beforeend',`<style>.bi.lamp159 button{min-width:56px;min-height:36px;flex:none}</style>`);
 
 /* ---- 가방 · 장비점 ---- */
 {const _rb159=renderBag;renderBag=function(){_rb159.apply(this,arguments);try{if(!lampOwn159())return;
