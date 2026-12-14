@@ -90,7 +90,8 @@
 | 11650 | v1.56.0 (`tools/v15600.js`) | 새 지역 에버글레이즈 습지: 친구 14종·잠수 2종, 사이프러스 숲 섬·호숫가 맹그로브·사발야자·나무 데크 길(glTrees156, 숲 섬 자리는 GL_DOMES), 레인저 사무소(glStation156), 에어보트(glAirboat156), 먼 숲 섬(glHorizon156), 작은 구역 2곳, 캠프 사람 2명 (물가 규칙은 galapagos 재사용, 높이·땅 색·나무는 REG.id로 따로, 나무는 전부 직접 그려요) |
 | 11775 | v1.57.0 (`tools/v15700.js`) | 나비 한살이 관찰 상자(LC157): 사육장 위 버튼 → #lcO 창. save.lc {sp,st,t,fed,leafT,log}·save.lcDone, 기기 시계로 단계 진행(lcAdvance), 2초마다 살펴 알림·빨간 점, 그림 art/lc 8장, 업적 lc1·lc3 |
 | 11934 | v1.58.0 (`tools/v15800.js`) | 장수풍뎅이·잠자리 한살이(LC158): 관찰 상자를 '곤충 한살이 관찰 상자'로 넓혀요. LC_KIND(bf·beetle·fly)로 단계 이름·시간·문구·그리기(lcDrawBeetle 흙 단면, lcDrawFly 물속과 풀줄기)를 나눠요. LC_SP에 rhino·redfly, save.lcKinds, 업적 lc_kinds, 그림 art/lc 8장 더 |
-| 12020 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 12024 | v1.59.0 (`tools/v15900.js`) | 밤 불빛 채집(LAMP159): 장비점 아이템 '불빛 채집 세트'(gear.own.lamp). 밤·야외에서 가방 펴기 → 눈앞 3.2m에 천·등불 그룹, 6.5~11초마다 그 지역 밤 곤충(perch·fly, 반딧불이 빼고)을 천 위 자리에 makeCreature(c.lamp159), 나방은 newFly 감싸기로 등불 둘레. 5마리까지. 아침·지역 바뀜·60m에서 접기. 새 종 actias(zones 'lamp', 자리 없음). 업적 lamp1·actias1, trk.lamp |
+| 12120 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
