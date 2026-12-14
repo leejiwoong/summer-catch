@@ -89,7 +89,8 @@
 | 11484 | v1.55.0 (`tools/v15500.js`) | 새 지역 제주도: 친구 13종·잠수 2종, 한라산 숲·수액 참나무·바닷가 곰솔·귤밭·현무암 돌담·유채꽃(jjTrees155), 해녀의 집(jjHouse155), 돌하르방 한 쌍(jjHarubang155), 성산일출봉·우도(jjIslands155), 작은 구역 2곳, 캠프 사람 2명 (바닷가 규칙은 galapagos 재사용, 높이·땅 색·나무는 REG.id로 따로, 숲 나무는 보통 나무 그리기를 함께 써요) |
 | 11650 | v1.56.0 (`tools/v15600.js`) | 새 지역 에버글레이즈 습지: 친구 14종·잠수 2종, 사이프러스 숲 섬·호숫가 맹그로브·사발야자·나무 데크 길(glTrees156, 숲 섬 자리는 GL_DOMES), 레인저 사무소(glStation156), 에어보트(glAirboat156), 먼 숲 섬(glHorizon156), 작은 구역 2곳, 캠프 사람 2명 (물가 규칙은 galapagos 재사용, 높이·땅 색·나무는 REG.id로 따로, 나무는 전부 직접 그려요) |
 | 11775 | v1.57.0 (`tools/v15700.js`) | 나비 한살이 관찰 상자(LC157): 사육장 위 버튼 → #lcO 창. save.lc {sp,st,t,fed,leafT,log}·save.lcDone, 기기 시계로 단계 진행(lcAdvance), 2초마다 살펴 알림·빨간 점, 그림 art/lc 8장, 업적 lc1·lc3 |
-| 11924 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 11934 | v1.58.0 (`tools/v15800.js`) | 장수풍뎅이·잠자리 한살이(LC158): 관찰 상자를 '곤충 한살이 관찰 상자'로 넓혀요. LC_KIND(bf·beetle·fly)로 단계 이름·시간·문구·그리기(lcDrawBeetle 흙 단면, lcDrawFly 물속과 풀줄기)를 나눠요. LC_SP에 rhino·redfly, save.lcKinds, 업적 lc_kinds, 그림 art/lc 8장 더 |
+| 12020 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
