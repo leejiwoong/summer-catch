@@ -1545,6 +1545,37 @@ try {
       await ctx.close();
       check('로키 다듬기(v1.44): 물속 친구 3종·그림·로키 보물 2가지·카누', !badL.length, badL.length ? badL.join(' / ').slice(0, 1600) : JSON.stringify(gotL).slice(0, 420));
     }
+    // ---------- 1-9m) 지역 자연 소리 (v1.45): 소리 목록이 모두 있고, 하나씩 울려도 오류가 없고, 시간이 되면 저절로 울림 ----------
+    {
+      const badM = [], gotM = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await P(() => __dbg.travel('rockies')); await sleep(3000); await closeOv();
+        gotM.lists = await P(() => { const miss = []; for (const [w, T] of Object.entries(__dbg.T145)) for (const k of ['d', 'n']) for (const it of T[k]) if (!__dbg.S145[it[0]]) miss.push(w + '.' + it[0]); return { miss, where: __dbg.amb145Where(), regs: Object.keys(__dbg.T145).length }; });
+        if (gotM.lists.miss.length) badM.push('없는 소리 ' + gotM.lists.miss.join(','));
+        if (gotM.lists.where !== 'rockies') badM.push('지역 ' + gotM.lists.where);
+        gotM.play = await P(async () => { const r = {}; for (const k of Object.keys(__dbg.S145)) { r[k] = __dbg.amb145Play(k); await new Promise(z => setTimeout(z, 30)); } return r; });
+        gotM.n0 = await P(() => __dbg.AMB145.n);
+        const anyPlayed = Object.values(gotM.play).some(Boolean);
+        if (anyPlayed) {
+          await P(() => { __dbg.AMB145.t = 0; });
+          await sleep(1500);
+          gotM.n1 = await P(() => __dbg.AMB145.n);
+          if (!(gotM.n1 > gotM.n0)) badM.push('저절로 울리지 않음 ' + gotM.n0 + '→' + gotM.n1);
+        } else gotM.note = '이 브라우저에선 소리 장치 없음';
+        gotM.err = await P(() => __dbg.AMB145.err);
+        if (gotM.err) badM.push('소리 오류 ' + gotM.err.slice(0, 300));
+        if (errs.length) badM.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+      } catch (e) { badM.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('지역 자연 소리(v1.45): 9곳 소리 목록·하나씩 울림·저절로 울림', !badM.length, badM.length ? badM.join(' / ').slice(0, 1600) : JSON.stringify(gotM).slice(0, 420));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
