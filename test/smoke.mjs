@@ -2054,6 +2054,78 @@ try {
       check('에버글레이즈 습지(v1.56): 지역·친구 14종·그림·사이프러스 숲·맹그로브·야자·데크 길·레인저 사무소·에어보트·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
       console.log('  v1.56 점검 값 ' + JSON.stringify(gotK).slice(0, 1400));
     }
+    // ---------- 1-9y) 나비 한살이 관찰 상자 (v1.57): 알 → 애벌레(잎 5장) → 번데기 준비 → 번데기 → 나비, 날려 보내기·사육장, 관찰 일기, 화면 3종 배치 ----------
+    {
+      const badL = [], gotL = {};
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8');
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fx });
+        const P = (f, a) => page.evaluate(f, a);
+        const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500); await closeOv();
+        // 도감에 없는 나비는 고를 수 없어요
+        gotL.pick0 = await P(() => { const S = __dbg.save; delete S.dex.swallow; S.dex.white = S.dex.white || { n: 1, best: 3, rare: false }; S.lc = null;
+          document.querySelector('#bPet').click(); document.querySelector('#bLc').click();
+          const bw = document.querySelector('#lcPick [data-lc="white"]'), bs = document.querySelector('#lcPick [data-lc="swallow"]');
+          return { open: document.querySelector('#lcO').classList.contains('on'), white: !!bw && !bw.disabled, swallow: !!bs && bs.disabled }; });
+        if (!gotL.pick0.open || !gotL.pick0.white || !gotL.pick0.swallow) badL.push('고르기 ' + JSON.stringify(gotL.pick0));
+        { const sel = '#lcPick [data-lc="white"]'; const cov = await P(s => { const b = document.querySelector(s); if (!b) return 'none'; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && (e === b || b.contains(e)) ? '' : ((e ? (e.id || String(e.className) || e.tagName) : 'off') + ' ' + JSON.stringify([r.x, r.y, r.width, r.height].map(Math.round)) + ' ' + innerWidth + 'x' + innerHeight); }, sel); if (cov) { console.log('  관찰 상자 고르기 버튼 가림 ' + cov); if (!/toast|tip/i.test(cov)) badL.push('고르기 버튼 가림 ' + cov); } await page.click(sel, { timeout: 8000 }).catch(() => P(s => document.querySelector(s).click(), sel)); } await sleep(400);
+        const step = () => P(() => { const L = __dbg.save.lc; return L ? { st: L.st, fed: L.fed, log: L.log.filter(x => x != null).length, txt: document.querySelector('#lcSt').textContent, feed: !!document.querySelector('#bLcFeed'), feedOn: !!document.querySelector('#bLcFeed:not([disabled])') } : null; });
+        gotL.s0 = await step(); if (!gotL.s0 || gotL.s0.st !== 0 || !/알/.test(gotL.s0.txt)) badL.push('알 ' + JSON.stringify(gotL.s0));
+        // 시간을 앞으로: 알 → 애벌레
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.LC_T.egg + 1000; L.log[0] = L.t; __dbg.lcRender(); }); await sleep(700);
+        gotL.s1 = await step(); if (!gotL.s1 || gotL.s1.st !== 1 || gotL.s1.fed !== 1 || !gotL.s1.feed || gotL.s1.feedOn) badL.push('애벌레 ' + JSON.stringify(gotL.s1));
+        // 잎을 다 먹으면 새 잎 주기 → 5장
+        for (let k = 0; k < 4; k++) {
+          await P(() => { const L = __dbg.save.lc; L.leafT -= __dbg.LC_T.leaf + 500; __dbg.lcRender(); }); await sleep(300);
+          await page.click('#bLcFeed').catch(() => {}); await sleep(300);
+        }
+        gotL.fed = await step(); if (!gotL.fed || gotL.fed.fed !== 5 || gotL.fed.st !== 1) badL.push('잎 5장 ' + JSON.stringify(gotL.fed));
+        await P(() => { const L = __dbg.save.lc; L.leafT -= __dbg.LC_T.leaf + 500; __dbg.lcRender(); }); await sleep(400);
+        gotL.s2 = await step(); if (!gotL.s2 || gotL.s2.st !== 2) badL.push('번데기 준비 ' + JSON.stringify(gotL.s2));
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.LC_T.pre + 500; __dbg.lcRender(); }); await sleep(400);
+        gotL.s3 = await step(); if (!gotL.s3 || gotL.s3.st !== 3) badL.push('번데기 ' + JSON.stringify(gotL.s3));
+        await P(() => { const L = __dbg.save.lc; L.t -= __dbg.LC_T.pupa + 500; __dbg.lcRender(); }); await sleep(600);
+        gotL.s4 = await step(); if (!gotL.s4 || gotL.s4.st !== 4 || gotL.s4.log !== 5) badL.push('나비 ' + JSON.stringify(gotL.s4));
+        if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v157-lc-land.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
+        // 화면 3종: 폰 세로·폰 가로·태블릿에서 그림·일기·버튼이 다 보이고 옆으로 넘치지 않아요
+        gotL.lay = {};
+        for (const [w, h, n] of [[360, 740, 'port'], [800, 360, 'land'], [1280, 800, 'tab'], [673, 841, 'fold']]) {
+          await page.setViewportSize({ width: w, height: h }); await sleep(500);
+          gotL.lay[n] = await P(() => { const c = document.querySelector('#lcO .card'); c.scrollTop = c.scrollHeight; const vis = el => { const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 20 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1; };
+            const out = { over: c.scrollWidth > c.clientWidth + 2, free: vis(document.querySelector('#bLcFree')), keep: vis(document.querySelector('#bLcKeep')) }; c.scrollTop = 0; out.cv = vis(document.querySelector('#lcCv')); out.x = vis(document.querySelector('#bLcX')); return out; });
+          const L2 = gotL.lay[n]; if (L2.over || !L2.free || !L2.keep || !L2.cv || !L2.x) badL.push('화면 ' + n + ' ' + JSON.stringify(L2));
+          if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'v157-lc-' + n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {});
+        }
+        await page.setViewportSize({ width: 800, height: 360 }); await sleep(400);
+        // 날려 보내기: 코인 +300, 관찰 1번, 상자 비움
+        gotL.free = await P(() => { const S = __dbg.save, c0 = S.coins; document.querySelector('#bLcFree').click(); return { dc: S.coins - c0, done: S.lcDone, lc: S.lc }; });
+        if (gotL.free.dc !== 300 || gotL.free.done !== 1 || gotL.free.lc !== null) badL.push('날려 보내기 ' + JSON.stringify(gotL.free));
+        // 한 번 더(호랑나비) → 사육장에 넣기
+        gotL.keep = await P(() => { const S = __dbg.save; S.dex.swallow = { n: 1, best: 3, rare: false }; __dbg.lcRender(); const ok = __dbg.lcStart('swallow'); const L = S.lc; L.t -= 1e9; L.log[0] = L.t; __dbg.lcAdvance(Date.now());
+          for (let k = 0; k < 5 && L.st === 1; k++) { L.leafT -= 1e8; if (L.fed < 5) __dbg.lcFeed(); __dbg.lcAdvance(Date.now()); }
+          L.leafT -= 1e8; __dbg.lcAdvance(Date.now()); L.t -= 1e9; __dbg.lcAdvance(Date.now()); L.t -= 1e9; __dbg.lcAdvance(Date.now()); __dbg.lcRender();
+          const st = L.st, n0 = S.pets.filter(p => p.id === 'swallow').length; document.querySelector('#bLcKeep').click();
+          return { ok, st, pets: S.pets.filter(p => p.id === 'swallow').length - n0, done: S.lcDone, lc: S.lc }; });
+        if (!gotL.keep.ok || gotL.keep.st !== 4 || gotL.keep.pets !== 1 || gotL.keep.done !== 2 || gotL.keep.lc !== null) badL.push('사육장에 넣기 ' + JSON.stringify(gotL.keep));
+        // 게임을 꺼도 시간이 흘러요: 저장된 상자를 다시 불러 단계가 넘어가요
+        await P(() => { const S = __dbg.save; __dbg.lcStart('white'); S.lc.t -= __dbg.LC_T.egg + 5000; S.lc.log[0] = S.lc.t; document.querySelector('#bLcX').click(); });
+        await sleep(4500);
+        gotL.bg = await P(() => ({ st: __dbg.save.lc && __dbg.save.lc.st, dot: document.querySelector('#bPet').classList.contains('dot'), saved: JSON.parse(localStorage.getItem('summer-catch-v1')).lc.st }));
+        if (gotL.bg.st !== 1 || gotL.bg.saved !== 1) badL.push('시간 흐름 ' + JSON.stringify(gotL.bg));
+        gotL.img = await P(() => Promise.all(['leaf_white', 'leaf_swallow', 'egg_white', 'egg_swallow', 'larva_white', 'larva_swallow', 'pupa_white', 'pupa_swallow'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/lc/' + k + '.webp'; }))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (gotL.img !== 8) badL.push('그림 ' + gotL.img + '/8');
+        gotL.ach = await P(() => ['lc1', 'lc3'].every(id => __dbg.ACH_BY ? !!__dbg.ACH_BY[id] : true));
+        gotL.err = await P(() => __dbg.LC157.err); if (gotL.err) badL.push('오류 ' + String(gotL.err).slice(0, 600));
+        if (errs.length) badL.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
+        gotL.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotL.sv !== 13) badL.push('저장 버전 ' + gotL.sv);
+      } catch (e) { badL.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('나비 한살이 관찰 상자(v1.57): 고르기·알·애벌레·잎 5장·번데기·나비·날려 보내기·사육장·시간 흐름·화면 4종', !badL.length, badL.length ? badL.join(' / ').slice(0, 1600) : JSON.stringify(gotL).slice(0, 420));
+      console.log('  v1.57 점검 값 ' + JSON.stringify(gotL).slice(0, 1400));
+    }
   }
 
   // ---------- 2) 저장 이전 ----------
