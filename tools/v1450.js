@@ -44,7 +44,9 @@ const S145={
   beluga:()=>{const p=P145(),k=D145();for(let i=0;i<4;i++){const b=R(1200,2600);v145([b,b*R(1.2,1.6),b*0.9],R(0.15,0.35),{v:0.018*k,pan:p,t0:i*R(0.25,0.45),a:0.02,r:0.08});}return true;},
   surf:()=>{const p=P145(),k=D145();w145(R(3.5,5),200,R(500,800),0.055*k,p);w145(R(2.5,3.5),400,R(1200,1800),0.025*k,-p*0.6,R(0.8,1.4));return true;},
   sealion:()=>{const p=P145(),k=D145(),n=2+((Math.random()*3)|0);for(let i=0;i<n;i++)v145([300,420,260],0.35,{v:0.026*k,pan:p,type:'sawtooth',lp:1100,t0:i*R(0.45,0.7),a:0.03,r:0.12});return true;},
-  booby:()=>{const p=P145(),k=D145();for(let i=0;i<3;i++)v145([1800,1500],0.18,{v:0.018*k,pan:p,t0:i*0.32,a:0.01,r:0.06});return true;}};
+  booby:()=>{const p=P145(),k=D145();for(let i=0;i<3;i++)v145([1800,1500],0.18,{v:0.018*k,pan:p,t0:i*0.32,a:0.01,r:0.06});return true;},
+  lemur:()=>{const p=P145(),k=D145(),n=3+((Math.random()*3)|0);for(let i=0;i<n;i++)v145([900,1300,1100],0.28,{v:0.02*k,pan:p,type:'triangle',lp:2200,t0:i*R(0.22,0.35),a:0.02,r:0.1});return true;},
+  rainfrog:()=>{const p=P145(),k=D145(),f=R(900,1300);for(let i=0;i<6;i++)v145([f,f*1.1],0.06,{v:0.016*k,pan:p,type:'triangle',t0:i*0.18,a:0.005,r:0.03});return true;}};
 /* 지역·낮밤별 목록: [소리, 다음까지 최소, 최대 초] */
 const T145={
   korea:{d:[['pheasant',14,28],['cuckoo',18,34]],n:[['scops',16,30]]},
@@ -55,6 +57,7 @@ const T145={
   rockies:{d:[['forestwind',9,18],['elk',26,46]],n:[['wolf',22,40],['loon',20,36]]},
   arctic:{d:[['sandwind',10,20],['beluga',30,50]],n:[['wolf',26,44],['loon',22,40]]},
   galapagos:{d:[['surf',8,16],['sealion',20,38],['booby',18,34]],n:[['surf',9,18],['sealion',26,44]]},
+  madagascar:{d:[['lemur',14,28],['dove',18,34],['forestwind',14,26]],n:[['rainfrog',7,14],['scops',20,36]]},
   fairy:{d:[['fairy',5,10]],n:[['fairy',6,12]]},
   sky:{d:[['chime',6,12]],n:[['chime',7,14]]},
   sea:{d:[['beluga',7,14]],n:[['beluga',7,14]]}};
