@@ -72,7 +72,8 @@
 | 9720 | v1.38.0 (`tools/v1380.js`) | 두근두근 보물 파기: `TR137` 보물 34개(일반 22·지역 8·신비 4), `trRoll` 등급 확률 `TRW137`(특별 흙더미·삽 3단계·신비한 세계 보정, 14번 연속 낮은 등급이면 희귀 이상), digDone 감싸 빈 결과 75%·전리품 50%를 보물로, 흙덩이 두근두근 캔버스 연출(등급 색 한 칸씩·펑), 3등급 이상 빛기둥, `#tr137` 카드(NEW·중복 동전·세트 상), 도감 땅속 보물 상자, 업적 tr1·tr10·trlg·trall. 저장 `save.dig.tr/pity/trs` |
 | 9875 | v1.39.0 (`tools/v1390.js`) | 하늘 마을 가는 길: `SKY` 상태·`SKYV` 구름 섬(신비한 숲 위 y30), 떠 있는 버섯 갓 8개 통통 계단(나선, 첫 갓 landPt19), groundY 감싸 날기·섬 위 높이, collide 감싸 섬 위에선 섬 장애물만, 구름 집·무지개 분수·등불·요정 날개 나무·무지개 문 → CatmullRom 미끄럼틀(4.6초), `#fly139` 날기/내리기 버튼(F 키, 시선 높이로 오르내림), drawMini 감싸 섬·첫 갓 표시, 업적 sky1·wing1. 저장 `save.sky139` |
 | 10024 | v1.40.0 (`tools/v1400.js`) | 하늘 드래곤: MYTH에 `skydragon` 더함(들판·도감 그림 `art/rift/*/skydragon.webp`), newFly/startleFly 감싸 하늘 마을 둘레(`SKD` 중심, 반지름 20±4, 높이 SKYV.y−6~+10) 비행, 9m 안에서만 달아나고 세 번째에 숨 고르기(`sk140.tired`), manage 감싸 72m 안이면 2마리, 하늘 마을에 서 있으면 신비한 세계 시계 절반 속도, drawMini 감싸 하늘색 점, mythall 목표 8종, 업적 skyd1 |
-| 10074 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 10074 | v1.41.0 (`tools/v1410.js`) | 무지개 호수 물속 친구: MYTH에 물속 5종(`prismdiscus`·`pearlclam`·`starsnail`·`moonarapaima`·`waterdragon`, 그림 `art/rift/*/`) 더함(reg rift, deep, zones deep), deepRoll 감싸 FAIRY.on이면 `FDEEP141` 표, deepSpawn 감싸 빛 스프라이트(`fw141Glow`), `fw141Frame` 빛 방울(최대 40)·호숫가 알림 `fw141`, mythall 목표 13종, 업적 fwater |
+| 10127 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
