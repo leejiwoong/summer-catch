@@ -76,7 +76,8 @@
 | 10127 | v1.42.0 (`tools/v1420.js`) | 깊은 바다 세계: `SEA` 상태, buildRegion 감싸 `SEA.go`일 때만 바다(다른 이동은 모두 풀림), setRegion 감싸 `SEA_DEF`(terrain sea, 강 없음, 산호섬 `SEA_IS`), baseH→`seaH`, groundColor→`seaColor`, buildTrees/Structures/Art/Zone19→산호·다시마·바위·가라앉은 배·돌아가는 고리, 바다 친구 8종 `SEA_SP`(reg sea, 그림 `art/sea/*/`), manage 감싸 바다에서는 땅 친구 없음, deepSpawn→`seaSpawn`(`SEA_T`, 최대 10), 현실 연못 바닥 소용돌이 `seaPortalBuild`·`seaFrame`(0.7초 머물면 seaEnter), 거품 마법(숨 고정)·물속 안개 28m, 돌아가기 고리·`#seaBack`, riftOpen 막음, 도감 물속 탭에 `.seaHead` 칸, 업적 sea1·seaall |
 | 10393 | v1.43.0 (`tools/v1430.js`) | 캐나다 로키 산맥: `RK143` 상태, 핵심에 REGIONS.rockies·baseH(북·서 산)·groundColor(바위·눈)·AW.rockies·풀·꽃·캠프·TENT_NM·지도 이름·날씨·땅 파기/돌 표·성능 측정 목록, SPECIES 13종(reg rockies, 그림 `art/rockies/*/`), `rkTrees143`(가문비 원뿔 4층 InstancedMesh + 눈 모자, W.trees kind spruce), `rkCabin143`(통나무 오두막), `rkPeaks143`(먼 봉우리), ZONES19.rockies(옥빛 빙하 호수·고산 초원), NPCS 2명(rkranger·rkfisher) |
 | 10500 | v1.44.0 (`tools/v1440.js`) | 로키 다듬기: 핵심 DEEP_SP에 laketrout·burbot·signalcray(r rockies, 그림 `art/deep/*/`), DEEP_ASP·DEEP_T.rockies·UWCLR.rockies, v1.38 표 TR137에 antler·goldnug(reg rockies), `vehOf`가 `VEH[id].regs`도 보고 canoe.regs=['rockies'], 장비점 탈것 목록에 rockies, `tools/v1440.js`는 점검용 노출만 |
-| 10509 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 10509 | v1.45.0 (`tools/v1450.js`) | 지역 자연 소리: `S145` 소리 18가지(`v145` 미끄러지는 음·떨림·필터·좌우, `w145` 걸러 낸 바람), `T145` 지역·낮밤 목록(korea·jungle·desert·savanna·outback·rockies·fairy·sky·sea), `amb145Where`(SEA→sea, ANOM+SKYV 근처→sky, ANOM→fairy, 아니면 REG.id), uxFrame 감싸서 `amb145Frame`이 시간 되면 하나 울림(ambG로 나가서 자연 소리 설정을 따름, HOME·물속·폭풍·멈춤 때 쉼) |
+| 10576 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
