@@ -2076,8 +2076,9 @@ try {
         await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
         await page.click('#bStart'); await sleep(1500); await closeOv();
         // 도감에 없는 나비는 고를 수 없어요
-        gotL.pick0 = await P(() => { const S = __dbg.save; delete S.dex.swallow; S.dex.white = S.dex.white || { n: 1, best: 3, rare: false }; S.lc = null;
-          document.querySelector('#bPet').click(); document.querySelector('#bLc').click();
+        await P(() => { const S = __dbg.save; delete S.dex.swallow; S.dex.white = S.dex.white || { n: 1, best: 3, rare: false }; S.lc = null; });
+        await page.waitForFunction(() => { if (document.querySelector('#lcO').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bPet').click(); document.querySelector('#bLc').click(); return document.querySelector('#lcO').classList.contains('on'); }, null, { timeout: 15000, polling: 500 }).catch(() => {});
+        gotL.pick0 = await P(() => {
           const bw = document.querySelector('#lcPick [data-lc="white"]'), bs = document.querySelector('#lcPick [data-lc="swallow"]');
           return { open: document.querySelector('#lcO').classList.contains('on'), white: !!bw && !bw.disabled, swallow: !!bs && bs.disabled }; });
         if (!gotL.pick0.open || !gotL.pick0.white || !gotL.pick0.swallow) badL.push('고르기 ' + JSON.stringify(gotL.pick0));
@@ -2149,8 +2150,10 @@ try {
         const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
         await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
         await page.click('#bStart'); await sleep(1500); await closeOv();
-        gotZ.pick = await P(() => { const S = __dbg.save; for (const id of ['white', 'swallow', 'rhino', 'redfly']) S.dex[id] = S.dex[id] || { n: 1, best: 3, rare: false }; S.lc = null; S.lcDone = 0; delete S.lcKinds;
-          document.querySelector('#bPet').click(); document.querySelector('#bLc').click();
+        await P(() => { const S = __dbg.save; for (const id of ['white', 'swallow', 'rhino', 'redfly']) S.dex[id] = S.dex[id] || { n: 1, best: 3, rare: false }; S.lc = null; S.lcDone = 0; delete S.lcKinds; });
+        // 시작 뒤 늦게 뜨는 안내 창이 있으면 관찰 상자가 안 열려요. 창을 닫고 열릴 때까지 다시 눌러요
+        await page.waitForFunction(() => { if (document.querySelector('#lcO').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bPet').click(); document.querySelector('#bLc').click(); return document.querySelector('#lcO').classList.contains('on'); }, null, { timeout: 15000, polling: 500 }).catch(() => {});
+        gotZ.pick = await P(() => {
           const bs = [...document.querySelectorAll('#lcPick button[data-lc]')];
           return { open: document.querySelector('#lcO').classList.contains('on'), n: bs.length, on: bs.filter(b => !b.disabled).map(b => b.dataset.lc).join(','), st: document.querySelector('#lcSt').textContent, h2: document.querySelector('#lcO h2').textContent }; });
         if (!gotZ.pick.open || gotZ.pick.n !== 4 || gotZ.pick.on !== 'white,swallow,rhino,redfly' || !/곤충/.test(gotZ.pick.st + gotZ.pick.h2)) badZ.push('고르기 ' + JSON.stringify(gotZ.pick));
