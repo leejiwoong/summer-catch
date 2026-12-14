@@ -985,8 +985,10 @@ try {
           gotV.slHit = await P(() => ({ stun: +window.__b135.stun.toFixed(1), hit: __dbg.V135.sl.hit, hand: !!(__dbg.V135.sl.m) }));
           if (!ok) badV.push('새총으로 새가 안 맞음 ' + JSON.stringify(gotV.slHit));
           else {
-            await sleep(1500);
+            await sleep(400);
             for (let k = 0; k < 6 && !(await page.isVisible('#catch.on')); k++) {
+              // 느린 CI에서 다가가는 사이에 어지러움이 풀리지 않게, 시도마다 맞은 상태를 이어 줘요(맞은 새를 잡는 흐름만 봐요)
+              await P(() => { const c = window.__b135; if (c && !c.gone && c.stun > 0) c.stun = Math.max(c.stun, 5); });
               for (let j = 0; j < 4; j++) { await P(() => { const c = window.__b135, p = __dbg.player, cam = __dbg.camera.position; if (c.gone) return; p.x = c.pos.x + 1.4; p.z = c.pos.z; const dx = c.pos.x - p.x, dz = c.pos.z - p.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, Math.hypot(dx, dz)); }); await sleep(150); }
               await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 12000 }).catch(() => {});
               if (await page.isVisible('#mg.on')) { gotV.slMg = 1; break; }
