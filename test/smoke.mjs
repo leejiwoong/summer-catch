@@ -966,13 +966,48 @@ try {
         await page.keyboard.press('KeyV'); await sleep(300);
         gotB.key = await P(() => __dbg.B134.on); await page.keyboard.press('KeyV'); await sleep(300);
         if (!gotB.key) badB.push('V 키로 안 켜짐');
+        // v1.78 밤 관찰: 밤에 쌍안경을 들면 달빛 렌즈로 밝게, 친구를 가운데 맞춰 두면 관찰 기록(저장), 내리거나 낮이면 원래 밝기
+        {
+          const gotN = {};
+          await P(() => { if (!__dbg.night178) __dbg.toggleNight(); }); await sleep(1500); await closeOv();
+          await P(() => __dbg.binoOn134());
+          await page.waitForFunction(() => __dbg.B178.lastK > 1.5 && document.body.classList.contains('bn178'), null, { timeout: 20000, polling: 300 }).catch(() => {});
+          gotN.on = await P(() => ({ k: __dbg.B178.lastK, cls: document.body.classList.contains('bn178'), zt: document.querySelector('#binoT').textContent, night: __dbg.night178 }));
+          if (!(gotN.on.k >= 2) || !gotN.on.cls || !/🌙/.test(gotN.on.zt)) badB.push('밤 달빛 렌즈 ' + JSON.stringify(gotN.on));
+          gotN.n0 = await P(() => __dbg.obsN178());
+          // 밤에도 머무는(낮 전용 아님) 땅 친구를 골라요: 낮 친구는 밤이 되면 떠나고, 나는 친구는 가운데에서 금방 벗어나요
+          gotN.cr = await P(() => { const pl = __dbg.player; const o = __dbg.crs().filter(c => !c.gone && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fly' && c.sp.time !== 'day' && !(c.h127 && c.h127.hid) && !(__dbg.save.trk.obs || {})[c.sp.id]).map(c => ({ c, d: Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z) })).filter(o => o.d > 6 && o.d < 45).sort((a, b) => a.d - b.d)[0];
+            if (!o) return null; window.__t178 = o.c; return { id: o.c.sp.id, d: Math.round(o.d) }; });
+          if (gotN.cr) {
+            // 느린 PC에서도 그 친구를 계속 겨누며 기록될 때까지 기다려요
+            await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } return !!(__dbg.save.trk.obs || {})[id]; }, gotN.cr.id, { timeout: 40000, polling: 300 }).catch(() => {});
+            gotN.obs = await P(id => ({ has: !!(__dbg.save.trk.obs || {})[id], n: __dbg.obsN178(), saved: !!((JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).obs || {})[id] }), gotN.cr.id);
+            if (!gotN.obs.has || !gotN.obs.saved || gotN.obs.n < 1) badB.push('관찰 기록 ' + JSON.stringify(gotN));
+          } else gotN.cr = '가까운 친구 없음(건너뜀)';
+          // 밤 친구 5종 기록 → 밤 친구 수·가방 줄
+          gotN.nt = await P(() => { const c0 = __dbg.save.coins; const ids = __dbg.SPECIES.filter(s => s.time === 'night' && !(__dbg.save.trk.obs || {})[s.id]).slice(0, 5).map(s => s.id); ids.forEach(id => __dbg.obsRec178({ sp: __dbg.SPI[id] }));
+            __dbg.binoOff134(true); document.querySelector('#bBag').click(); const row = document.querySelector('#bagP .bino134'); const bt = document.querySelector('#bagP button[data-obs178]'); bt && bt.click();
+            const l = document.querySelector('#bagP .obs178l'); const r = { nn: __dbg.obsNightN178(), dc: __dbg.save.coins - c0, row: row ? row.innerText.replace(/\s+/g, ' ') : '', list: l ? l.classList.contains('on') && l.querySelectorAll('span.n').length : -1, bw: bt ? bt.offsetWidth : 0 };
+            document.querySelector('#bagP').classList.remove('open'); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return r; });
+          if (gotN.nt.nn < 5 || gotN.nt.dc !== 100 || !/관찰 기록 \d+종/.test(gotN.nt.row) || gotN.nt.list < 5 || gotN.nt.bw < 48) badB.push('밤 친구 기록·가방 ' + JSON.stringify(gotN.nt));
+          await page.waitForFunction(() => !document.body.classList.contains('bn178') && __dbg.B178.lastK === 1, null, { timeout: 10000, polling: 300 }).catch(() => {});
+          gotN.off = await P(() => ({ k: __dbg.B178.lastK, cls: document.body.classList.contains('bn178') }));
+          if (gotN.off.k !== 1 || gotN.off.cls) badB.push('내리면 원래 밝기 ' + JSON.stringify(gotN.off));
+          // 낮에는 밝게 하지 않아요
+          await P(() => { if (__dbg.night178) __dbg.toggleNight(); __dbg.binoOn134(); }); await sleep(1200);
+          gotN.day = await P(() => ({ k: __dbg.B178.lastK, cls: document.body.classList.contains('bn178'), zt: document.querySelector('#binoT').textContent, on: __dbg.B134.on }));
+          if (gotN.day.k !== 1 || gotN.day.cls || /🌙/.test(gotN.day.zt)) badB.push('낮 쌍안경 ' + JSON.stringify(gotN.day));
+          await P(() => __dbg.binoOff134(true));
+          if (await P(() => __dbg.B178.err)) badB.push('밤 관찰 코드 오류 ' + await P(() => __dbg.B178.err));
+          gotB.night = gotN;
+        }
         if (errs.length) badB.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         if (await P(() => __dbg.B134.err || __dbg.H127.err || null)) badB.push('쌍안경 코드 오류 ' + await P(() => __dbg.B134.err || __dbg.H127.err));
         gotB.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
         if (gotB.v !== 13) badB.push('저장 버전 ' + gotB.v);
       } catch (e) { badB.push(e.message.split('\n')[0]); }
       await ctx.close();
-      check('쌍안경: 장비점 구매·가방에서 켜기·숨은 동물 찾기·이름표·6배·내리기·스페이스/V', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify(gotB).slice(0, 360));
+      check('쌍안경: 장비점 구매·가방에서 켜기·숨은 동물 찾기·이름표·6배·내리기·스페이스/V·밤 관찰(v1.78)', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify(gotB).slice(0, 360));
     }
     // ---------- 1-9c) 뽑기 표 보정·길잡이 (v1.35, C3): 돌 들추기·땅 파기·잠수 뽑기에서 ★3 이상을 오래 못 만나면 몫이 커지고, 들판 도감을 다 모은 지역은 땅속·물속 친구를 알려 줘요 ----------
     {
