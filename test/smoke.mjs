@@ -284,6 +284,54 @@ try {
       await ctx.close();
     }
     check('안내 상자·목록 줄 하나로: 토큰·폰 가로 설명 접기·목록 틈·자세히 보기 자리·도감 위쪽·탭 붙이기(v1.75)', !ibBad.length && ibSeen.box >= 10 && ibSeen.rows >= 100 && ibSeen.heads >= 6, ibBad.length ? ibBad.slice(0, 6).join(' / ') : JSON.stringify({ ...ibSeen, ...ibInfo }));
+
+    // v1.79 관찰 기록 도감 탭: 쌍안경 관찰 기록(save.trk.obs)이 도감 '📒 관찰' 탭에 그림 카드로, 가방 목록·길잡이에서 바로 열림, 자세히 보기 한 줄
+    {
+      const obBad = [], obInfo = {};
+      for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }]) {
+        const { page, errs, ctx } = await newPage(browser, url, vp);
+        const tag = vp.width + 'x' + vp.height;
+        try {
+          await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+          await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+          await page.click('#bStart'); await sleep(1500);
+          const P = (f, a) => page.evaluate(f, a);
+          const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+          await closeAll();
+          // 쌍안경 없음·기록 없음: 탭과 안내만
+          const e0 = await P(() => { __dbg.save.trk.obs = {}; __dbg.openObsDex179(); return { a: __dbg.obsAudit179(), empty: !!document.querySelector('#dGrid .dempty') }; });
+          if (e0.a.bad.length || !e0.a.info.on || e0.a.info.cards !== 0 || !e0.empty) obBad.push(tag + ' 빈 관찰 탭 ' + JSON.stringify(e0));
+          await closeAll();
+          // 쌍안경 + 기록 9종(잡은 4·못 잡은 3·밤 2)
+          const seed = await P(() => { const s = __dbg.save, SP = __dbg.SPECIES; s.gear.own.bino = 1; const a = SP.filter(x => s.dex[x.id]).slice(0, 4), b = SP.filter(x => !s.dex[x.id] && x.time !== 'night').slice(0, 3), c = SP.filter(x => x.time === 'night' && !s.dex[x.id] && !b.includes(x)).slice(0, 2);
+            [...a, ...b, ...c].forEach(x => __dbg.obsRec178({ sp: x })); return { n: __dbg.obsN178(), caught: a.length, saved: Object.keys((JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).obs || {}).length }; });
+          obInfo.seed = seed; await sleep(500); await closeAll();
+          // 가방 → 📒 → 도감에서 보기 (실제 누르기)
+          await P(() => { document.querySelector('#bBag').click(); }); await sleep(400);
+          await P(() => document.querySelector('#bagP button[data-obs178]').click()); await sleep(300);
+          await page.click('#bagP button[data-obs179]'); await sleep(600);
+          const t = await P(() => ({ a: __dbg.obsAudit179(), ds: __dbg.dsAudit1720(), dex: document.querySelector('#dex').classList.contains('on'), has: document.querySelectorAll('#dGrid .dc.ob179.has').length, stat: document.querySelector('#dStat').textContent }));
+          obInfo[tag] = t.a.info;
+          if (t.a.bad.length || t.ds.bad.length || !t.dex || !t.a.info.on || t.a.info.cards !== seed.n || seed.n !== 9 || seed.saved !== 9 || t.has !== seed.caught || !/관찰 기록 9종/.test(t.stat)) obBad.push(tag + ' 관찰 탭 ' + JSON.stringify({ ...t, seed }));
+          // 못 잡은 친구 카드 → 자세히 보기(그림 보임 + 관찰 줄)
+          const c = await P(() => { const d = document.querySelector('#dGrid .dc.ob179:not(.has)'); d.scrollIntoView({ block: 'center' }); const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+          await sleep(300); await page.mouse.click(c.x, c.y);
+          await page.waitForFunction(() => document.getElementById('dd').classList.contains('on'), null, { timeout: 4000 }).catch(() => {});
+          const d = await P(() => ({ on: document.getElementById('dd').classList.contains('on'), note: !!document.querySelector('#dd .obF179'), filt: document.getElementById('ddImg').style.filter }));
+          if (!d.on || !d.note || d.filt) obBad.push(tag + ' 자세히 보기 ' + JSON.stringify(d));
+          await P(() => document.getElementById('bDdX').click()); await closeAll();
+          // 다음 목표 길잡이 → 관찰 탭
+          await P(() => document.querySelector('#bQuest').click()); await sleep(500);
+          const g = await P(() => { const b = document.querySelector('#g1300 .g1300-obs button'); if (!b) return null; b.click(); return true; }); await sleep(500);
+          const gg = await P(() => ({ dex: document.querySelector('#dex').classList.contains('on'), tab: document.querySelector('#dTabs button.on')?.dataset.r }));
+          if (!g || !gg.dex || gg.tab !== 'obs') obBad.push(tag + ' 길잡이 ' + JSON.stringify({ g, gg }));
+          const e = errDelta(errs, 0);
+          if (e.length) obBad.push(tag + ' 오류 ' + e.slice(0, 3).join(' / '));
+        } catch (e) { obBad.push(tag + ' ' + e.message.split('\n')[0]); }
+        await ctx.close();
+      }
+      check('관찰 기록 도감 탭: 그림 카드·가방·길잡이에서 열림·자세히 보기(v1.79)', !obBad.length, obBad.length ? obBad.slice(0, 4).join(' / ') : JSON.stringify(obInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
