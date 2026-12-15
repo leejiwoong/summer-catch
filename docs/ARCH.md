@@ -104,7 +104,8 @@
 | 13229 | v1.70.0 (`tools/v1700.js`) | HUD 버튼 모양 하나로: head에 style#hud1700(--hud-* 토큰, `body #id`·!important로 원래 body 안 CSS를 덮음). 버튼마다 --hb 바탕·--hl 아랫단·--hi 글씨·--hlip 두께·--hdrop 그림자만 정하고 한 규칙으로 그림. 누름 = :active·.pr170(window 캡처 pointerdown, pointerup/cancel/blur에 뗌)에서 translate 두께-2px. 목록 HB1700.ids. 점검 __dbg.hudBtnAudit1700() |
 | 13345 | v1.72.0 (`tools/v1720.js`) | 창 안내 상자·목록 줄 하나로: head에 style#ib1720(--ib-*·--row-* 토큰, `body .cls`·!important). IB1720.box(안내 상자 클래스→그라데이션 색), rows(.qi·.pr·.gi·.mc), heads. 높이 500px 이하: 설명 한 줄 접기(body.ibo-<cls> 토글, document click), whole1720()로 도감·업적·만난 사람 창 전체 스크롤(#dGrid·#achBody flex:none), 사육장은 모든 화면(#pList), .dh sticky. #dd는 MutationObserver로 scrollTop만큼 top/bottom 옮기고 .card.dd1720 스크롤 잠금. 점검 __dbg.dsAudit1720() |
 | 13491 | v1.73.0 (`tools/v1730.js`) | 새 지역 코모도 섬: 친구 12종·잠수 2종, 금빛 언덕(KM_HILLS), 나무·물가 야자·수액 참나무(kmTrees173), 기둥 위 레인저 초소(kmStation173), 나무 고깃배(kmBoat173), 바다 건너 섬들(kmHorizon173), 작은 구역 2곳, 캠프 사람 2명 (물가 규칙은 galapagos 재사용, 배경 그림은 ART_ALIAS로 다른 지역 그림 공유) |
-| 13577 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 13618 | v1.74.0 (`tools/v1740.js`) | 새 지역 홋카이도: 친구 12종·잠수 2종, 라벤더 언덕(HK_HILLS, HK_LAV 보랏빛 줄 땅색), 자작나무·가문비 숲·호숫가 나무·수액 참나무(hkTrees174), 빨간 지붕 농장 창고(hkBarn174), 라벤더 꽃수레(hkCart174), 눈 덮인 화산(hkHorizon174), 작은 구역 2곳, 캠프 사람 2명. 새총 맞은 새가 땅보다 낮으면 땅 위로(b15Stun 감싸기) (물가 규칙은 galapagos 재사용, 배경 그림은 ART_ALIAS로 공유) |
+| 13713 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
