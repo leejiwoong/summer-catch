@@ -121,6 +121,13 @@ try {
         return Promise.all(ks.map((k, i) => one(k, i % 2).then(ok => ok ? null : k))).then(b => ({ n: ks.length, bad: b.filter(Boolean) })); });
       const gone = Object.entries(await page.evaluate(() => window.ART_ALIAS || {})).filter(([k, v]) => fs_exists('art/' + k + '.webp') || !fs_exists('art/' + v + '.webp')).map(([k]) => k);
       check(`앱 크기 (v1.71): 지운 그림 주소 ${al.n}개가 남은 그림으로 열림`, al.n > 0 && !al.bad.length && !gone.length, al.bad.concat(gone).slice(0, 6).join(', '));
+      // v1.76: 들판 그림(field)이 같은 지역 도감 그림(sp)과 똑같은 복사본이 없고, 지운 들판 그림 주소가 3D 텍스처·thumb로 열려요
+      const fdup = [];
+      for (const r of fs.readdirSync(ART)) { const fd = path.join(ART, r, 'field'), sd = path.join(ART, r, 'sp'); if (!fs.existsSync(fd) || !fs.existsSync(sd)) continue;
+        for (const f of fs.readdirSync(fd)) { const sp = path.join(sd, f); if (!f.endsWith('.webp') || !fs.existsSync(sp)) continue; if (fs.readFileSync(path.join(fd, f)).equals(fs.readFileSync(sp))) fdup.push(r + '/' + f); } }
+      check('앱 크기 (v1.76): 들판 그림이 도감 그림 복사본 아님', !fdup.length, fdup.length ? fdup.slice(0, 4).join(', ') + ' → node tools/artdedupe.cjs --apply' : '');
+      const fa = await page.evaluate(() => __dbg.art1760 ? __dbg.art1760() : { err: 'art1760 없음' });
+      check(`앱 크기 (v1.76): 들판 그림 별칭 ${fa.fieldAlias}개 열림·3D 텍스처·thumb ${fa.thumbN}종`, !fa.err && fa.fieldAlias >= 60 && !fa.loadBad.length && fa.tex === true && !fa.thumbBad.length && fa.thumbN > 100, JSON.stringify({ err: fa.err, loadBad: (fa.loadBad || []).slice(0, 4), tex: fa.tex, thumbBad: (fa.thumbBad || []).slice(0, 4) }));
     }
     await ctx.close();
   }
