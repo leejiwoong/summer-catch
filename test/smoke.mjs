@@ -105,6 +105,23 @@ try {
     const sps = await page.evaluate(() => Object.values(__dbg.SPI).map(s => [s.reg || 'korea', s.id]));
     const miss = sps.filter(([r, id]) => !fs_exists(`art/${r}/sp/${id}.webp`)).map(([r, id]) => `${r}/${id}`);
     check(`도감 그림 파일 ${sps.length}종`, !miss.length, miss.slice(0, 8).join(', '));
+    // 앱 크기 (v1.71): www 전체가 예산 안(APK 60MB 이하), 지역마다 복사된 같은 배경 그림이 없고, 지운 그림 주소(ART_ALIAS)가 남은 그림으로 열려요
+    {
+      const WWW = path.join(REPO, 'www'); let total = 0;
+      const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else total += fs.statSync(p).size; } };
+      walk(WWW);
+      const BUDGET = 57000000; // APK는 www보다 약 2.9MB 큼(안드로이드 부분) → 57.0MB면 APK 약 59.9MB
+      check(`앱 크기 (v1.71): 게임 파일 ${(total / 1e6).toFixed(2)}MB ≤ ${BUDGET / 1e6}MB`, total <= BUDGET, total > BUDGET ? '새 그림은 node tools/artdedupe.cjs --apply · python tools/artnew.py <기준 커밋> 로 줄이세요 (AGENTS.md 그림 규칙)' : '');
+      const groups = {}; const ART = path.join(WWW, 'art');
+      for (const r of fs.readdirSync(ART)) { const d = path.join(ART, r, 'env'); if (!fs.existsSync(d)) continue; for (const f of fs.readdirSync(d)) { if (!f.endsWith('.webp') || f.startsWith('key_')) continue; const h = crypto.createHash('md5').update(fs.readFileSync(path.join(d, f))).digest('hex'); (groups[h] = groups[h] || []).push(r + '/env/' + f); } }
+      const dup = Object.values(groups).filter(g => g.length > 1).map(g => g.join('='));
+      check('앱 크기 (v1.71): 같은 배경 그림 복사본 없음', !dup.length, dup.length ? dup.slice(0, 4).join(', ') + ' → node tools/artdedupe.cjs --apply' : '');
+      const al = await page.evaluate(() => { const A = window.ART_ALIAS || {}; const ks = Object.keys(A);
+        const one = (k, how) => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth > 0 && im.src.includes('art/' + A[k] + '.webp')); im.onerror = () => res(false); if (how) im.setAttribute('src', 'art/' + k + '.webp'); else im.src = 'art/' + k + '.webp'; });
+        return Promise.all(ks.map((k, i) => one(k, i % 2).then(ok => ok ? null : k))).then(b => ({ n: ks.length, bad: b.filter(Boolean) })); });
+      const gone = Object.entries(await page.evaluate(() => window.ART_ALIAS || {})).filter(([k, v]) => fs_exists('art/' + k + '.webp') || !fs_exists('art/' + v + '.webp')).map(([k]) => k);
+      check(`앱 크기 (v1.71): 지운 그림 주소 ${al.n}개가 남은 그림으로 열림`, al.n > 0 && !al.bad.length && !gone.length, al.bad.concat(gone).slice(0, 6).join(', '));
+    }
     await ctx.close();
   }
 
@@ -1187,7 +1204,8 @@ try {
           // 느린 환경에서는 첫 카드의 show가 남아 있어 아래 기다림이 옛 카드(NEW)를 읽었음(v1.67) → 먼저 숨기고 시작
           await P(() => __dbg.trCardHide()); await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('show'), null, { timeout: 10000 }).catch(() => {});
           await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, { i: spot.i, id: gotX.v.id });
-          await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 90000 }).catch(() => {});
+          // v1.71: 느린 환경에서 show가 켜진 뒤 글이 늦게 바뀌어 옛 카드(NEW)를 읽었음 → 저장이 2가 되고 글에서 NEW가 빠질 때까지 기다림(진짜로 NEW가 남으면 시간이 지나 실패)
+          await page.waitForFunction(id => { const c = document.querySelector('#tr137'); let n = 0; try { n = JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr[id] | 0; } catch (e) {} return c.classList.contains('show') && n === 2 && !c.textContent.includes('NEW'); }, gotX.v.id, { timeout: 90000 }).catch(() => {});
           gotX.dup = await P(id => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { n: s.dig.tr[id] | 0, coins: s.coins, txt: document.querySelector('#tr137').textContent.slice(0, 80) }; }, gotX.v.id);
           if (gotX.dup.n !== 2 || !(gotX.dup.coins - coin0 >= 40) || gotX.dup.txt.includes('NEW')) badX.push('같은 보물 ' + JSON.stringify(gotX.dup) + ' coin0 ' + coin0);
           await P(() => __dbg.trCardHide()); await sleep(400);
