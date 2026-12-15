@@ -299,7 +299,10 @@ try {
           const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
           await closeAll();
           // 쌍안경 없음·기록 없음: 탭과 안내만
-          const e0 = await P(() => { __dbg.save.trk.obs = {}; __dbg.openObsDex179(); return { a: __dbg.obsAudit179(), empty: !!document.querySelector('#dGrid .dempty') }; });
+          // 시작 직후 지역 연출(cine) 중에는 도감이 안 열려요(paused) → 열릴 때까지 다시 눌러요
+          await P(() => { __dbg.save.trk.obs = {}; });
+          await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openObsDex179(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+          const e0 = await P(() => ({ a: __dbg.obsAudit179(), empty: !!document.querySelector('#dGrid .dempty') }));
           if (e0.a.bad.length || !e0.a.info.on || e0.a.info.cards !== 0 || !e0.empty) obBad.push(tag + ' 빈 관찰 탭 ' + JSON.stringify(e0));
           await closeAll();
           // 쌍안경 + 기록 9종(잡은 4·못 잡은 3·밤 2)
@@ -307,9 +310,13 @@ try {
             [...a, ...b, ...c].forEach(x => __dbg.obsRec178({ sp: x })); return { n: __dbg.obsN178(), caught: a.length, saved: Object.keys((JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).obs || {}).length }; });
           obInfo.seed = seed; await sleep(500); await closeAll();
           // 가방 → 📒 → 도감에서 보기 (실제 누르기)
-          await P(() => { document.querySelector('#bBag').click(); }); await sleep(400);
-          await P(() => document.querySelector('#bagP button[data-obs178]').click()); await sleep(300);
-          await page.click('#bagP button[data-obs179]'); await sleep(600);
+          for (let k = 0; k < 3; k++) {
+            await closeAll(); await P(() => { document.querySelector('#bBag').click(); }); await sleep(400);
+            await P(() => { const l = document.querySelector('#bagP .obs178l'); if (!(l && l.classList.contains('on'))) document.querySelector('#bagP button[data-obs178]').click(); }); await sleep(300);
+            await page.click('#bagP button[data-obs179]');
+            if (await page.waitForFunction(() => document.querySelector('#dex').classList.contains('on'), null, { timeout: 3000 }).then(() => true, () => false)) break;
+          }
+          await sleep(500);
           const t = await P(() => ({ a: __dbg.obsAudit179(), ds: __dbg.dsAudit1720(), dex: document.querySelector('#dex').classList.contains('on'), has: document.querySelectorAll('#dGrid .dc.ob179.has').length, stat: document.querySelector('#dStat').textContent }));
           obInfo[tag] = t.a.info;
           if (t.a.bad.length || t.ds.bad.length || !t.dex || !t.a.info.on || t.a.info.cards !== seed.n || seed.n !== 9 || seed.saved !== 9 || t.has !== seed.caught || !/관찰 기록 9종/.test(t.stat)) obBad.push(tag + ' 관찰 탭 ' + JSON.stringify({ ...t, seed }));
@@ -321,8 +328,13 @@ try {
           if (!d.on || !d.note || d.filt) obBad.push(tag + ' 자세히 보기 ' + JSON.stringify(d));
           await P(() => document.getElementById('bDdX').click()); await closeAll();
           // 다음 목표 길잡이 → 관찰 탭
-          await P(() => document.querySelector('#bQuest').click()); await sleep(500);
-          const g = await P(() => { const b = document.querySelector('#g1300 .g1300-obs button'); if (!b) return null; b.click(); return true; }); await sleep(500);
+          let g = null;
+          for (let k = 0; k < 3 && !g; k++) {
+            await closeAll(); await P(() => document.querySelector('#bQuest').click()); await sleep(500);
+            g = await P(() => { const b = document.querySelector('#g1300 .g1300-obs button'); if (!b) return null; b.click(); return true; }); await sleep(500);
+            if (g && !(await P(() => document.querySelector('#dex').classList.contains('on')))) g = null;
+          }
+          if (!g) g = await P(() => !!document.querySelector('#g1300 .g1300-obs')) ? 'dex 안 열림' : null;
           const gg = await P(() => ({ dex: document.querySelector('#dex').classList.contains('on'), tab: document.querySelector('#dTabs button.on')?.dataset.r }));
           if (!g || !gg.dex || gg.tab !== 'obs') obBad.push(tag + ' 길잡이 ' + JSON.stringify({ g, gg }));
           const e = errDelta(errs, 0);
