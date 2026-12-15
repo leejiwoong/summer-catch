@@ -1043,6 +1043,10 @@ try {
             await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } return !!(__dbg.save.trk.obs || {})[id]; }, gotN.cr.id, { timeout: 40000, polling: 300 }).catch(() => {});
             gotN.obs = await P(id => ({ has: !!(__dbg.save.trk.obs || {})[id], n: __dbg.obsN178(), saved: !!((JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).obs || {})[id] }), gotN.cr.id);
             if (!gotN.obs.has || !gotN.obs.saved || gotN.obs.n < 1) badB.push('관찰 기록 ' + JSON.stringify(gotN));
+            // v1.80 밤 눈빛: 겨눈 친구(밤에 깨어 있는 땅 친구)의 눈이 렌즈 안에서 반짝이고, 위쪽에 '반짝이는 눈 n'
+            await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } const e = __dbg.eye180(); return e.list.some(x => x.id === id) && e.vis >= 1 && e.cls; }, gotN.cr.id, { timeout: 20000, polling: 300 }).catch(() => {});
+            gotN.eye = await P(id => { const e = __dbg.eye180(); return { n: e.n, vis: e.vis, has: e.list.some(x => x.id === id), cls: e.cls, txt: e.txt, gone: !!(window.__t178 && window.__t178.gone) }; }, gotN.cr.id);
+            if (!gotN.eye.gone && (!gotN.eye.has || gotN.eye.vis < 1 || !gotN.eye.cls || !/반짝이는 눈 \d+/.test(gotN.eye.txt))) badB.push('밤 눈빛 ' + JSON.stringify(gotN.eye));
           } else gotN.cr = '가까운 친구 없음(건너뜀)';
           // 밤 친구 5종 기록 → 밤 친구 수·가방 줄
           gotN.nt = await P(() => { const c0 = __dbg.save.coins; const ids = __dbg.SPECIES.filter(s => s.time === 'night' && !(__dbg.save.trk.obs || {})[s.id]).slice(0, 5).map(s => s.id); ids.forEach(id => __dbg.obsRec178({ sp: __dbg.SPI[id] }));
@@ -1053,10 +1057,13 @@ try {
           await page.waitForFunction(() => !document.body.classList.contains('bn178') && __dbg.B178.lastK === 1, null, { timeout: 10000, polling: 300 }).catch(() => {});
           gotN.off = await P(() => ({ k: __dbg.B178.lastK, cls: document.body.classList.contains('bn178') }));
           if (gotN.off.k !== 1 || gotN.off.cls) badB.push('내리면 원래 밝기 ' + JSON.stringify(gotN.off));
+          gotN.eyeOff = await P(() => __dbg.eye180()); if (gotN.eyeOff.vis || gotN.eyeOff.cls) badB.push('내리면 눈빛 꺼짐 ' + JSON.stringify(gotN.eyeOff));
           // 낮에는 밝게 하지 않아요
           await P(() => { if (__dbg.night178) __dbg.toggleNight(); __dbg.binoOn134(); }); await sleep(1200);
           gotN.day = await P(() => ({ k: __dbg.B178.lastK, cls: document.body.classList.contains('bn178'), zt: document.querySelector('#binoT').textContent, on: __dbg.B134.on }));
           if (gotN.day.k !== 1 || gotN.day.cls || /🌙/.test(gotN.day.zt)) badB.push('낮 쌍안경 ' + JSON.stringify(gotN.day));
+          gotN.eyeDay = await P(() => __dbg.eye180()); if (gotN.eyeDay.vis || gotN.eyeDay.cls) badB.push('낮에는 눈빛 없음 ' + JSON.stringify(gotN.eyeDay));
+          if (await P(() => __dbg.B180.err)) badB.push('밤 눈빛 코드 오류 ' + await P(() => __dbg.B180.err));
           await P(() => __dbg.binoOff134(true));
           if (await P(() => __dbg.B178.err)) badB.push('밤 관찰 코드 오류 ' + await P(() => __dbg.B178.err));
           gotB.night = gotN;
