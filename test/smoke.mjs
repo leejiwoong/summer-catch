@@ -244,10 +244,18 @@ try {
           h.push(await P(() => document.querySelector('#dGrid .undIntro small')?.offsetHeight));
           ibInfo.toggle = h;
           if (!(h[0] < h[1] && h[2] === h[1] && h[3] === h[0])) ibBad.push(`${tag} 안내 상자 펼치기·접기 ${h.join('/')}`);
+          // v1.75 도감 위쪽 줄이기·지역 탭 붙이기 (DESIGN 14장): 친구 칸 시작 위치, 내렸을 때 탭이 제목 줄 아래 붙음, 내린 채 탭 바꾸면 고르기 줄이 탭 바로 아래
+          await dTab('korea'); await sleep(300);
+          const dhA = await P(() => window.__dbg.dexHead1750 ? __dbg.dexHead1750() : { bad: ['dexHead1750 없음'], info: {} });
+          const tp = await P(() => { const c = document.querySelector('#dex>.card'); c.scrollTop = 600; const tr = document.querySelector('#dTabs').getBoundingClientRect(); const b = [...document.querySelectorAll('#dTabs button')].find(b => { const q = b.getBoundingClientRect(); return !b.classList.contains('on') && q.left >= tr.left + 4 && q.right <= tr.right - 4; }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: b.dataset.r }; });
+          await sleep(250); await page.mouse.click(tp.x, tp.y); await sleep(450);
+          const ta = await P(() => { const c = document.querySelector('#dex>.card'), t = c.querySelector('#dTabs').getBoundingClientRect(), f = c.querySelector('.dfl').getBoundingClientRect(); return { on: document.querySelector('#dTabs button.on')?.dataset.r, gap: Math.round(f.top - t.bottom), st: c.scrollTop }; });
+          dhA.info.switch = { ...ta, want: tp.r }; ibInfo.dexHead = dhA.info;
+          if (dhA.bad.length || ta.on !== tp.r || Math.abs(ta.gap) > 2 || ta.st <= 0) ibBad.push(`${tag} 도감 위쪽·탭 붙이기 ${dhA.bad.join(', ')} ${JSON.stringify(dhA.info)}`);
           // 창을 내린 채 친구 자세히 보기 → 보이는 자리에 열림, 닫으면 스크롤 그대로
           await dTab('korea'); await sleep(300);
           await P(() => { document.querySelector('#dex>.card').scrollTop = 420; }); await sleep(250);
-          const pick = await P(() => { const c = document.querySelector('#dex>.card').getBoundingClientRect(); const lo = c.top + 80, hi = c.bottom - 20; const d = [...document.querySelectorAll('#dGrid .dc')].find(e => { const r = e.getBoundingClientRect(); return r.bottom > lo + 40 && r.top < hi - 40; }); if (!d) return null; const r = d.getBoundingClientRect(), x = r.left + r.width / 2, y = (Math.max(r.top, lo) + Math.min(r.bottom, hi)) / 2, h = document.elementFromPoint(x, y); return { x, y, hit: !!(h && h.closest('.dc') === d), hs: h ? (h.id || h.className || h.tagName) + '' : null }; });
+          const pick = await P(() => { const c = document.querySelector('#dex>.card').getBoundingClientRect(); const lo = Math.max(c.top + 80, document.querySelector('#dTabs').getBoundingClientRect().bottom), hi = c.bottom - 20; const d = [...document.querySelectorAll('#dGrid .dc')].find(e => { const r = e.getBoundingClientRect(); return r.bottom > lo + 40 && r.top < hi - 40; }); if (!d) return null; const r = d.getBoundingClientRect(), x = r.left + r.width / 2, y = (Math.max(r.top, lo) + Math.min(r.bottom, hi)) / 2, h = document.elementFromPoint(x, y); return { x, y, hit: !!(h && h.closest('.dc') === d), hs: h ? (h.id || h.className || h.tagName) + '' : null }; });
           for (let k = 0; k < 3 && pick; k++) { await page.mouse.click(pick.x, pick.y); if (await page.waitForFunction(() => document.getElementById('dd').classList.contains('on'), null, { timeout: 3000 }).then(() => true, () => false)) break; }
           await sleep(300);
           const dd = await P(() => { const dd = document.getElementById('dd'), c = document.querySelector('#dex>.card'); const r = dd.getBoundingClientRect(), cr = c.getBoundingClientRect(); const x = document.getElementById('bDdX').getBoundingClientRect(); const hit = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { on: dd.classList.contains('on'), top: Math.round(r.top - cr.top), st: c.scrollTop, xHit: !!(hit && hit.closest('#bDdX')) }; });
@@ -261,7 +269,7 @@ try {
       } catch (e) { ibBad.push(`${tag} ${e.message.split('\n')[0]}`); }
       await ctx.close();
     }
-    check('안내 상자·목록 줄 하나로: 토큰·폰 가로 설명 접기·목록 틈·자세히 보기 자리', !ibBad.length && ibSeen.box >= 10 && ibSeen.rows >= 100 && ibSeen.heads >= 6, ibBad.length ? ibBad.slice(0, 6).join(' / ') : JSON.stringify({ ...ibSeen, ...ibInfo }));
+    check('안내 상자·목록 줄 하나로: 토큰·폰 가로 설명 접기·목록 틈·자세히 보기 자리·도감 위쪽·탭 붙이기(v1.75)', !ibBad.length && ibSeen.box >= 10 && ibSeen.rows >= 100 && ibSeen.heads >= 6, ibBad.length ? ibBad.slice(0, 6).join(' / ') : JSON.stringify({ ...ibSeen, ...ibInfo }));
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
