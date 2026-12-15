@@ -4,7 +4,7 @@
      밤 친구(🌙)는 연둣빛으로 또렷하게, 낮밤 모두 다니는 친구는 주황빛으로 보여요. 렌즈 안에 보이는 눈만 세요. 낮에만 노는 친구는 밤에 자니까, 날아다니는 친구(반딧불이·나방 등)는 금방 자리를 옮기니까 빛나지 않아요.
      눈빛은 화면에서 늘 비슷한 크기라 멀리(80m) 있어도 보이고, 가끔 깜빡여요. 언덕·나무 뒤에 있으면 가려져요.
    - 덤불 속 숨은 동물도 밤에 쌍안경으로 보면 가끔 눈을 반짝여요(가까이 가지 않아도 숨은 곳을 찾을 수 있어요).
-   - 렌즈 위쪽에 '👀 반짝이는 눈 n'이 떠요. 처음 눈빛을 보면 한 번 알려 줘요.
+   - 렌즈 아래쪽 배율 글 위에 '👀 반짝이는 눈 n'이 떠요(v1.80.1: 위쪽은 알림에 가려져 아래로). 처음 눈빛을 보면 한 번 알려 줘요.
    - 저장: 새 칸 없음(저장 형식 v13 그대로). 보이는 것만 바뀌어요.
 */
 const B180={n:0,list:[],err:null,tipT:0,denT:0,max:12};
@@ -47,7 +47,7 @@ function eyeTick180(){
   if(n&&!save.tips.eye180&&now>B180.tipT){B180.tipT=now+4000;try{tip('eye180','👀 어둠 속에 반짝이는 눈이 보여요! 눈빛 쪽으로 쌍안경을 맞춰 봐요');}catch(e){}}
 }
 document.head.insertAdjacentHTML('beforeend',`<style>
-#binoO .ey180{position:absolute;left:50%;top:10px;transform:translateX(-50%);font:14px/1 'Jua',sans-serif;color:#f2ffb8;background:rgba(3,10,14,.6);padding:5px 12px;border-radius:99px;white-space:nowrap;display:none}
+#binoO .ey180{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);font:14px/1 'Jua',sans-serif;color:#f2ffb8;background:rgba(3,10,14,.6);padding:5px 12px;border-radius:99px;white-space:nowrap;display:none}
 body.bino134.bn178.ey180 #binoO .ey180{display:block}
 </style>`);
 {const hole=document.querySelector('#binoO .hole');if(hole)hole.insertAdjacentHTML('beforeend','<span class="ey180" id="eyeT180"></span>');}
