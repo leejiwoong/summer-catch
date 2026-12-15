@@ -128,6 +128,13 @@ try {
       check('앱 크기 (v1.76): 들판 그림이 도감 그림 복사본 아님', !fdup.length, fdup.length ? fdup.slice(0, 4).join(', ') + ' → node tools/artdedupe.cjs --apply' : '');
       const fa = await page.evaluate(() => __dbg.art1760 ? __dbg.art1760() : { err: 'art1760 없음' });
       check(`앱 크기 (v1.76): 들판 그림 별칭 ${fa.fieldAlias}개 열림·3D 텍스처·thumb ${fa.thumbN}종`, !fa.err && fa.fieldAlias >= 60 && !fa.loadBad.length && fa.tex === true && !fa.thumbBad.length && fa.thumbN > 100, JSON.stringify({ err: fa.err, loadBad: (fa.loadBad || []).slice(0, 4), tex: fa.tex, thumbBad: (fa.thumbBad || []).slice(0, 4) }));
+      // v1.77: 땅 무늬(tex_*)는 640 이하(tools/tex640.py), 눈으로 구분 안 되는 거의 같은 배경 그림을 지운 주소(tools/artnear.py)도 표에 있어요
+      const webpW = f => { const b = fs.readFileSync(f); const t = b.toString('latin1', 12, 16); if (t === 'VP8 ') return b.readUInt16LE(26) & 0x3fff; if (t === 'VP8L') return (b.readUInt32LE(21) & 0x3fff) + 1; if (t === 'VP8X') return b.readUIntLE(24, 3) + 1; return 0; };
+      const bigTex = [];
+      for (const r of fs.readdirSync(ART)) { const d = path.join(ART, r, 'env'); if (!fs.existsSync(d)) continue; for (const f of fs.readdirSync(d)) if (f.startsWith('tex_') && f.endsWith('.webp')) { const w = webpW(path.join(d, f)); if (!(w >= 256 && w <= 640)) bigTex.push(r + '/' + f + ':' + w); } }
+      const AL = await page.evaluate(() => window.ART_ALIAS || {});
+      const near = ['alps/env/sky_night', 'congo/env/sky_night', 'jungle/env/sky_night', 'jeju/env/tex_grass', 'congo/env/tex_riverbed', 'patagonia/env/sky_day'].filter(k => !AL[k]);
+      check('앱 크기 (v1.77): 땅 무늬 640 이하·거의 같은 그림 별칭', !bigTex.length && !near.length, bigTex.slice(0, 4).concat(near).join(', ') + (bigTex.length ? ' → python3 tools/tex640.py --apply' : ''));
     }
     await ctx.close();
   }

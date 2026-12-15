@@ -107,7 +107,8 @@
 | 13618 | v1.74.0 (`tools/v1740.js`) | 새 지역 홋카이도: 친구 12종·잠수 2종, 라벤더 언덕(HK_HILLS, HK_LAV 보랏빛 줄 땅색), 자작나무·가문비 숲·호숫가 나무·수액 참나무(hkTrees174), 빨간 지붕 농장 창고(hkBarn174), 라벤더 꽃수레(hkCart174), 눈 덮인 화산(hkHorizon174), 작은 구역 2곳, 캠프 사람 2명. 새총 맞은 새가 땅보다 낮으면 땅 위로(b15Stun 감싸기) (물가 규칙은 galapagos 재사용, 배경 그림은 ART_ALIAS로 공유) |
 | 13713 | v1.75.0 (`tools/v1750.js`) | 폰 가로 도감 위쪽: head에 style#dh1750(높이 500px 이하만, `html body #dex ...`·!important). 제목 줄 위 여백 4·진행 막대 6px·#dStat/.fl120/.sl126 한 줄(누르면 body.dso1750로 펼침), #dTabs sticky(top var(--dh1750), ResizeObserver로 제목 줄 높이), 내린 채 탭을 바꾸면(capture click → setTimeout) 고르기 줄이 탭 아래 오게 scrollTop. __dbg.DH1750·dexHead1750 |
 | 13775 | v1.76.0 (`tools/v1760.js`) | 들판 그림 별칭: tools/artdedupe.cjs가 sp와 같은 field 그림을 지우고 <head> ART_ALIAS에 '<지역>/field/<id>' → '<지역>/sp/<id>'. 3D 들판 텍스처(texL.load → img.src)·new Image()는 v1.71 src 가로채기로 표를 거침. thumb 감싸 window.artAlias 적용(__th도 다시), document capture 'error'에서 IMG 옛 주소를 남은 주소로 한 번 다시 열기(ART1760.fixed). __dbg.art1760()(fieldAlias·thumbN·thumbBad·loadBad·tex) |
-| 13775 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 13809 | v1.77.0 (`tools/v1770.js`) | 앱 가볍게 6단계(Q4): 눈으로 구분 안 되는 거의 같은 배경 그림 16장을 ART_ALIAS로 연결(`tools/artnear.py`), 땅 무늬 tex_* 59장 768→640(`tools/tex640.py`). 코드 동작은 그대로, `__dbg.LIGHT177` |
+| 13818 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
