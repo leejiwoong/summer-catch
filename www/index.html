@@ -4062,7 +4062,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.67.0';
+const APP_VER='1.68.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -13083,6 +13083,18 @@ function crowd167(){const ids=[...new Set(SPECIES.filter(s=>s.reg&&s.reg!=='rift
   return ids.map(id=>{const E=eReg167(id),C=eReg167(id,3),m=crowdMul167(id);return{id,before:+E.toFixed(1),mul:m,after:+(E-C+C*m).toFixed(1)};});}
 if(window.__dbg)Object.assign(window.__dbg,{CR167,crowd167,crowdMul167,eReg167});
 /* END v1670 */
+/* ================= v1.68.0 앱 가볍게 3단계 =================
+   로드맵 Q4 3단계. 새 지역이 21곳이 되며 APK가 71.8MB로 늘어 목표(60MB 이하)를 넘었어요.
+   그림 1,413장 중 1,390장을 같은 픽셀 크기 그대로 WebP로 다시 저장했어요(tools/art1680.py).
+   - 동물·식물처럼 투명한 그림: 색 품질 72, 투명 가장자리 품질 70.
+     단, 날개·지느러미처럼 반투명한 면이 보이는 면적의 8%를 넘고 투명도가 3단계 넘게 바뀌면 투명도는 손실 없이 그대로(275장).
+   - 땅 무늬·하늘·대표 그림처럼 불투명한 그림: 품질 68.
+   - 5% 넘게 줄고 화질 점수(PSNR)가 34dB(불투명 33dB) 이상일 때만 바꿈 → 풀 무늬 등 23장은 그대로.
+   그림 60.8MB → 48.8MB(약 12.1MB 줄임). 그림 크기(픽셀)·파일 이름·코드 동작은 그대로.
+   저장: 새 칸 없음(저장 v13 그대로). */
+const LIGHT168={qAlpha:72,alphaQ:70,qOpaque:68,files:1413,changed:1390,keepAlpha:275,mbBefore:60.8,mbAfter:48.8};
+if(window.__dbg)Object.assign(window.__dbg,{LIGHT168});
+/* END v1680 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
