@@ -1175,6 +1175,8 @@ try {
         await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('on'), null, { timeout: 30000 }).catch(() => badX.push('보물 카드가 안 사라짐'));
         // 같은 보물이 또 나오면 코인
         if (gotX.v) {
+          // 느린 환경에서는 첫 카드의 show가 남아 있어 아래 기다림이 옛 카드(NEW)를 읽었음(v1.67) → 먼저 숨기고 시작
+          await P(() => __dbg.trCardHide()); await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('show'), null, { timeout: 10000 }).catch(() => {});
           await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, { i: spot.i, id: gotX.v.id });
           await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 90000 }).catch(() => {});
           gotX.dup = await P(id => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { n: s.dig.tr[id] | 0, coins: s.coins, txt: document.querySelector('#tr137').textContent.slice(0, 80) }; }, gotX.v.id);
@@ -2904,8 +2906,13 @@ try {
     await step('성능 측정 모드 (10초)', async () => {
       await goKorea();
       const zn0 = await page.evaluate(() => JSON.stringify(__dbg.save.zn));
+      // 잠수·카드 연출이 끝난 뒤에 시작(바깥 땅 위에서만 쟴요). 시작을 거절하면 이유를 남기고 한 번 더
+      const pre = await until(() => ({ sw: !!__dbg.SW.on, cine: !!__dbg.cine, home: !!(__dbg.HOME && __dbg.HOME.on), anom: !!(__dbg.ANOM && __dbg.ANOM.on), perf: !!__dbg.PERF.on }), null, v => !v.sw && !v.cine && !v.home && !v.anom && !v.perf, 20000);
       await page.evaluate(() => { __dbg.perfRun(10); });
-      const r = await until(() => (__dbg.PERF.res && !__dbg.PERF.on) ? __dbg.PERF.res : null, null, v => !!v, 120000);
+      const started = await until(() => __dbg.PERF.on || !!__dbg.PERF.res, null, v => v, 3000);
+      if (!started) { errs.push('[perf] 시작 안 됨 ' + JSON.stringify(pre) + ' ' + await page.evaluate(() => JSON.stringify({ sw: !!__dbg.SW.on, cine: !!__dbg.cine, reg: __dbg.reg().id }))); await page.evaluate(() => { __dbg.perfRun(10); }); }
+      // 21개 지역을 차례로 지어서 재기 때문에 느린 환경에서는 2분을 넘기도 해요(v1.67: 120초 → 240초)
+      const r = await until(() => (__dbg.PERF.res && !__dbg.PERF.on) ? __dbg.PERF.res : null, null, v => !!v, 240000);
       await sleep(800); await shot('perf');
       const st = await page.evaluate(() => ({ reg: __dbg.reg().id, card: document.querySelector('#perfO').classList.contains('on'), zn: JSON.stringify(__dbg.save.zn), btn: !!document.querySelector('#bPerf') }));
       await page.evaluate(() => document.querySelector('#perfO').classList.remove('on'));
@@ -2957,6 +2964,17 @@ try {
       });
       return { gl, ...r };
     }, i => i.gl > 0 && i.marks > 0 && i.legend && !i.err);
+    // v1.67: 새 지역(★3~★5가 많은 곳)도 처음 다섯 지역만큼 친구가 보이게 ★1~★3 출현을 늘림. 처음 다섯 지역·★4~5는 그대로
+    await step('새 지역 북적이게(출현 밀도)', async () => {
+      const night0 = await page.evaluate(() => { const n = __dbg.isNight; __dbg.setNight(false); return n; });
+      await page.evaluate(() => __dbg.travel('hawaii'));
+      await until(regInfo, null, i => i.reg === 'hawaii' && !i.zk && i.spots > 0);
+      const t = await page.evaluate(() => { const T = __dbg.crowd167(), g = id => T.find(x => x.id === id) || {}; return { hw: g('hawaii'), pt: g('patagonia'), sv: g('savanna'), kr: g('korea'), err: __dbg.CR167.err }; });
+      const n = await until(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'hawaii').length, null, v => v >= 16, 40000);
+      await page.evaluate(n => __dbg.setNight(n), night0);
+      await goKorea();
+      return { ...t, n };
+    }, i => i.hw && i.hw.mul > 1 && i.hw.after > i.hw.before && i.pt.mul > 1 && i.sv.mul === 1 && i.kr.mul === 1 && i.n >= 16 && !i.err);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
