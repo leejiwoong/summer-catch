@@ -2291,7 +2291,9 @@ try {
         }
         await page.setViewportSize({ width: 800, height: 360 }); await sleep(300); await P(() => { const bp = document.querySelector('#bagP'); bp.classList.remove('open'); });
         // 아침이 되면 저절로 접혀요
-        await P(() => __dbg.setNight(false)); await sleep(800);
+        await P(() => __dbg.setNight(false)); await sleep(300);
+        // 느린 러너에서는 프레임 점검이 늦게 돌아요(최대 5초 기다려요, v1.68)
+        await page.waitForFunction(() => !__dbg.LAMP159.on && !__dbg.LAMP159.g, null, { timeout: 5000, polling: 200 }).catch(() => {});
         gotL.dawn = await P(() => ({ on: __dbg.LAMP159.on, g: !!__dbg.LAMP159.g }));
         if (gotL.dawn.on || gotL.dawn.g) badL.push('아침에 접기 ' + JSON.stringify(gotL.dawn));
         // 다시 밤에 펴고 멀리(70m) 가면 접혀요
