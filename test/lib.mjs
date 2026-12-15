@@ -12,7 +12,7 @@ export function serve(root, { indexOverride = null, port = 0 } = {}) {
   const srv = http.createServer((q, r) => {
     let p = decodeURIComponent(q.url.split('?')[0]);
     if (p.endsWith('/')) p += 'index.html';
-    if (p === '/__blank.html') { r.writeHead(200, { 'Content-Type': MT['.html'] }); return r.end('<!doctype html><title>blank</title>'); }
+    if (p === '/__blank.html') { r.writeHead(200, { 'Content-Type': MT['.html'] }); return r.end('<!doctype html><title>blank</title><link rel="icon" href="data:,">'); }
     if (indexOverride && p === '/index.html') { r.writeHead(200, { 'Content-Type': MT['.html'], 'Cache-Control': 'no-store' }); return r.end(indexOverride); }
     const f = path.join(root, p);
     if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
