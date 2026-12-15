@@ -204,6 +204,7 @@ try {
       { n: '태블릿', width: 1024, height: 768 }, { n: '세로 폰', width: 390, height: 844, sa: { top: 36, bottom: 24 } }, { n: '세로 태블릿', width: 800, height: 1280 }];
     const LONG = '🏆 업적 달성! 첫 잠수 · 메뉴 → 업적에서 보상 받기 · 가방에서 삽을 강화하면 더 빨리 깊이 파요';
     const bad = [], seen = new Set(), picks = {};
+    const hbBad = [], hbSeen = new Set(); // v1.70 HUD 버튼 모양 토큰·누름
     const { page, errs, ctx } = await newPage(browser, url, { width: 915, height: 412 });
     try {
       await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
@@ -224,6 +225,8 @@ try {
           const a = await P(() => __dbg.hudAudit1220());
           seen.add(st + '/' + vp.n); if (a.toast) picks[a.toast.at] = (picks[a.toast.at] || 0) + 1;
           if (a.bad.length) bad.push(`${vp.n} ${st}: ${a.bad.slice(0, 4).join(', ')}`);
+          const hb = await P(() => window.__dbg.hudBtnAudit1700 ? __dbg.hudBtnAudit1700() : { bad: ['hudBtnAudit1700 없음'], seen: [] });
+          hb.seen.forEach(i => hbSeen.add(i)); if (hb.bad.length) hbBad.push(`${vp.n} ${st}: ${hb.bad.slice(0, 4).join(', ')}`);
           if (SHOTS && (vp.n === '세로 폰' || vp.n === '20:9 폰')) await page.screenshot({ path: path.join(SHOTS, `hud-${st}-${vp.width}.jpg`), type: 'jpeg', quality: 55 }).catch(() => {});
         }
         await page.setViewportSize({ width: 915, height: 412 });
@@ -276,12 +279,18 @@ try {
           return out; });
         if (c && c.length) bad.push('탭 줄 잘림 ' + c.join(', '));
       }
+      // 상황에 따라 가끔만 뜨는 버튼(도구·날기·배에서 뛰어들기·구역·균열·바다 돌아가기)은 잠깐 보이게 해서 같은 점검을 해요(같은 evaluate 안이라 화면은 안 바뀜)
+      try { const hx = await page.evaluate(() => { const ids = ['bGad', 'fly139', 'bDive', 'bZone', 'bRift', 'seaBack'], keep = ids.map(i => { const e = document.getElementById(i); if (!e) return null; const d = e.style.getPropertyValue('display'); e.style.setProperty('display', i === 'bGad' || i === 'fly139' || i === 'bDive' ? 'grid' : 'block', 'important'); return [e, d]; });
+        const r = __dbg.hudBtnAudit1700(); const sb = document.getElementById('seaBack'), h = sb ? sb.getBoundingClientRect().height : 0; keep.forEach(k => { if (k) { k[0].style.removeProperty('display'); if (k[1]) k[0].style.setProperty('display', k[1]); } }); return { ...r, seaH: h }; });
+        hx.seen.forEach(i => hbSeen.add(i)); if (hx.bad.length) hbBad.push('가끔 뜨는 버튼: ' + hx.bad.slice(0, 4).join(', ')); if (hx.seaH < 47.5) hbBad.push('바다 돌아가기 높이 ' + hx.seaH); } catch (e) { hbBad.push('가끔 뜨는 버튼 ' + e.message.split('\n')[0]); }
       await closeAll();
       const e = errDelta(errs, 0);
       if (e.length) bad.push(`오류 ${e.slice(0, 3).join(' / ')}`);
     } catch (e) { bad.push(e.message.split('\n')[0]); }
     await ctx.close();
     check('HUD 배치: 화면 6종·상황 11가지 안전 영역·겹침·알림 자리·창 탭 줄·가방 자리', !bad.length && seen.size >= 66, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 검사: seen.size, 알림자리: picks }));
+    // v1.70: 모든 HUD 버튼이 토큰 모양(역할 색·아랫단 두께·모서리·Jua)이고 누르면 아랫단 두께만큼 내려감, 목록 밖 입체 버튼 없음 — docs/DESIGN.md 12장
+    check('HUD 버튼 모양: 토큰·누름 표현 같음(화면 6종·상황 11가지)', !hbBad.length && hbSeen.size >= 14, hbBad.length ? hbBad.slice(0, 6).join(' / ') : JSON.stringify({ 버튼: [...hbSeen] }));
 
     // ---------- 1-5) 연출 일관성 (v1.23, D6): 장소 6곳 잡았다 카드 배경·장소 표시, 도감 장소 탭 6개 자세히 보기, 업적 축하 알림 ----------
     {
