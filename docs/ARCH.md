@@ -102,6 +102,7 @@
 | 13086 | v1.68.0 (`tools/v1680.js`) | (그림만 바뀜) 그림 1,390장을 같은 픽셀 크기로 다시 저장(투명 그림 품질 72·투명 가장자리 70, 반투명 면이 넓은 275장은 투명도 손실 없이, 불투명 그림 68; 5% 넘게 줄고 PSNR 34/33dB 이상일 때만, tools/art1680.py). 그림 60.8MB → 48.8MB. tools/v1680.js는 LIGHT168 기록값만 둠 |
 | 13141 | v1.69.0 (`tools/v16900.js`) | 새 지역 뉴질랜드: 친구 15종·잠수 2종, 초록 언덕(NZ_HILLS), 나무고사리 숲·수액 참나무(nzTrees167), 빨간 지붕 산장(nzHut167), 카약 걸이(nzKayak167), 눈 덮인 남알프스와 초록 언덕(nzHorizon167), 작은 구역 2곳, 캠프 사람 2명 (물가 규칙은 galapagos 재사용) |
 | 13229 | v1.70.0 (`tools/v1700.js`) | HUD 버튼 모양 하나로: head에 style#hud1700(--hud-* 토큰, `body #id`·!important로 원래 body 안 CSS를 덮음). 버튼마다 --hb 바탕·--hl 아랫단·--hi 글씨·--hlip 두께·--hdrop 그림자만 정하고 한 규칙으로 그림. 누름 = :active·.pr170(window 캡처 pointerdown, pointerup/cancel/blur에 뗌)에서 translate 두께-2px. 목록 HB1700.ids. 점검 __dbg.hudBtnAudit1700() |
+| 13345 | v1.72.0 (`tools/v1720.js`) | 창 안내 상자·목록 줄 하나로: head에 style#ib1720(--ib-*·--row-* 토큰, `body .cls`·!important). IB1720.box(안내 상자 클래스→그라데이션 색), rows(.qi·.pr·.gi·.mc), heads. 높이 500px 이하: 설명 한 줄 접기(body.ibo-<cls> 토글, document click), whole1720()로 도감·업적·만난 사람 창 전체 스크롤(#dGrid·#achBody flex:none), 사육장은 모든 화면(#pList), .dh sticky. #dd는 MutationObserver로 scrollTop만큼 top/bottom 옮기고 .card.dd1720 스크롤 잠금. 점검 __dbg.dsAudit1720() |
 | 13229 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인

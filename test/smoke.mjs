@@ -211,6 +211,57 @@ try {
     // v1.21 D1: 디자인 토큰(창 모서리·제목 아이콘·버튼 모서리/색/글꼴·시스템 글꼴 없음) — docs/DESIGN.md
     check('디자인 규칙: 창 12개 토큰 밖 값 없음', !dsBad.length && dsSeen.size >= 12, dsBad.length ? dsBad.slice(0, 6).join(' / ') : JSON.stringify({ 창: dsSeen.size }));
     check('아동 사용성: 화면 3종·글자 2종 창별 누르는 영역 48dp·겹침 없음', !bad.length && opened >= 12, bad.length ? bad.slice(0, 6).join(' / ') : JSON.stringify({ 창: opened, 검사: Object.values(seen).reduce((s, v) => s + v, 0) }));
+
+    // v1.72 D1 마무리: 안내 상자·목록 줄·소제목 토큰, 폰 가로에서 설명 접기·목록 틈(창 전체 스크롤), 도감 자세히 보기 자리 (docs/DESIGN.md 13장)
+    const ibBad = [], ibSeen = { box: 0, rows: 0, heads: 0, win: 0 }, ibInfo = {};
+    for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }]) {
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const tag = vp.width + 'x' + vp.height;
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        const au = async st => { await sleep(350); const d = await P(() => window.__dbg.dsAudit1720 ? __dbg.dsAudit1720() : { bad: ['dsAudit1720 없음'], seen: {} }); ibSeen.win++; for (const k of ['box', 'rows', 'heads']) ibSeen[k] += d.seen[k] || 0; if (d.bad.length) ibBad.push(`${tag} ${st}: ${d.bad.join(', ')}`); };
+        const open = async id => { await closeAll(); await P(i => document.getElementById(i)?.click(), id); await sleep(400); };
+        for (const id of ['bQuest', 'bPet', 'bAch', 'bMet']) { await open(id); await au(id); }
+        await open('bShop');
+        const nT = await P(() => [...document.querySelectorAll('#shop .tabs button')].filter(b => b.offsetParent).length);
+        for (let i = 0; i < nT; i++) { await P(i => [...document.querySelectorAll('#shop .tabs button')].filter(b => b.offsetParent)[i].click(), i); await au('장비점' + i); }
+        await open('bDex');
+        const dTab = r => P(r => [...document.querySelectorAll('#dex button[data-r]')].find(b => b.dataset.r === r)?.click(), r);
+        for (const r of ['korea', 'rift', 'home', 'under', 'deep', 'shiny']) { await dTab(r); await au('도감 ' + r); }
+        if (vp.height <= 500) {
+          // 접힌 설명 눌러 펼치기 → 다른 탭 다녀와도 그대로 → 다시 눌러 접기
+          await dTab('under'); await sleep(300);
+          const h = [await P(() => document.querySelector('#dGrid .undIntro small')?.offsetHeight)];
+          await page.click('#dGrid .undIntro', { position: { x: 30, y: 12 } }); await sleep(250);
+          h.push(await P(() => document.querySelector('#dGrid .undIntro small')?.offsetHeight));
+          await dTab('deep'); await sleep(250); await dTab('under'); await sleep(250);
+          h.push(await P(() => document.querySelector('#dGrid .undIntro small')?.offsetHeight));
+          await page.click('#dGrid .undIntro', { position: { x: 30, y: 12 } }); await sleep(250);
+          h.push(await P(() => document.querySelector('#dGrid .undIntro small')?.offsetHeight));
+          ibInfo.toggle = h;
+          if (!(h[0] < h[1] && h[2] === h[1] && h[3] === h[0])) ibBad.push(`${tag} 안내 상자 펼치기·접기 ${h.join('/')}`);
+          // 창을 내린 채 친구 자세히 보기 → 보이는 자리에 열림, 닫으면 스크롤 그대로
+          await dTab('korea'); await sleep(300);
+          await P(() => { document.querySelector('#dex>.card').scrollTop = 420; }); await sleep(250);
+          const pick = await P(() => { const c = document.querySelector('#dex>.card').getBoundingClientRect(); const lo = c.top + 80, hi = c.bottom - 20; const d = [...document.querySelectorAll('#dGrid .dc')].find(e => { const r = e.getBoundingClientRect(); return r.bottom > lo + 40 && r.top < hi - 40; }); if (!d) return null; const r = d.getBoundingClientRect(), x = r.left + r.width / 2, y = (Math.max(r.top, lo) + Math.min(r.bottom, hi)) / 2, h = document.elementFromPoint(x, y); return { x, y, hit: !!(h && h.closest('.dc') === d), hs: h ? (h.id || h.className || h.tagName) + '' : null }; });
+          for (let k = 0; k < 3 && pick; k++) { await page.mouse.click(pick.x, pick.y); if (await page.waitForFunction(() => document.getElementById('dd').classList.contains('on'), null, { timeout: 3000 }).then(() => true, () => false)) break; }
+          await sleep(300);
+          const dd = await P(() => { const dd = document.getElementById('dd'), c = document.querySelector('#dex>.card'); const r = dd.getBoundingClientRect(), cr = c.getBoundingClientRect(); const x = document.getElementById('bDdX').getBoundingClientRect(); const hit = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { on: dd.classList.contains('on'), top: Math.round(r.top - cr.top), st: c.scrollTop, xHit: !!(hit && hit.closest('#bDdX')) }; });
+          await P(() => document.getElementById('bDdX').click()); await sleep(250);
+          dd.after = await P(() => ({ on: document.getElementById('dd').classList.contains('on'), st: document.querySelector('#dex>.card').scrollTop, dexOn: document.getElementById('dex').classList.contains('on') }));
+          dd.pick = pick; ibInfo.dd = dd;
+          if (!(dd.on && Math.abs(dd.top) <= 2 && dd.st > 100 && dd.xHit && !dd.after.on && dd.after.dexOn && dd.after.st === dd.st)) ibBad.push(`${tag} 친구 자세히 보기 자리 ${JSON.stringify(dd)}`);
+        }
+        const e = errDelta(errs, 0);
+        if (e.length) ibBad.push(`${tag} 오류 ${e.slice(0, 3).join(' / ')}`);
+      } catch (e) { ibBad.push(`${tag} ${e.message.split('\n')[0]}`); }
+      await ctx.close();
+    }
+    check('안내 상자·목록 줄 하나로: 토큰·폰 가로 설명 접기·목록 틈·자세히 보기 자리', !ibBad.length && ibSeen.box >= 10 && ibSeen.rows >= 100 && ibSeen.heads >= 6, ibBad.length ? ibBad.slice(0, 6).join(' / ') : JSON.stringify({ ...ibSeen, ...ibInfo }));
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
