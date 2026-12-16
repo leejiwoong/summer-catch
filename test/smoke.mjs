@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기(v1.90~, 약 3분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -780,6 +780,10 @@ try {
       await ctx.close();
       check(`지역 퀴즈 도장 (v1.89) ${vp.width}x${vp.height}: 지역 친구로 3문제·다 맞히면 도장 🪙20 ✨1(처음 한 번)·오늘의 퀴즈와 따로·그만하기·버튼 48px`, !gBad.length, gBad.length ? gBad.slice(0, 5).join(' / ') : JSON.stringify(gInfo));
     }
+  }
+
+  // ---------- 1-3c) 7부 (v1.93): 6부가 로컬 10분 제한에 가까워져(459초) v1.90 이후 사육장 이름·친구 카드·지역 도장 바로 가기 점검을 7부로 나눠요 ----------
+  if (!QUICK && (!PART || PART === 7)) {
     // v1.90 사육장 친구 이름 짓기: ✏️ 버튼 → 추천 이름 누르기·직접 쓰기(6글자·거르기), 줄 제목 이름, 수조 💚 이름표, 이름 있는 친구 놓아주기는 한 번 더 확인, 길잡이·업적, 저장 v13
     for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
       const nBad = [], nInfo = {};
@@ -845,7 +849,10 @@ try {
         const chip = () => P(() => { const el = document.querySelector('#nb191'); if (!el) return { on: false }; const r = el.getBoundingClientRect(), g = el.querySelector('.go'), x = el.querySelector('.x');
           return { on: el.classList.contains('on'), baby: el.classList.contains('baby'), t: el.innerText.replace(/\n/g, ' '), small: [g, x].filter(b => b.offsetWidth < 48 || b.offsetHeight < 48).length, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, uid: __dbg.NB191.cur && __dbg.NB191.cur.uid }; });
         const keep = async () => { await clo(); await P(() => { const sp = __dbg.SPI.strider; __dbg.openCatch({ sp, size: (sp.min + sp.max) / 2, rare: false }); }); await sleep(300);
-          await P(() => document.querySelector('#bKeep').click()); await page.waitForFunction(() => __dbg.NB191.cur || __dbg.NB191.skipC, null, { timeout: 5000 }).catch(() => {}); await sleep(400); return chip(); };
+          await P(() => document.querySelector('#bKeep').click()); await page.waitForFunction(() => __dbg.NB191.cur || __dbg.NB191.skipC, null, { timeout: 5000 }).catch(() => {});
+          // v1.93: 느린 CI에서는 시작 직후 연출·다른 창으로 paused()라 쪽지가 숨어 있을 수 있어요(#228) → 쪽지를 기다릴 땐 다른 창을 닫으며 켜질 때까지(30초)
+          if (!(await P(() => __dbg.NB191.skipC))) await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return !__dbg.NB191.cur || document.querySelector('#nb191').classList.contains('on'); }, null, { timeout: 30000, polling: 300 }).catch(() => {});
+          await sleep(400); return chip(); };
         // 잡은 친구 쪽지
         const k1 = await keep();
         if (!k1.on || k1.baby || !/소금쟁이/.test(k1.t) || k1.small || !k1.in) bBad.push('잡은 친구 쪽지 ' + JSON.stringify(k1));
@@ -937,6 +944,45 @@ try {
       } catch (e) { cBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`친구 카드 (v1.92) ${vp.width}x${vp.height}: 이름 누르면 카드·호감도 테두리·◀▶·모두 보기·✏️·Esc·업적·길잡이·저장 그대로·버튼 48px`, !cBad.length, cBad.length ? cBad.slice(0, 5).join(' / ') : JSON.stringify(cInfo));
+    }
+    // v1.93 지역 도장 바로 가기: 퀴즈 진행 점 줄 오른쪽 '🗺️ 도장 n/m ▾'(48px·화면 안) → 누르면 도장 줄이 화면 안으로·반짝, 지금 있는 지역이 맨 앞 '📍 지금 여기', 지역 퀴즈 중엔 버튼 없음, 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const jBad = [], jInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const snap = () => P(() => localStorage.getItem('summer-catch-v1'));
+        // 한국(친구 3종+ 지역)에서 퀴즈 탭 열기 — 느린 CI에선 paused()면 openDex가 조용히 안 열려서 다른 창 닫으며 다시 열어요
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 60000 });
+        await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on') && document.querySelector('#dTabs button.on')?.dataset.r === 'qz187' && document.querySelector('#dGrid button.qzRj193')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'dex') o.classList.remove('on'); }); __dbg.openQz187(); return false; }, null, { timeout: 60000, polling: 700 });
+        await sleep(400);
+        const before = await snap();
+        const pos = () => P(() => { const g = document.querySelector('#dGrid'), b = g.querySelector('.qzRg189'), j = g.querySelector('button.qzRj193'), r = j && j.getBoundingClientRect(), br = b && b.getBoundingClientRect();
+          return { t: j && j.textContent, w: j && j.offsetWidth, h: j && j.offsetHeight, jin: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, bt: br && Math.round(br.top), bb: br && Math.round(br.bottom), ih: innerHeight,
+            first: g.querySelector('.qzRgl189 button')?.dataset.qz189, here: g.querySelector('.qzRgl189 button.here193')?.dataset.qz189 || null }; });
+        const a = await pos(); jInfo.a = a;
+        if (!/도장 \d+\/\d+/.test(a.t || '') || a.w < 48 || a.h < 48 || !a.jin) jBad.push('버튼 ' + JSON.stringify(a));
+        if (a.first !== 'korea' || a.here !== 'korea') jBad.push('지금 여기 ' + JSON.stringify(a));
+        await page.click('#dGrid button.qzRj193');
+        await page.waitForFunction(() => { const b = document.querySelector('#dGrid .qzRg189'); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 60; }, null, { timeout: 5000 }).catch(() => {});
+        const b = await pos(); const pl = await P(() => ({ pl: document.querySelector('#dGrid .qzRg189').classList.contains('pl193'), n: __dbg.QJ193.n, err: __dbg.QJ193.err })); jInfo.b = [b.bt, b.bb, b.ih];
+        if (!(b.bt >= 0 && b.bt < b.ih - 60) || !pl.pl || pl.n < 1 || pl.err) jBad.push('바로 가기 ' + JSON.stringify({ b, pl }));
+        await P(() => document.querySelector('#dGrid .qzRgl189 button[data-qz189="korea"]').click()); await sleep(300);
+        const r1 = await P(() => ({ reg: __dbg.QZ189.reg, j: !!document.querySelector('#dGrid button.qzRj193') }));
+        if (r1.reg !== 'korea' || r1.j) jBad.push('지역 퀴즈 중 ' + JSON.stringify(r1));
+        await P(() => document.querySelector('#dGrid button[data-qz189b]').click()); await sleep(300);
+        if (!(await P(() => !!document.querySelector('#dGrid button.qzRj193')))) jBad.push('그만하기 뒤 버튼 없음');
+        const ds = await P(() => __dbg.dsAudit1720().bad); if (ds.length) jBad.push('디자인 ' + JSON.stringify(ds).slice(0, 200));
+        if (before !== (await snap())) jBad.push('저장 바뀜');
+        const e = errDelta(errs, 0);
+        if (e.length) jBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { jBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`지역 도장 바로 가기 (v1.93) ${vp.width}x${vp.height}: 🗺️ 도장 n/m 버튼 48px·화면 안·누르면 도장 줄로·반짝·지금 여기 맨 앞·지역 퀴즈 중엔 없음·저장 그대로`, !jBad.length, jBad.length ? jBad.slice(0, 5).join(' / ') : JSON.stringify(jInfo));
     }
   }
 
