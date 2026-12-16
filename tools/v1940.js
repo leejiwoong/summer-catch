@@ -5,6 +5,7 @@
    - 사육장 위쪽 💭 줄에 오늘 부탁·진행(n/목표)·바로 가기 버튼, 수조 속 그 친구 머리 위에 💭(다 들어주면 🎁).
    - 다 들어주면 '🎁 고마움 받기' → 그 친구 호감도 +8(친구 카드 🥈·🥇로 가는 길), 🪙40 ✨1. 하루 한 번.
    - 들판에서 부탁을 다 들어주면 알림과 사육장 버튼 점. 미션 창 다음 목표 길잡이에 '💭 오늘의 친구 부탁'.
+   - 이름 지은 친구가 없으면 💭 줄은 숨어요.
    - 업적 '부탁 들어주기'(10번, 🪙150 ✨3, 칭호 '다정한 친구').
    - 저장: 형식 v13 그대로. 부탁에 무언가를 했을 때만 save.trk.fw {d,u,k,n,got}와 save.trk.fwN(들어준 횟수)을 써요.
      보기만 할 때(사육장·길잡이)는 저장을 읽기만 해요.
@@ -51,7 +52,8 @@ function fwRow194(){const ps=$('#pets .pstat');if(!ps)return;let el=document.get
       else if(k==='nm'){const u=fwNamed194().length?null:(save.pets[0]&&save.pets[0].uid);if(u!=null){pcTank192(u);nmOpen190(u);}}
     }catch(err){FW194.err=FW194.err||String(err&&err.stack||err);}});}
   const w=fwToday194();
-  if(!w){if(save.pets.length){el.className='nm';el.style.display='';el.innerHTML=`<span class="fwB194">💭</span><div class="fwT194"><b>친구에게 이름을 지어 주면</b><small>이름 지은 친구가 하루 한 번 부탁을 해요 · 들어주면 호감도가 쑥!</small></div><button data-fw194="nm">✏️ 이름</button>`;}else el.style.display='none';return;}
+  /* 이름 지은 친구가 없으면 줄을 숨겨요(폴드·태블릿에서 첫 친구 놓아주기 버튼이 스크롤 없이 보이게 — v1.36 점검) */
+  if(!w){el.style.display='none';return;}
   const K=FWK194[w.k],nm=w.p?w.p.nm:'친구',ready=!w.got&&w.n>=w.g;el.style.display='';el.className='k-'+w.k+(w.got?' got':ready?' ready':'');
   let img='';try{img=w.p?pcImg192(w.p):'';}catch(e){}
   const same=w.p&&vvSp&&vvSp.id===w.p.id;
@@ -116,5 +118,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes fwGet194{50%{transform:scale(1.06)}}
 #fw194 button:active{translate:0 2px;box-shadow:none}
 #bFeed.fwP194{animation:fwGet194 .8s ease-in-out 4}
+@media (max-height:720px){#fw194{min-height:48px;margin:4px 0;padding:3px 6px 3px 4px}.fwB194{flex-basis:40px;width:40px;height:40px}.fwB194 img{width:36px;height:36px}.fwT194 b{font-size:15px}}
 @media (max-width:520px){#fw194 button{max-width:38%;padding:0 8px;font-size:14px}.fwT194 small{font-size:12px}}
 </style>`);
