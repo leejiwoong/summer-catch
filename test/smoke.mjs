@@ -169,6 +169,8 @@ try {
       info.target = await page.evaluate(() => __dbg.FH.c.sp.id);
       // 친구 1.4m 앞으로 옮겨 바라보고 잡기 (느린 CI라 걷기 대신 순간 이동)
       for (let k = 0; k < 8 && !(await page.isVisible('#catch.on')); k++) {
+        // 같은 친구를 세 번 못 잡으면(나무줄기 뒤에 가리거나 느린 CI) 그 친구를 치워 도우미가 새 친구를 고르게 해요(v1.86)
+        if (k && k % 3 === 0) { info.swap = (info.swap || 0) + 1; await page.evaluate(() => { const c = __dbg.FH.c; if (c && !c.gone) __dbg.removeCreature(c); }); await sleep(2000); }
         // 놓쳐서 친구가 사라졌으면 도우미가 새 친구를 고를 때까지 기다려요
         await page.waitForFunction(() => __dbg.FH.c && !__dbg.FH.c.gone, null, { timeout: 20000 }).catch(() => {});
         // 시험에서는 친구가 도망가지 않게(튜토리얼 친구와 같은 방식) 하고, 1.4m 앞으로 옮겨 친구 쪽을 계속 바라봐요
@@ -181,6 +183,7 @@ try {
         await page.waitForSelector('#catch.on', { timeout: 9000 }).catch(() => {});
         if (await page.isVisible('#mg.on')) { info.mg = 1; break; }
       }
+      info.last = await page.evaluate(() => __dbg.FH.c && __dbg.FH.c.sp.id).catch(() => null);
       info.caught = await page.isVisible('#catch.on');
       if (info.caught) {
         await sleep(600);
@@ -595,6 +598,51 @@ try {
       } catch (e) { wBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('사진 미션·관찰 일기 (v1.85) 800x360: 바로가기·서로 다른 친구만 세기·보상·날짜별 일기 줄·카드 시간', !wBad.length, wBad.length ? wBad.slice(0, 5).join(' / ') : JSON.stringify(wInfo));
+    }
+
+    // v1.86 내 사진이 도감 친구 카드에: 카드 📷 배지·자세히 보기 '내가 찍은 사진' 줄(못 잡은 친구 안내)·크게 보기 📖 도감 버튼 → 그 친구 자세히 보기
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const xBad = [], xInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const ids = await P(() => { const s = __dbg.save, S = __dbg.SPI, ks = Object.keys(S).filter(k => S[k].reg === 'korea'); s.gear.own.bino = 1;
+          const A = ks.find(k => s.dex[k]), B = ks.find(k => !s.dex[k]); const c = document.createElement('canvas'); c.width = 360; c.height = 206; const g = c.getContext('2d'); g.fillStyle = '#4a8a3a'; g.fillRect(0, 0, 360, 206); g.fillStyle = '#e33'; g.fillRect(150, 80, 60, 40); const im = c.toDataURL('image/jpeg', .72), n = Date.now();
+          localStorage.removeItem(__dbg.phKey184()); __dbg.phPut184([{ t: n - 3 * 864e5, reg: 'korea', rn: '한국 시골', sp: A, d: 12, img: im }, { t: n - 864e5, reg: 'korea', rn: '한국 시골', sp: B, d: 22, night: true, img: im }, { t: n - 3600e3, reg: 'korea', rn: '한국 시골', img: im }, { t: n - 60e3, reg: 'korea', rn: '한국 시골', sp: A, d: 8, img: im }]);
+          return { A, B, An: S[A].name }; });
+        // 한국 도감 (열릴 때까지 다시 누르기)
+        await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on') && document.querySelector('#dTabs button.on')?.dataset.r === 'korea') return true; if (document.querySelector('#dex').classList.contains('on')) { document.querySelector('#dTabs [data-r="korea"]')?.click(); return false; } document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bDex').click(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        const gr = await P(ids => { const g = id => document.querySelector(`#dGrid .dc[data-s="${id}"] .ph186`); const a = g(ids.A), b = g(ids.B), r = a && a.getBoundingClientRect(), pr = a && a.closest('.ph').getBoundingClientRect(); return { A: a && a.textContent, B: b && b.textContent, n: __dbg.X186.badges, inside: !!(r && r.right <= pr.right + 1 && r.bottom <= pr.bottom + 1 && r.left >= pr.left - 1) }; }, ids);
+        xInfo.grid = gr;
+        if (gr.A !== '📷2' || gr.B !== '📷1' || gr.n !== 2 || !gr.inside) xBad.push('카드 배지 ' + JSON.stringify(gr));
+        const dA = await P(id => { document.querySelector(`#dGrid .dc[data-s="${id}"]`).click(); const w = document.querySelector('#ddPh186'); const bs = [...w.querySelectorAll('.ph186r button')]; return { dd: document.querySelector('#dd').classList.contains('on'), n: bs.length, small: bs.filter(b => b.offsetWidth < 48 || b.offsetHeight < 48).length, hint: !!w.querySelector('.ph186h'), t: w.querySelector('b')?.textContent }; }, ids.A);
+        xInfo.ddA = dA;
+        if (!dA.dd || dA.n !== 2 || dA.small || dA.hint || !/2장/.test(dA.t || '')) xBad.push('자세히 보기 사진 줄 ' + JSON.stringify(dA));
+        const vw = await P(() => { document.querySelector('#ddPh186 .ph186r button').click(); const v = document.querySelector('#phV184'); return { on: v.classList.contains('on'), bs: [...v.querySelectorAll('.pb button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent, w: Math.round(r.width), h: Math.round(r.height), out: r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight + 0.5 }; }) }; });
+        xInfo.view = vw.bs.map(b => b.w + 'x' + b.h);
+        if (!vw.on || vw.bs.length !== 3 || vw.bs[0].t !== '📖 도감' || vw.bs.some(b => b.h < 48 || b.w < 48 || b.out)) xBad.push('크게 보기 버튼 ' + JSON.stringify(vw));
+        const bk = await P(() => { document.querySelector('#phV184 [data-pv186]').click(); return { view: document.querySelector('#phV184').classList.contains('on'), dd: document.querySelector('#dd').classList.contains('on'), nm: document.querySelector('#ddName').textContent }; });
+        if (bk.view || !bk.dd || bk.nm !== ids.An) xBad.push('같은 친구 도감으로 ' + JSON.stringify(bk));
+        // 사진 탭 → 못 잡은 친구 사진 → 📖 도감 → 그 친구 자세히 보기(안내 줄)
+        const dB = await P(id => { document.querySelector('#dd').classList.remove('on'); const t = __dbg.phList184().find(p => p.sp === id).t; __dbg.phView186(t); document.querySelector('#phV184 [data-pv186]').click();
+          const w = document.querySelector('#ddPh186'); return { dd: document.querySelector('#dd').classList.contains('on'), tab: document.querySelector('#dTabs button.on')?.dataset.r, nm: document.querySelector('#ddName').textContent, hint: !!(w && w.querySelector('.ph186h')), n: w ? w.querySelectorAll('.ph186r button').length : -1, last: __dbg.X186.lastStrip }; }, ids.B);
+        xInfo.ddB = { tab: dB.tab, n: dB.n, hint: dB.hint };
+        if (!dB.dd || dB.tab !== 'korea' || !/\?\?\?/.test(dB.nm) || !dB.hint || dB.n !== 1 || !dB.last || dB.last.id !== ids.B) xBad.push('못 잡은 친구 도감으로 ' + JSON.stringify(dB));
+        // 사진 없는 친구는 줄이 숨고, 디자인 규칙 그대로
+        const nn = await P(ids => { document.querySelector('#dd').classList.remove('on'); const c = [...document.querySelectorAll('#dGrid .dc[data-s]')].find(b => b.dataset.s !== ids.A && b.dataset.s !== ids.B); if (!c) return { no: 1 }; c.click(); const w = document.querySelector('#ddPh186'); return { disp: w && getComputedStyle(w).display, ds: __dbg.dsAudit1720().bad, err: __dbg.X186.err || __dbg.PH184.err }; }, ids);
+        if (nn.no || nn.disp !== 'none' || nn.ds.length || nn.err) xBad.push('사진 없는 친구 ' + JSON.stringify(nn));
+        const sv = await P(() => { const j = localStorage.getItem('summer-catch-v1'); return { v: JSON.parse(j).v, img: j.includes('data:image') }; });
+        if (sv.v !== 13 || sv.img) xBad.push('저장 ' + JSON.stringify(sv));
+        await P(() => localStorage.removeItem(__dbg.phKey184()));
+        const e = errDelta(errs, 0);
+        if (e.length) xBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { xBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`도감 친구 카드 사진 (v1.86) ${vp.width}x${vp.height}: 카드 📷 배지·내가 찍은 사진 줄·못 잡은 친구 안내·📖 도감 버튼`, !xBad.length, xBad.length ? xBad.slice(0, 5).join(' / ') : JSON.stringify(xInfo));
     }
   }
 
