@@ -354,6 +354,66 @@ try {
       }
       check('관찰 기록 도감 탭: 그림 카드·가방·길잡이에서 열림·자세히 보기(v1.79)', !obBad.length, obBad.length ? obBad.slice(0, 4).join(' / ') : JSON.stringify(obInfo));
     }
+
+    // v1.82 탐험 미션: 쌍안경이 있으면 일일 미션 하나가 탐험 미션(쌍안경 없으면 예전과 같은 미션), 미션 창 바로가기(낮 '밤 되기'·밤 '쌍안경'), 살펴보기·눈빛 만남으로 진행, 보상, 밤 알림
+    {
+      const xBad = [], xInfo = {};
+      const vp = { width: 800, height: 360 };
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll();
+        // 고르기: 쌍안경 없으면 예전 함수와 같은 미션, 있으면 셋째가 탐험 미션
+        const pk = await P(() => ({ no: __dbg.qPick182(false, false), orig: __dbg.qPick182(false, true), own: __dbg.qPick182(true, false), K: __dbg.QX182.map(m => m.k) }));
+        xInfo.pick = pk;
+        if (pk.no.join() !== pk.orig.join() || pk.no.length !== 3 || pk.no.some(k => pk.K.includes(k.split(':')[0]))) xBad.push('쌍안경 없을 때 미션 ' + JSON.stringify(pk));
+        if (pk.own.length !== 3 || pk.own.filter(k => pk.K.includes(k.split(':')[0])).length !== 1 || !pk.K.includes(pk.own[2].split(':')[0]) || pk.own.slice(0, 2).join() !== pk.orig.slice(0, 2).join()) xBad.push('쌍안경 있을 때 미션 ' + JSON.stringify(pk));
+        // 쌍안경 + 오늘 미션 셋째 = 밤 쌍안경 2마리, 낮
+        await P(() => { const s = __dbg.save; s.gear.own.bino = 1; s.q.day = 'x'; __dbg.qEnsure(); s.q.list[2] = { k: 'nbino', g: 2, n: 0, c: false }; __dbg.setNight(false); });
+        await page.waitForFunction(() => { if (document.querySelector('#quest').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bQuest').click(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        const b1 = await P(() => { const b = document.querySelector('#qBody button[data-q182]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { t: b.textContent, w: b.offsetWidth, h: b.offsetHeight, x: r.x + r.width / 2, y: r.y + r.height / 2, dis: b.disabled, ds: __dbg.dsAudit1720().bad.length }; });
+        xInfo.day = b1;
+        if (!b1 || b1.t !== '🌙 밤 되기' || b1.h < 48 || b1.w < 48 || b1.dis || b1.ds) xBad.push('낮 바로가기 ' + JSON.stringify(b1));
+        if (b1) {
+          await sleep(200); await page.mouse.click(b1.x, b1.y);
+          await page.waitForFunction(() => document.body.classList.contains('bino134'), null, { timeout: 8000 }).catch(() => {});
+          const g = await P(() => ({ night: __dbg.night178, bino: document.body.classList.contains('bino134'), quest: document.querySelector('#quest').classList.contains('on'), go: __dbg.X182.go }));
+          xInfo.go = g;
+          if (!g.night || !g.bino || g.quest || g.go < 1) xBad.push('밤 되기 누름 ' + JSON.stringify(g));
+          const nt = await page.waitForFunction(() => __dbg.X182.night >= 1 ? __dbg.X182.lastNight : null, null, { timeout: 5000 }).then(h => h.jsonValue(), () => null);
+          if (!nt || !/밤에 쌍안경으로 친구 2마리/.test(nt)) xBad.push('밤 알림 ' + JSON.stringify(nt));
+        }
+        // 살펴보기 2마리(같은 친구 두 번은 한 번) → 완료 → 받기
+        const sp = await P(() => { const C = __dbg.crs().filter(c => !c.gone && !c.tut); const a = C[0], b = C[1]; __dbg.look182ev(a); __dbg.look182ev(a); const n1 = __dbg.save.q.list[2].n; __dbg.look182ev(b); return { n1, n2: __dbg.save.q.list[2].n }; });
+        xInfo.spot = sp;
+        if (sp.n1 !== 1 || sp.n2 !== 2) xBad.push('살펴보기 진행 ' + JSON.stringify(sp));
+        await P(() => __dbg.binoOff134(true)); await closeAll();
+        await page.waitForFunction(() => { if (document.querySelector('#quest').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bQuest').click(); return false; }, null, { timeout: 30000, polling: 700 }).catch(() => {});
+        const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins, s0 = __dbg.save.stars; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c, go: !!document.querySelector('#qBody button[data-q182]') }; });
+        xInfo.claim = cl;
+        if (cl.no || cl.dc !== 70 || !cl.c) xBad.push('보상 받기 ' + JSON.stringify(cl));
+        await closeAll();
+        // 눈빛 미션: 밤 바로가기 이름은 '쌍안경', 만나면 진행(같은 개체 한 번)
+        await P(() => { __dbg.save.q.list[1] = { k: 'eyeF', g: 1, n: 0, c: false }; __dbg.renderQuest(); });
+        const b2 = await P(() => { const b = document.querySelector('#qBody button[data-q182]'); return b ? b.textContent : null; });
+        if (b2 !== '🔭 쌍안경') xBad.push('밤 바로가기 이름 ' + JSON.stringify(b2));
+        const ew = await P(() => { const c = __dbg.crs().find(c => !c.gone && c.sp); __dbg.eyeWin181(c); const n1 = __dbg.save.q.list[1].n; __dbg.eyeWin181(c); return { n1, n2: __dbg.save.q.list[1].n }; });
+        xInfo.eye = ew;
+        if (ew.n1 !== 1 || ew.n2 !== 1) xBad.push('눈빛 만남 진행 ' + JSON.stringify(ew));
+        const sv = await P(() => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: s.v, k: s.q.list.map(m => m.k + ':' + m.n + (m.c ? 'c' : '')).join(), err: __dbg.X182.err }; });
+        xInfo.saved = sv;
+        if (sv.v !== 13 || sv.k.indexOf('eyeF:1') < 0 || sv.k.indexOf('nbino:2c') < 0 || sv.err) xBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) xBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { xBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('탐험 미션 (v1.82): 쌍안경 있으면 일일 미션 하나·바로가기·살펴보기/눈빛 진행·보상·밤 알림', !xBad.length, xBad.length ? xBad.slice(0, 5).join(' / ') : JSON.stringify(xInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
@@ -1047,6 +1107,8 @@ try {
           await page.waitForFunction(() => __dbg.B178.lastK > 1.5 && document.body.classList.contains('bn178'), null, { timeout: 20000, polling: 300 }).catch(() => {});
           gotN.on = await P(() => ({ k: __dbg.B178.lastK, cls: document.body.classList.contains('bn178'), zt: document.querySelector('#binoT').textContent, night: __dbg.night178 }));
           if (!(gotN.on.k >= 2) || !gotN.on.cls || !/🌙/.test(gotN.on.zt)) badB.push('밤 달빛 렌즈 ' + JSON.stringify(gotN.on));
+          // v1.82 탐험 미션: 실제로 겨눠 살펴보면 '쌍안경으로 살펴보기'·'밤에 쌍안경으로 살펴보기'가, 눈빛을 따라 만나면 '눈빛 따라가기'가 올라가요(목표 9라 끝나지 않음)
+          await P(() => { __dbg.save.q.list = [{ k: 'bino', g: 9, n: 0, c: false }, { k: 'nbino', g: 9, n: 0, c: false }, { k: 'eyeF', g: 9, n: 0, c: false }]; });
           gotN.n0 = await P(() => __dbg.obsN178());
           // 밤에도 머무는(낮 전용 아님) 땅 친구를 골라요: 낮 친구는 밤이 되면 떠나고, 나는 친구는 가운데에서 금방 벗어나요
           gotN.cr = await P(() => { const pl = __dbg.player; const o = __dbg.crs().filter(c => !c.gone && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fly' && c.sp.time !== 'day' && !(c.h127 && c.h127.hid) && !(__dbg.save.trk.obs || {})[c.sp.id]).map(c => ({ c, d: Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z) })).filter(o => o.d > 8 && o.d < 45).sort((a, b) => a.d - b.d)[0];
@@ -1056,6 +1118,8 @@ try {
             await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } return !!(__dbg.save.trk.obs || {})[id]; }, gotN.cr.id, { timeout: 40000, polling: 300 }).catch(() => {});
             gotN.obs = await P(id => ({ has: !!(__dbg.save.trk.obs || {})[id], n: __dbg.obsN178(), saved: !!((JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).obs || {})[id] }), gotN.cr.id);
             if (!gotN.obs.has || !gotN.obs.saved || gotN.obs.n < 1) badB.push('관찰 기록 ' + JSON.stringify(gotN));
+            gotN.q182 = await P(() => __dbg.save.q.list.map(m => m.k + ':' + m.n).join());
+            if (gotN.obs.has && !/bino:[1-9],nbino:[1-9]/.test(gotN.q182)) badB.push('탐험 미션 살펴보기(v1.82) ' + gotN.q182);
             // v1.80 밤 눈빛: 겨눈 친구(밤에 깨어 있는 땅 친구)의 눈이 렌즈 안에서 반짝이고, 위쪽에 '반짝이는 눈 n'
             await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } const e = __dbg.eye180(); return e.list.some(x => x.id === id) && e.vis >= 1 && e.cls; }, gotN.cr.id, { timeout: 20000, polling: 300 }).catch(() => {});
             gotN.eye = await P(id => { const e = __dbg.eye180(); return { n: e.n, vis: e.vis, has: e.list.some(x => x.id === id), cls: e.cls, txt: e.txt, gone: !!(window.__t178 && window.__t178.gone) }; }, gotN.cr.id);
@@ -1076,6 +1140,8 @@ try {
                   gotN.efWin = await P(() => ({ ...__dbg.eyeF181(), coins: __dbg.save.coins, saved: (JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).eyeF | 0 }));
                   if (gotN.efWin.last === 'ok' && (gotN.efWin.n !== gotN.efC0.n + 1 || gotN.efWin.saved !== gotN.efWin.n || gotN.efWin.coins - gotN.efC0.c < 15 || gotN.efWin.cls)) badB.push('눈빛 따라가 만나기 ' + JSON.stringify(gotN.efWin));
                   if (gotN.efWin.last !== 'ok' && gotN.efWin.last !== 'lost') badB.push('눈빛 따라가 만나기 끝 ' + JSON.stringify(gotN.efWin));
+                  gotN.q182e = await P(() => __dbg.save.q.list.map(m => m.k + ':' + m.n).join());
+                  if (gotN.efWin.last === 'ok' && !/eyeF:[1-9]/.test(gotN.q182e)) badB.push('탐험 미션 눈빛(v1.82) ' + gotN.q182e);
                 }
                 await P(() => __dbg.binoOn134());
               }
