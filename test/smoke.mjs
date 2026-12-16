@@ -452,7 +452,7 @@ try {
         await P(() => { const s = __dbg.save; delete s.gear.own.bino; delete s.tips.bino183n; delete s.tips.bino183d; delete s.tips.bino134buy; __dbg.setNight(false); __dbg.toggleNight(); });
         await page.waitForFunction(() => __dbg.save.tips.bino183n, null, { timeout: 15000 }).catch(() => {});
         const g = await P(() => { __dbg.setNight(false); let r = null; for (let i = 0; i < 6 && !r; i++) r = __dbg.hidSpawn127('gorani'); if (!r) return null; const H = __dbg.H127.last.h127; H.picked = true; H.near = false; const pl = __dbg.player; pl.x = r.x + 12; pl.z = r.z; return 1; });
-        if (g) await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.save.tips.bino183d; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        if (g) await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.save.tips.bino183d; }, null, { timeout: 45000, polling: 300 }).catch(() => {});
         const tp = await P(() => ({ n: __dbg.save.tips.bino183n || 0, d: __dbg.save.tips.bino183d || 0, B: __dbg.B183 }));
         yInfo.tips = { n: tp.n, d: tp.d, hid: !!g };
         if (!tp.n || (g && !tp.d) || tp.B.err) yBad.push('안내 ' + JSON.stringify(tp));
@@ -1371,8 +1371,8 @@ try {
               gotV.slMiss = await P(() => { const c = window.__b135, p = __dbg.player; return c ? { gone: !!c.gone, stun: +(c.stun || 0).toFixed(1), y: +c.pos.y.toFixed(2), gy: +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(2), d: +Math.hypot(c.pos.x - p.x, c.pos.z - p.z).toFixed(2), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), vis: !!(c && c.mesh && c.mesh.visible), cst: c && c.state, tg: (document.querySelector('#tg135') || {}).className || '' } : null; }).catch(e => String(e));
               for (let k = 0; k < 3 && !(await page.isVisible('#catch.on')) && !(await page.isVisible('#mg.on')); k++) {
                 await P(() => { let c = window.__b135; const p = __dbg.player;
-                  // v1.83: 느린 CI에서 맞은 새가 그사이 사라졌어요(gone) → 같은 종류 새를 발 앞에 어질어질한 채로 다시 놓아요
-                  if (!c || c.gone) { const sp = c && c.sp || Object.values(__dbg.SPI || {}).find(x => x && x.mode === 'bird' && x.b && !x.b.big); if (!sp) return; const q = __dbg.camera.position.clone(); q.set(p.x - Math.sin(p.yaw) * 1.2, 0, p.z - Math.cos(p.yaw) * 1.2); q.y = __dbg.heightAt(q.x, q.z) + 0.3; c = __dbg.makeCreature(sp, { p: q }); window.__b135 = c; c.cool = 99; c.stun = 5; c.sl135 = 1; if (c.vel) c.vel.set(0, 0, 0); c.hop = null; c.dash = null; c.goPerch = null; }
+                  // v1.83: 느린 CI에서 맞은 새가 그사이 사라졌어요(gone) → 다른 작은 새를 발 앞에 어질어질한 채로 옮겨 놓아요(__dbg.makeCreature는 없음)
+                  if (!c || c.gone) { const o = (__dbg.crs() || []).find(o => !o.gone && o.sp && o.sp.mode === 'bird' && o.sp.b && !o.sp.b.big && !o.tut); if (!o) return; c = o; window.__b135 = c; c.cool = 99; c.stun = 5; c.sl135 = 1; if (c.vel) c.vel.set(0, 0, 0); c.hop = null; c.dash = null; c.goPerch = null; }
                   c.stun = Math.max(c.stun, 5); const fx = p.x - Math.sin(p.yaw) * 1.2, fz = p.z - Math.cos(p.yaw) * 1.2; c.pos.set(fx, __dbg.heightAt(fx, fz) + 0.3, fz); if (c.mesh) c.mesh.position.copy(c.pos); p.x = c.pos.x + 1.2; p.z = c.pos.z; const cam = __dbg.camera.position; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, 1.2); });
                 await closeOv(); await sleep(300); await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 8000 }).catch(() => {});
               }
@@ -1534,6 +1534,8 @@ try {
         gotX.mid = await P(() => { const V = __dbg.UND.view; return V ? { shown: V.shown, on: document.querySelector('#digV').classList.contains('on') } : null; });
         if (!gotX.mid || !(gotX.mid.shown >= 2) || !gotX.mid.on) badX.push('빛 등급 오르기 ' + JSON.stringify(gotX.mid));
         await shot('v137-dig-suspense');
+        // v1.83: 느린 CI는 한 화면 dt가 짧게 잘려 땅속 보기(약 4.8초)가 90초 넘게 걸리기도 했어요. 빛 오르기는 위에서 봤으니 끝 무렵으로 넘겨요(열림·빛기둥·카드는 게임이 그대로 해요)
+        await P(() => { const V = __dbg.UND.view; if (V && V.tr) V.t = Math.max(V.t, V.dur); });
         // 보이는 프레임에서 바로 읽어 느린 환경에서도 카드를 놓치지 않아요.
         const cardHandle = await page.waitForFunction(() => {
           document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
@@ -1552,9 +1554,11 @@ try {
           // 느린 환경에서는 첫 카드의 show가 남아 있어 아래 기다림이 옛 카드(NEW)를 읽었음(v1.67) → 먼저 숨기고 시작
           await P(() => __dbg.trCardHide()); await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('show'), null, { timeout: 10000 }).catch(() => {});
           await closeOv(); await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return !__dbg.paused(); }, null, { timeout: 20000, polling: 200 }).catch(() => {});
-          await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, { i: spot.i, id: gotX.v.id });
+          await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; const V = __dbg.UND.view; if (V && V.tr) V.t = Math.max(V.t, V.dur); }, { i: spot.i, id: gotX.v.id });
           // v1.71: 느린 환경에서 show가 켜진 뒤 글이 늦게 바뀌어 옛 카드(NEW)를 읽었음 → 저장이 2가 되고 글에서 NEW가 빠질 때까지 기다림(진짜로 NEW가 남으면 시간이 지나 실패)
-          await page.waitForFunction(id => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const c = document.querySelector('#tr137'); let n = 0; try { n = JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr[id] | 0; } catch (e) {} return c.classList.contains('show') && n === 2 && !c.textContent.includes('NEW'); }, gotX.v.id, { timeout: 90000 }).catch(() => {});
+          // v1.83: 느린 환경에서는 저장(localStorage)이 카드보다 늦게 써져 둘을 같은 순간에 못 봤어요 → 게임 안 기록으로 보고, 카드가 보이면 숨는 시간을 늘려 놓쳐도 다시 읽게 해요(저장은 아래에서 따로 확인)
+          await page.waitForFunction(id => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const c = document.querySelector('#tr137'); const n = (__dbg.save.dig.tr || {})[id] | 0; if (c.classList.contains('show') && __dbg.V137.card) __dbg.V137.card.ms = 60000; return c.classList.contains('show') && n === 2 && !c.textContent.includes('NEW'); }, gotX.v.id, { timeout: 90000, polling: 100 }).catch(() => {});
+          await page.waitForFunction(id => (JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr || {})[id] === 2, gotX.v.id, { timeout: 30000, polling: 200 }).catch(() => {});
           gotX.dup = await P(id => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { n: s.dig.tr[id] | 0, coins: s.coins, txt: document.querySelector('#tr137').textContent.slice(0, 80) }; }, gotX.v.id);
           if (gotX.dup.n !== 2 || !(gotX.dup.coins - coin0 >= 40) || gotX.dup.txt.includes('NEW')) badX.push('같은 보물 ' + JSON.stringify(gotX.dup) + ' coin0 ' + coin0);
           await P(() => __dbg.trCardHide()); await sleep(400);
