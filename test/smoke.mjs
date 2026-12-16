@@ -206,7 +206,8 @@ try {
       try {
         await bootWith(page, url, {});
         await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
-        await page.click('#bStart');
+        // v1.83: 느린 환경에서 시작 버튼 page.click이 30초 '안정' 대기로 실패해 그 화면 전체를 못 봤어요 → 실패하면 직접 눌러요
+        await page.click('#bStart').catch(() => page.evaluate(() => document.querySelector('#bStart').click()));
         await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 20000 }).catch(() => {});
         // 튜토리얼 중 HUD(건너뛰기 버튼 포함)
         const hud0 = await page.evaluate(AUDIT118);
@@ -413,6 +414,55 @@ try {
       } catch (e) { xBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('탐험 미션 (v1.82): 쌍안경 있으면 일일 미션 하나·바로가기·살펴보기/눈빛 진행·보상·밤 알림', !xBad.length, xBad.length ? xBad.slice(0, 5).join(' / ') : JSON.stringify(xInfo));
+    }
+
+    // v1.83 쌍안경 알아보기: 쌍안경이 없으면 미션 창에 '쌍안경이 생기면 탐험 미션' 줄(코인 n/600·보러 가기 → 장비점 아이템 탭 쌍안경 줄 반짝), 사면 줄 없음, 처음 밤·덤불 바스락에 한 번씩 안내
+    for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }]) {
+      const yBad = [], yInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        // 시작 직후 연출 등으로 paused()면 미션 창이 조용히 안 열려요 → 열릴 때까지 다시 눌러요
+        const openQ = () => page.waitForFunction(() => { if (document.querySelector('#quest').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bQuest').click(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await closeAll();
+        await P(() => { const s = __dbg.save; delete s.gear.own.bino; delete s.gear.own.bino2; s.coins = 320; });
+        await openQ(); await sleep(400);
+        const c1 = await P(() => { const r = document.querySelector('#qBody .qb183'); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.querySelector('button[data-b183]'), rb = b.getBoundingClientRect(); return { t: r.innerText.replace(/\n/g, ' | '), w: b.offsetWidth, h: b.offsetHeight, x: rb.x + rb.width / 2, y: rb.y + rb.height / 2, daily: !!r.nextElementSibling?.querySelector('button[data-q="bonus"]'), ds: __dbg.dsAudit1720().bad.length }; });
+        yInfo.card = c1 && { w: c1.w, h: c1.h, daily: c1.daily, ds: c1.ds };
+        if (!c1 || !/320 \/ 600/.test(c1.t) || c1.w < 48 || c1.h < 48 || !c1.daily || c1.ds) yBad.push('미션 창 쌍안경 줄 ' + JSON.stringify(c1));
+        if (c1) {
+          await sleep(200); await page.mouse.click(c1.x, c1.y);
+          await page.waitForFunction(() => document.querySelector('#shop').classList.contains('on') && __dbg.B183.focus >= 1, null, { timeout: 15000 }).catch(() => {});
+          const s1 = await P(() => { const r = document.querySelector('#sBody .bino134'), bd = document.querySelector('#sBody'); if (!r) return { none: 1, shop: document.querySelector('#shop').classList.contains('on') }; const rr = r.getBoundingClientRect(), br = bd.getBoundingClientRect(); return { shop: document.querySelector('#shop').classList.contains('on'), quest: document.querySelector('#quest').classList.contains('on'), tab: document.querySelector('#sTabs button.on')?.dataset.t, pulse: r.classList.contains('pulse183'), inView: rr.top >= br.top - 2 && rr.bottom <= br.bottom + 2, more: /탐험 미션/.test(r.innerText), go: __dbg.B183.go, focus: __dbg.B183.focus }; });
+          yInfo.shop = s1;
+          if (!s1.shop || s1.quest || s1.tab !== 'item' || !s1.pulse || !s1.inView || !s1.more || s1.go !== 1) yBad.push('보러 가기 ' + JSON.stringify(s1));
+        }
+        await closeAll(); await P(() => { __dbg.save.coins = 900; }); await openQ(); await sleep(300);
+        const c2 = await P(() => document.querySelector('#qBody .qb183')?.innerText || '');
+        if (!/살 수 있어요/.test(c2)) yBad.push('600 모았을 때 ' + JSON.stringify(c2));
+        await closeAll(); await P(() => { __dbg.save.gear.own.bino = 1; }); await openQ(); await sleep(300);
+        const c3 = await P(() => ({ card: !!document.querySelector('#qBody .qb183'), row: /탐험 미션도 생겨요/.test(document.querySelector('#sBody .bino134')?.innerText || '') }));
+        if (c3.card) yBad.push('쌍안경이 있는데 줄이 보임');
+        // 처음 밤(쌍안경 없을 때 한 번) · 덤불 바스락(흔적을 찾은 숨은 동물 15m 안)
+        await closeAll();
+        await P(() => { const s = __dbg.save; delete s.gear.own.bino; delete s.tips.bino183n; delete s.tips.bino183d; delete s.tips.bino134buy; __dbg.setNight(false); __dbg.toggleNight(); });
+        await page.waitForFunction(() => __dbg.save.tips.bino183n, null, { timeout: 15000 }).catch(() => {});
+        const g = await P(() => { __dbg.setNight(false); let r = null; for (let i = 0; i < 6 && !r; i++) r = __dbg.hidSpawn127('gorani'); if (!r) return null; const H = __dbg.H127.last.h127; H.picked = true; H.near = false; const pl = __dbg.player; pl.x = r.x + 12; pl.z = r.z; return 1; });
+        if (g) await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.save.tips.bino183d; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        const tp = await P(() => ({ n: __dbg.save.tips.bino183n || 0, d: __dbg.save.tips.bino183d || 0, B: __dbg.B183 }));
+        yInfo.tips = { n: tp.n, d: tp.d, hid: !!g };
+        if (!tp.n || (g && !tp.d) || tp.B.err) yBad.push('안내 ' + JSON.stringify(tp));
+        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
+        if (sv !== 13) yBad.push('저장 버전 ' + sv);
+        const e = errDelta(errs, 0);
+        if (e.length) yBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { yBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`쌍안경 알아보기 (v1.83) ${vp.width}x${vp.height}: 미션 창 줄·보러 가기·장비점 쌍안경 줄·사면 사라짐·밤/덤불 안내`, !yBad.length, yBad.length ? yBad.slice(0, 5).join(' / ') : JSON.stringify(yInfo));
     }
   }
 
@@ -1008,10 +1058,15 @@ try {
         // 저절로 숨은 다른 고라니가 조용히 나와 보상(고라니 기록)이 섞이지 않게, 시험용 고라니 말고 다른 숨은 고라니는 치워요
         const rmOtherGorani = () => P(() => { for (const c of [...__dbg.crs()]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); });
         await rmOtherGorani();
-        let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => { const r = __dbg.hidSpawn127('gorani'); if (r) { const pl = __dbg.player; pl.x = r.x + 1.2; pl.z = r.z + 1.2; } return r; });
+        // v1.83: 느린 CI에서 플레이어가 2.2m 밖으로 밀리면 멈춰 있는 것으로 보고 '조용히 나오기'(보상)가 되었어요(#205 dn 1·picked).
+        // 뛰어서 다가가는 흐름이니 W를 누른 채(속도 2.05 초과면 10m 안에서 뛰쳐나와요) 숨은 곳 쪽을 보고 서요.
+        await page.keyboard.down('KeyW');
+        let g = null; for (let i = 0; i < 6 && !g; i++) g = await P(() => { const r = __dbg.hidSpawn127('gorani'); if (r) { const pl = __dbg.player; pl.x = r.x + 1.2; pl.z = r.z + 1.2; const hh = __dbg.last127(); pl.yaw = Math.atan2(-(hh.x - pl.x), -(hh.z - pl.z)); pl.speed = Math.max(pl.speed || 0, 5); } return r; });
+        if (!g) await page.keyboard.up('KeyW');
         if (g) {
           // 느린 CI에서는 다음 판정 전에 플레이어가 밀려 2.2m 밖(조용히 나오기 거리)으로 나갈 수 있어요. 나올 때까지 숨은 곳 바로 옆에 다시 세워요.
-          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); for (const c of [...__dbg.crs()]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
+          await page.waitForFunction(g => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); for (const c of [...__dbg.crs()]) if (c !== __dbg.H127.last && c.sp && c.sp.id === 'gorani' && c.h127 && c.h127.hid) __dbg.removeCreature(c); const h = __dbg.last127(); if (h.hid) { const pl = __dbg.player; pl.x = g.x + 1.2; pl.z = g.z + 1.2; pl.yaw = Math.atan2(-(h.x - pl.x), -(h.z - pl.z)); pl.speed = Math.max(pl.speed || 0, 5); } return !h.hid; }, { x: g.x, z: g.z }, { timeout: 20000, polling: 100 }).catch(() => {});
+          await page.keyboard.up('KeyW');
           got9.burst = await P(c1 => { const h = __dbg.last127(); return { hid: h.hid, st: h.st, dc: __dbg.save.coins - c1.c, dn: (__dbg.save.trk.sp.gorani || 0) - c1.n, picked: h.picked }; }, c1);
           if (got9.burst.hid || got9.burst.st !== 'flee' || got9.burst.dn !== 0 || got9.burst.picked) bad9.push('뛰쳐나오기 ' + JSON.stringify(got9.burst));
           // 없어지면 덤불·발자국도 치워요
@@ -1315,7 +1370,10 @@ try {
               // 못 잡았으면 왜 그런지 적어 두고, 새를 발 앞 땅 높이로 내려 한 번 더 잡아 봐요(어질어질한 새를 잡는 흐름만 봐요)
               gotV.slMiss = await P(() => { const c = window.__b135, p = __dbg.player; return c ? { gone: !!c.gone, stun: +(c.stun || 0).toFixed(1), y: +c.pos.y.toFixed(2), gy: +__dbg.heightAt(c.pos.x, c.pos.z).toFixed(2), d: +Math.hypot(c.pos.x - p.x, c.pos.z - p.z).toFixed(2), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), vis: !!(c && c.mesh && c.mesh.visible), cst: c && c.state, tg: (document.querySelector('#tg135') || {}).className || '' } : null; }).catch(e => String(e));
               for (let k = 0; k < 3 && !(await page.isVisible('#catch.on')) && !(await page.isVisible('#mg.on')); k++) {
-                await P(() => { const c = window.__b135, p = __dbg.player; if (!c || c.gone) return; c.stun = Math.max(c.stun, 5); const fx = p.x - Math.sin(p.yaw) * 1.2, fz = p.z - Math.cos(p.yaw) * 1.2; c.pos.set(fx, __dbg.heightAt(fx, fz) + 0.3, fz); if (c.mesh) c.mesh.position.copy(c.pos); p.x = c.pos.x + 1.2; p.z = c.pos.z; const cam = __dbg.camera.position; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, 1.2); });
+                await P(() => { let c = window.__b135; const p = __dbg.player;
+                  // v1.83: 느린 CI에서 맞은 새가 그사이 사라졌어요(gone) → 같은 종류 새를 발 앞에 어질어질한 채로 다시 놓아요
+                  if (!c || c.gone) { const sp = c && c.sp || Object.values(__dbg.SPI || {}).find(x => x && x.mode === 'bird' && x.b && !x.b.big); if (!sp) return; const q = __dbg.camera.position.clone(); q.set(p.x - Math.sin(p.yaw) * 1.2, 0, p.z - Math.cos(p.yaw) * 1.2); q.y = __dbg.heightAt(q.x, q.z) + 0.3; c = __dbg.makeCreature(sp, { p: q }); window.__b135 = c; c.cool = 99; c.stun = 5; c.sl135 = 1; if (c.vel) c.vel.set(0, 0, 0); c.hop = null; c.dash = null; c.goPerch = null; }
+                  c.stun = Math.max(c.stun, 5); const fx = p.x - Math.sin(p.yaw) * 1.2, fz = p.z - Math.cos(p.yaw) * 1.2; c.pos.set(fx, __dbg.heightAt(fx, fz) + 0.3, fz); if (c.mesh) c.mesh.position.copy(c.pos); p.x = c.pos.x + 1.2; p.z = c.pos.z; const cam = __dbg.camera.position; p.yaw = Math.atan2(-(c.pos.x - p.x), -(c.pos.z - p.z)); p.pitch = Math.atan2(c.pos.y + c.h * 0.4 - cam.y, 1.2); });
                 await closeOv(); await sleep(300); await page.keyboard.press('Space'); await page.waitForSelector('#catch.on, #mg.on', { timeout: 8000 }).catch(() => {});
               }
               if (await page.isVisible('#mg.on')) gotV.slMg = 1;
@@ -1379,10 +1437,11 @@ try {
         // 나무 쪽으로 걸어가 부딪히면 흔들려요
         const sh0 = await P(() => __dbg.S136.shk);
         gotW.tree = await P(() => { const p = __dbg.player; const ts = __dbg.trees().filter(t => !__dbg.isWater(t.x, t.z)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); const t = ts[0]; if (!t) return null;
-          p.x = t.x + (t.rb || 0.4) + 1.3; p.z = t.z; p.yaw = Math.atan2(1, 0); p.pitch = 0; return { kind: t.kind, rb: t.rb }; });
+          p.x = t.x + (t.rb || 0.4) + 0.6; p.z = t.z; p.yaw = Math.atan2(1, 0); p.pitch = 0; return { kind: t.kind, rb: t.rb }; });
         if (!gotW.tree) badW.push('나무 없음');
         else {
-          await page.keyboard.down('KeyW'); await page.waitForFunction(s => __dbg.S136.shk > s, sh0, { timeout: 8000 }).catch(() => {}); await page.keyboard.up('KeyW');
+          // v1.83: 느린 환경에서 8초 안에 못 닿거나(몇 초에 한 화면) 창이 떠 멈춰 흔들림을 놓쳤어요 → 0.6m 앞에서, 창을 닫으며 20초까지
+          await page.keyboard.down('KeyW'); await page.waitForFunction(s => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.S136.shk > s; }, sh0, { timeout: 20000, polling: 200 }).catch(() => {}); await page.keyboard.up('KeyW');
           gotW.shk = await P(() => __dbg.S136.shk);
           if (!(gotW.shk > sh0)) badW.push('나무에 부딪혀도 안 흔들림');
           await sleep(400); await shot('v136-tree');
@@ -1403,18 +1462,20 @@ try {
         if (hi < 0) badW.push('문 달린 집 없음 ' + JSON.stringify(gotW.sh));
         else {
           await P(i => { const h = __dbg.HOMES[i], p = __dbg.player; p.x = h.door.x; p.z = h.door.z; p.yaw = h.ry + Math.PI; __dbg.homeEnter(h); }, hi);
-          await page.waitForFunction(i => __dbg.HOMES[i].door136.rotation.y < -0.2, hi, { timeout: 4000 }).catch(() => {});
+          await page.waitForFunction(i => __dbg.HOMES[i].door136.rotation.y < -0.2, hi, { timeout: 12000 }).catch(() => {});
           gotW.open = await P(i => +__dbg.HOMES[i].door136.rotation.y.toFixed(2), hi);
           if (!(gotW.open < -0.2)) badW.push('들어갈 때 문이 안 열림 ' + gotW.open);
           await shot('v136-door-open');
           await page.waitForFunction(() => __dbg.HOME.on, null, { timeout: 15000 });
           await page.waitForFunction(() => __dbg.S136.doorIn > 0, null, { timeout: 5000 }).catch(() => {});
-          await sleep(1800);
+          await page.waitForFunction(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d && Math.abs(d[0].position.x - d[0].userData.x136) <= 0.05; }, null, { timeout: 15000, polling: 200 }).catch(() => {});
           gotW.inside = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(2) : null; });
           if (gotW.inside === null || gotW.inside > 0.05) badW.push('집 안 미닫이문이 안 닫힘 ' + gotW.inside);
-          await P(() => __dbg.homeLeave());
-          await page.waitForFunction(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return !d || Math.abs(d[0].position.x - d[0].userData.x136) > 0.1; }, null, { timeout: 4000, polling: 100 }).catch(() => {});
-          gotW.slide = await P(() => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; return d ? +Math.abs(d[0].position.x - d[0].userData.x136).toFixed(3) : null; });
+          // v1.83: 느린 환경에서는 문이 열린 화면과 집이 치워지는 화면 사이를 못 읽어 null이 나왔어요 → 페이지 안에서 30ms마다 가장 크게 열린 값을 기록
+          await P(() => { window.__sl137 = null; const t0 = performance.now(); const f = () => { const d = __dbg.HOME.I && __dbg.HOME.I.d136; if (d) window.__sl137 = Math.max(window.__sl137 || 0, Math.abs(d[0].position.x - d[0].userData.x136)); if (!(window.__sl137 > 0.1) && performance.now() - t0 < 15000) setTimeout(f, 30); }; f(); __dbg.homeLeave(); });
+          await page.waitForFunction(() => window.__sl137 > 0.1 || !__dbg.HOME.on, null, { timeout: 15000, polling: 100 }).catch(() => {});
+          await page.waitForFunction(() => window.__sl137 > 0.1, null, { timeout: 3000, polling: 100 }).catch(() => {});
+          gotW.slide = await P(() => window.__sl137 == null ? null : +window.__sl137.toFixed(3));
           // 위에서 0.1을 넘을 때까지 기다렸으니, 반올림 때문에 딱 0.1로 보여도 열린 거예요
           if (!(gotW.slide >= 0.09)) badW.push('나갈 때 미닫이문이 안 열림 ' + gotW.slide);
           await page.waitForFunction(() => !__dbg.HOME.on, null, { timeout: 15000 });
@@ -1468,12 +1529,14 @@ try {
         await P(i => { __dbg.V137.force = { t: 4 }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, spot.i);
         gotX.v = await P(() => { const V = __dbg.UND.view; return V && V.tr ? { id: V.tr.id, t: V.tr.t, isNew: V.isNew, dur: +V.dur.toFixed(2) } : null; });
         if (!gotX.v || gotX.v.t !== 4) badX.push('보물 흙덩이 안 나옴 ' + JSON.stringify(gotX.v));
-        await page.waitForFunction(() => { const V = __dbg.UND.view; return !V || V.shown >= 2; }, null, { timeout: 60000, polling: 200 }).catch(() => {});
+        // v1.83: 첫 보물 업적 창 등이 뜨면 paused()라 땅속 보기 시간이 멈춰 카드가 안 떴어요(#tr137 show false·옛 NEW 글) → 기다리는 동안 창을 닫아요
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const V = __dbg.UND.view; return !V || V.shown >= 2; }, null, { timeout: 60000, polling: 200 }).catch(() => {});
         gotX.mid = await P(() => { const V = __dbg.UND.view; return V ? { shown: V.shown, on: document.querySelector('#digV').classList.contains('on') } : null; });
         if (!gotX.mid || !(gotX.mid.shown >= 2) || !gotX.mid.on) badX.push('빛 등급 오르기 ' + JSON.stringify(gotX.mid));
         await shot('v137-dig-suspense');
         // 보이는 프레임에서 바로 읽어 느린 환경에서도 카드를 놓치지 않아요.
         const cardHandle = await page.waitForFunction(() => {
+          document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
           const el = document.querySelector('#tr137'); if (!el.classList.contains('show') || !el.textContent) return false;
           const r = el.getBoundingClientRect(); return { show: true, txt: el.textContent.slice(0,60), beams: __dbg.V137.beams.length, x0: Math.round(r.left), y0: Math.round(r.top), x1: Math.round(r.right), y1: Math.round(r.bottom), vw: innerWidth, vh: innerHeight };
         }, null, { timeout: 90000, polling: 100 });
@@ -1488,9 +1551,10 @@ try {
         if (gotX.v) {
           // 느린 환경에서는 첫 카드의 show가 남아 있어 아래 기다림이 옛 카드(NEW)를 읽었음(v1.67) → 먼저 숨기고 시작
           await P(() => __dbg.trCardHide()); await page.waitForFunction(() => !document.querySelector('#tr137').classList.contains('show'), null, { timeout: 10000 }).catch(() => {});
+          await closeOv(); await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return !__dbg.paused(); }, null, { timeout: 20000, polling: 200 }).catch(() => {});
           await P(({ i, id }) => { __dbg.V137.force = { t: 4, id }; __dbg.digDone(__dbg.UND.spots[i]); __dbg.V137.force = null; }, { i: spot.i, id: gotX.v.id });
           // v1.71: 느린 환경에서 show가 켜진 뒤 글이 늦게 바뀌어 옛 카드(NEW)를 읽었음 → 저장이 2가 되고 글에서 NEW가 빠질 때까지 기다림(진짜로 NEW가 남으면 시간이 지나 실패)
-          await page.waitForFunction(id => { const c = document.querySelector('#tr137'); let n = 0; try { n = JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr[id] | 0; } catch (e) {} return c.classList.contains('show') && n === 2 && !c.textContent.includes('NEW'); }, gotX.v.id, { timeout: 90000 }).catch(() => {});
+          await page.waitForFunction(id => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const c = document.querySelector('#tr137'); let n = 0; try { n = JSON.parse(localStorage.getItem('summer-catch-v1')).dig.tr[id] | 0; } catch (e) {} return c.classList.contains('show') && n === 2 && !c.textContent.includes('NEW'); }, gotX.v.id, { timeout: 90000 }).catch(() => {});
           gotX.dup = await P(id => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { n: s.dig.tr[id] | 0, coins: s.coins, txt: document.querySelector('#tr137').textContent.slice(0, 80) }; }, gotX.v.id);
           if (gotX.dup.n !== 2 || !(gotX.dup.coins - coin0 >= 40) || gotX.dup.txt.includes('NEW')) badX.push('같은 보물 ' + JSON.stringify(gotX.dup) + ' coin0 ' + coin0);
           await P(() => __dbg.trCardHide()); await sleep(400);
@@ -1499,7 +1563,7 @@ try {
         gotX.vp = [];
         for (const vp of [{ width: 690, height: 829 }, { width: 829, height: 690 }, { width: 1024, height: 768 }, { width: 800, height: 1280 }, { width: 360, height: 780 }, { width: 780, height: 360 }]) {
           await page.setViewportSize(vp); await sleep(500);
-          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 10000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
+          const r = await P(() => { __dbg.trCard({ tr: __dbg.TR137.find(x => x.t === 5), isNew: true, dup: 0, set: { c: 3000, s: 60 } }); if (__dbg.V137.card) __dbg.V137.card.ms = 60000; const el = document.querySelector('#tr137'), t0 = performance.now(); return new Promise(res => { const f = () => { const e = el.getBoundingClientRect(); if (e.width < el.offsetWidth * 0.97 && performance.now() - t0 < 10000) return setTimeout(f, 150); res({ x0: Math.round(e.left), y0: Math.round(e.top), x1: Math.round(e.right), y1: Math.round(e.bottom), vw: innerWidth, vh: innerHeight }); }; setTimeout(f, 300); }); });
           const ok = r.x0 >= 0 && r.y0 >= 0 && r.x1 <= r.vw && r.y1 <= r.vh && r.x1 - r.x0 >= 200;
           gotX.vp.push(vp.width + 'x' + vp.height + (ok ? ' ok' : ' ' + JSON.stringify(r)));
           if (!ok) badX.push('카드 화면 밖 ' + vp.width + 'x' + vp.height + ' ' + JSON.stringify(r));
