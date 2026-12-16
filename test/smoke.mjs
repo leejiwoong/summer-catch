@@ -899,7 +899,8 @@ try {
           return { g: mk(95, '구름이'), s: mk(40, '콩이', 1), l: mk(5, '방울이'), n: mk(20, null) }; });
         const snap = () => P(() => JSON.stringify(__dbg.save.pets.map(p => [p.uid, p.id, p.nm || '', p.aff, p.size, p.gen])) + '|' + __dbg.save.uid);
         const before = await snap();
-        await page.waitForFunction(() => { if (!document.querySelector('#pets').classList.contains('on')) __dbg.openPets(); return document.querySelector('#pets').classList.contains('on'); }, null, { timeout: 30000 });
+        await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+        if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) throw new Error('사육장이 안 열림 ' + JSON.stringify(await P(() => ({ ov: [...document.querySelectorAll('.ov.on')].map(o => o.id), cls: document.body.className.slice(0, 120) }))));
         await P(() => document.querySelector('#pTabs button[data-s="strider"]')?.click()); await sleep(400);
         const ab = await P(() => { const b = document.querySelector('#pcAlb192'); return b ? { vis: !!b.offsetParent, h: b.offsetHeight, t: b.innerText.replace(/\n/g, ' ') } : null; });
         if (!ab || !ab.vis || ab.h < 48 || !/3/.test(ab.t)) cBad.push('카드 모음 버튼 ' + JSON.stringify(ab));
