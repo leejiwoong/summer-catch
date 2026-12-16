@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁(v1.90~, 약 4분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에(v1.90~, 약 5분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1033,6 +1033,51 @@ try {
       } catch (e) { fBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`오늘의 친구 부탁 (v1.94) ${vp.width}x${vp.height}: 💭 줄 처음 화면 안·버튼 48px·보기만 하면 저장 안 함·쓰다듬기 3번/먹이/들판 2마리·🎁 호감도 +8 🪙40 하루 한 번·사육장 점·길잡이·업적`, !fBad.length, fBad.length ? fBad.slice(0, 5).join(' / ') : JSON.stringify(fInfo));
+    }
+    // v1.95 사육장 한눈에: 넓은 화면(폰 가로·폴드·태블릿 가로)은 수조 옆에 먹이·짝짓기, 수조를 탭 바로 아래로 올림, 이름 지은 친구가 있어도 폴드·태블릿에서 첫 놓아주기가 스크롤 없이 보임. 좁은 화면은 예전 순서 그대로
+    {
+      const mBad = [], mInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 829, height: 690 });
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+        await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; });
+        for (const vp of [{ width: 829, height: 690, wide: 1, rel: 1 }, { width: 1024, height: 768, wide: 1, rel: 1 }, { width: 690, height: 829, wide: 1, rel: 1 }, { width: 800, height: 360, wide: 1 }, { width: 390, height: 844 }, { width: 800, height: 1280, rel: 1 }]) {
+          const tag = vp.width + 'x' + vp.height;
+          await page.setViewportSize({ width: vp.width, height: vp.height }); await sleep(300);
+          await P(() => { if (document.querySelector('#pets.on')) document.querySelector('#bPetX')?.click(); });
+          await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+          if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) { mBad.push(tag + ' 사육장이 안 열림'); continue; }
+          const ok = await page.waitForFunction(w => { const m = __dbg.pm195(); return m.wide === w && m.cls === w && !!m.tvw; }, !!vp.wide, { timeout: 30000, polling: 300 }).then(() => true).catch(() => false);
+          await sleep(600);
+          const m = await P(() => { const c = document.querySelector('#pets .card'); c.scrollTop = 0; return __dbg.pm195(); });
+          const hit = await P(() => { const b = document.querySelector('#pList .pr button[data-u]'); if (!b) return null; const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!h && (h === b || b.contains(h)); });
+          mInfo[tag] = (m.wide ? 'W' : 'N') + ' tv' + (m.tv && m.tv.w) + '@' + (m.tv && m.tv.y) + ' rel' + (m.rel && (m.rel.y + m.rel.h)) + '/' + m.vh;
+          if (!ok) mBad.push(tag + ' 넓은 화면 판정 ' + JSON.stringify({ wide: m.wide, cls: m.cls }));
+          if (!m.tv || !m.feed || !m.tabs) { mBad.push(tag + ' 요소 없음'); continue; }
+          if (m.tv.w < 200) mBad.push(tag + ' 수조 작음 ' + m.tv.w);
+          if (!(m.tv.y >= m.tabs.y + m.tabs.h - 4)) mBad.push(tag + ' 수조가 탭 위 ' + JSON.stringify([m.tabs, m.tv]));
+          if (vp.wide) {
+            if (!(m.feed.x >= m.tv.x + m.tv.w)) mBad.push(tag + ' 먹이 버튼이 수조 옆 아님 ' + JSON.stringify([m.tv, m.feed]));
+            if (!(m.feed.y < m.tv.y + m.tv.h && m.feed.y + m.feed.h > m.tv.y - 20)) mBad.push(tag + ' 먹이 버튼 높이가 수조와 안 맞음 ' + JSON.stringify([m.tv, m.feed]));
+            if (m.farm && !(m.farm.y > m.tv.y)) mBad.push(tag + ' 수확 줄이 수조 위 ' + JSON.stringify([m.tv, m.farm]));
+            if (m.fw && !(m.fw.y < m.tabs.y)) mBad.push(tag + ' 💭 줄이 탭 아래 ' + JSON.stringify([m.fw, m.tabs]));
+            if (m.feed.h < 44 || m.breed.h < 44) mBad.push(tag + ' 버튼 작음');
+          } else if (m.farm && !(m.farm.y < m.tabs.y)) mBad.push(tag + ' 좁은 화면 순서 바뀜 ' + JSON.stringify([m.farm, m.tabs]));
+          if (vp.width === 800 && vp.height === 360 && !(m.tv.y < m.vh - 100)) mBad.push(tag + ' 수조가 첫 화면에 100px 넘게 안 보임 ' + JSON.stringify(m.tv));
+          if (vp.rel && !(m.rel && m.rel.y >= 0 && m.rel.y + m.rel.h <= m.vh && hit)) mBad.push(tag + ' 첫 놓아주기 화면 밖 ' + JSON.stringify({ rel: m.rel, vh: m.vh, hit }));
+          if (tag === '829x690' || tag === '800x360') await shot('v195-pets-' + tag);
+        }
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.pm195().err, e135: __dbg.V135 && __dbg.V135.err }));
+        if (sv.v !== 13 || sv.err || sv.e135) mBad.push('저장·오류 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) mBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { mBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('사육장 한눈에 (v1.95): 넓은 화면은 수조 옆 먹이·짝짓기·수조를 탭 바로 아래로·폴드/태블릿 첫 놓아주기 스크롤 없이·폰 가로 첫 화면에 수조·좁은 화면은 예전 순서', !mBad.length, mBad.length ? mBad.slice(0, 5).join(' / ') : JSON.stringify(mInfo));
     }
   }
 
