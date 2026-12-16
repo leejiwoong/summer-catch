@@ -129,9 +129,19 @@ try {
       const fa = await page.evaluate(() => __dbg.art1760 ? __dbg.art1760() : { err: 'art1760 없음' });
       check(`앱 크기 (v1.76): 들판 그림 별칭 ${fa.fieldAlias}개 열림·3D 텍스처·thumb ${fa.thumbN}종`, !fa.err && fa.fieldAlias >= 60 && !fa.loadBad.length && fa.tex === true && !fa.thumbBad.length && fa.thumbN > 100, JSON.stringify({ err: fa.err, loadBad: (fa.loadBad || []).slice(0, 4), tex: fa.tex, thumbBad: (fa.thumbBad || []).slice(0, 4) }));
       // v1.77: 땅 무늬(tex_*)는 640 이하(tools/tex640.py), 눈으로 구분 안 되는 거의 같은 배경 그림을 지운 주소(tools/artnear.py)도 표에 있어요
-      const webpW = f => { const b = fs.readFileSync(f); const t = b.toString('latin1', 12, 16); if (t === 'VP8 ') return b.readUInt16LE(26) & 0x3fff; if (t === 'VP8L') return (b.readUInt32LE(21) & 0x3fff) + 1; if (t === 'VP8X') return b.readUIntLE(24, 3) + 1; return 0; };
-      const bigTex = [];
-      for (const r of fs.readdirSync(ART)) { const d = path.join(ART, r, 'env'); if (!fs.existsSync(d)) continue; for (const f of fs.readdirSync(d)) if (f.startsWith('tex_') && f.endsWith('.webp')) { const w = webpW(path.join(d, f)); if (!(w >= 256 && w <= 640)) bigTex.push(r + '/' + f + ':' + w); } }
+      // 가로만 검사하면 640×1024 같은 땅 무늬가 통과하므로 양쪽을 검사해요.
+      const textureFiles = [];
+      for (const region of fs.readdirSync(ART)) {
+        const dir = path.join(ART, region, 'env'); if (!fs.existsSync(dir)) continue;
+        for (const f of fs.readdirSync(dir)) if (/^tex_.*\.webp$/i.test(f)) textureFiles.push('art/' + region + '/env/' + f);
+      }
+      const bigTex = await page.evaluate(async files => (await Promise.all(files.map(async src => {
+        const img = new Image(); img.src = src;
+        try { await img.decode(); } catch { return src + ':열기 실패'; }
+        const w = img.naturalWidth, h = img.naturalHeight;
+        return w === h && w >= 256 && w <= 640 ? null : src + ':' + w + 'x' + h;
+      }))).filter(Boolean), textureFiles);
+      if (!textureFiles.length) bigTex.push('땅 무늬가 없어요');
       const AL = await page.evaluate(() => window.ART_ALIAS || {});
       const near = ['alps/env/sky_night', 'congo/env/sky_night', 'jungle/env/sky_night', 'jeju/env/tex_grass', 'congo/env/tex_riverbed', 'patagonia/env/sky_day'].filter(k => !AL[k]);
       check('앱 크기 (v1.77): 땅 무늬 640 이하·거의 같은 그림 별칭', !bigTex.length && !near.length, bigTex.slice(0, 4).concat(near).join(', ') + (bigTex.length ? ' → python3 tools/tex640.py --apply' : ''));
@@ -405,6 +415,8 @@ try {
       await page.setViewportSize({ width: 915, height: 412 }); await closeAll();
       await go('탈것', async () => { await P(() => __dbg.rideToggle()); await page.waitForFunction(() => document.querySelector('#bRide.on'), null, { timeout: 15000 }); });
       await P(() => { if (document.querySelector('#bRide.on')) __dbg.rideToggle(); }); await closeAll(); await sleep(800);
+      // 연못 화면 6종을 재는 동안 포털 중앙에 머물러 깊은 바다로 넘어가지 않게 해요. 바다 이동은 v1.42에서 따로 확인해요.
+      await P(() => { __dbg.SEA.cool = 180; });
       await go('물 위', async () => { await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; }); await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 15000 }); });
       await go('물속', async () => { await closeAll(); await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; }); await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 15000 }); await page.keyboard.down('c'); await page.waitForFunction(() => __dbg.SW.under, null, { timeout: 30000 }); });
       await page.keyboard.up('c'); await page.keyboard.down('e'); await page.waitForFunction(() => !__dbg.SW.under, null, { timeout: 30000 }).catch(() => {}); await page.keyboard.up('e');
@@ -540,13 +552,14 @@ try {
         const P = (f, a) => page.evaluate(f, a);
         await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.setNight && __dbg.setNight(false); });
         const audit = () => P(() => window.__dbg.uwAudit1280 ? __dbg.uwAudit1280() : null);
-        await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; Pl.pitch = -0.1; });
+        await P(() => { const p = __dbg.DP.pools[0]; const Pl = __dbg.player; Pl.x = p.x; Pl.z = p.z; Pl.pitch = -0.1; __dbg.SEA.cool = 180; __dbg.setWx('clear'); });
         await page.waitForFunction(() => __dbg.SW.on === true, null, { timeout: 20000 });
         // 느린 PC(CI 소프트웨어 WebGL)에서는 늦게 뜨는 창이 게임을 멈춰 잠수가 안 될 수 있어요: 창을 닫으면서 ⬇️ 버튼을 누른 상태로 두고 기다려요(최대 60초)
         const closeOv = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.SW.dn = true; __dbg.SW.up = false; return __dbg.SW.under === true; });
         let dove = false; const endD = Date.now() + 60000;
         while (Date.now() < endD) { if (await closeOv()) { dove = true; break; } await sleep(400); }
         await sleep(1200); await P(() => { __dbg.SW.dn = false; }); await sleep(2500);
+        if (dove) await page.waitForFunction(() => __dbg.uwAudit1280().rays >= 3, null, {timeout:10000, polling:150}).catch(()=>{});
         const a1 = await audit(); gotU.under = a1;
         if (!dove) badU.push('잠수가 안 됨');
         else if (!a1) badU.push('uwAudit1280 없음 (3D 물속 화면 없음)');
@@ -1047,6 +1060,27 @@ try {
             await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } const e = __dbg.eye180(); return e.list.some(x => x.id === id) && e.vis >= 1 && e.cls; }, gotN.cr.id, { timeout: 20000, polling: 300 }).catch(() => {});
             gotN.eye = await P(id => { const e = __dbg.eye180(); return { n: e.n, vis: e.vis, has: e.list.some(x => x.id === id), cls: e.cls, txt: e.txt, gone: !!(window.__t178 && window.__t178.gone) }; }, gotN.cr.id);
             if (!gotN.eye.gone && (!gotN.eye.has || gotN.eye.vis < 1 || !gotN.eye.cls || !/반짝이는 눈 \d+/.test(gotN.eye.txt))) badB.push('밤 눈빛 ' + JSON.stringify(gotN.eye));
+            // v1.81 눈빛 따라가기: 눈빛을 1초 겨누면 표시 → 쌍안경을 내려도 그 눈만 반짝 + 위쪽 화살표·거리 → 가까이 가면 만남(+🪙15, 저장 trk.eyeF)
+            if (!gotN.eye.gone) {
+              await page.waitForFunction(() => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } return !!c && (__dbg.E181.c === c || c.gone); }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+              gotN.ef = await P(() => ({ ...__dbg.eyeF181(), same: __dbg.E181.c === window.__t178, gone: !!(window.__t178 && window.__t178.gone) }));
+              if (!gotN.ef.gone) {
+                if (!gotN.ef.same) badB.push('눈빛 표시 ' + JSON.stringify(gotN.ef));
+                await P(() => __dbg.binoOff134(true));
+                await page.waitForFunction(() => { const e = __dbg.eyeF181(); return !__dbg.E181.c || (e.vis && e.cls && e.chip && e.chip.disp === 'flex'); }, null, { timeout: 15000, polling: 300 }).catch(() => {});
+                gotN.efOff = await P(() => __dbg.eyeF181());
+                if (gotN.efOff.id && (!gotN.efOff.vis || !gotN.efOff.cls || !gotN.efOff.chip || gotN.efOff.chip.disp !== 'flex' || gotN.efOff.chip.w < 60 || !/따라가기 \d+m/.test(gotN.efOff.txt))) badB.push('눈빛 따라가기 화살표 ' + JSON.stringify(gotN.efOff));
+                if (gotN.efOff.id) {
+                  gotN.efC0 = await P(() => ({ c: __dbg.save.coins, n: __dbg.eyeN181() }));
+                  await page.waitForFunction(() => { const c = window.__t178, pl = __dbg.player; if (__dbg.E181.c && c && !c.gone) { pl.x = c.pos.x + 2; pl.z = c.pos.z + 2; } return !__dbg.E181.c; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+                  gotN.efWin = await P(() => ({ ...__dbg.eyeF181(), coins: __dbg.save.coins, saved: (JSON.parse(localStorage.getItem('summer-catch-v1')).trk || {}).eyeF | 0 }));
+                  if (gotN.efWin.last === 'ok' && (gotN.efWin.n !== gotN.efC0.n + 1 || gotN.efWin.saved !== gotN.efWin.n || gotN.efWin.coins - gotN.efC0.c < 15 || gotN.efWin.cls)) badB.push('눈빛 따라가 만나기 ' + JSON.stringify(gotN.efWin));
+                  if (gotN.efWin.last !== 'ok' && gotN.efWin.last !== 'lost') badB.push('눈빛 따라가 만나기 끝 ' + JSON.stringify(gotN.efWin));
+                }
+                await P(() => __dbg.binoOn134());
+              }
+              if (await P(() => __dbg.E181.err)) badB.push('눈빛 따라가기 코드 오류 ' + await P(() => __dbg.E181.err));
+            }
           } else gotN.cr = '가까운 친구 없음(건너뜀)';
           // 밤 친구 5종 기록 → 밤 친구 수·가방 줄
           gotN.nt = await P(() => { const c0 = __dbg.save.coins; const ids = __dbg.SPECIES.filter(s => s.time === 'night' && !(__dbg.save.trk.obs || {})[s.id]).slice(0, 5).map(s => s.id); ids.forEach(id => __dbg.obsRec178({ sp: __dbg.SPI[id] }));
@@ -1372,8 +1406,12 @@ try {
         gotX.mid = await P(() => { const V = __dbg.UND.view; return V ? { shown: V.shown, on: document.querySelector('#digV').classList.contains('on') } : null; });
         if (!gotX.mid || !(gotX.mid.shown >= 2) || !gotX.mid.on) badX.push('빛 등급 오르기 ' + JSON.stringify(gotX.mid));
         await shot('v137-dig-suspense');
-        await page.waitForFunction(() => document.querySelector('#tr137').classList.contains('show'), null, { timeout: 90000 }).catch(() => {});
-        gotX.card = await P(() => { const el = document.querySelector('#tr137'), r = el.getBoundingClientRect(); return { show: el.classList.contains('show'), txt: el.textContent.slice(0, 60), beams: __dbg.V137.beams.length, x0: Math.round(r.left), y0: Math.round(r.top), x1: Math.round(r.right), y1: Math.round(r.bottom), vw: innerWidth, vh: innerHeight }; });
+        // 보이는 프레임에서 바로 읽어 느린 환경에서도 카드를 놓치지 않아요.
+        const cardHandle = await page.waitForFunction(() => {
+          const el = document.querySelector('#tr137'); if (!el.classList.contains('show') || !el.textContent) return false;
+          const r = el.getBoundingClientRect(); return { show: true, txt: el.textContent.slice(0,60), beams: __dbg.V137.beams.length, x0: Math.round(r.left), y0: Math.round(r.top), x1: Math.round(r.right), y1: Math.round(r.bottom), vw: innerWidth, vh: innerHeight };
+        }, null, { timeout: 90000, polling: 100 });
+        gotX.card = await cardHandle.jsonValue(); await cardHandle.dispose();
         if (!gotX.card.show || !gotX.card.txt.includes('NEW')) badX.push('보물 카드 ' + JSON.stringify(gotX.card));
         if (!(gotX.card.beams > 0)) badX.push('빛기둥 없음');
         await shot('v137-dig-card');
@@ -1662,6 +1700,12 @@ try {
         await P(() => { const o = __dbg.SEA.portal, Pl = __dbg.player; Pl.x = o.x + 0.3; Pl.z = o.z; });
         await page.waitForFunction(() => { const S = __dbg.SW; if (S.on) { S.d = 4; S.dn = 1; } return __dbg.SEA.on; }, null, { timeout: 120000, polling: 400 }).catch(() => badS.push('소용돌이로 못 들어감'));
         await P(() => { __dbg.SW.dn = 0; }); await sleep(2500); await closeOv();
+        const vpSea = page.viewportSize();
+        await page.setViewportSize({width:390, height:844});
+        await page.waitForSelector('#seaBack.on', {state:'visible',timeout:20000});
+        const overlapped = await P(() => __dbg.hudAudit1220().bad.filter(x=>x.includes('#seaBack')));
+        if(overlapped.length) badS.push(...overlapped);
+        await page.setViewportSize(vpSea);
         gotS.in = await P(() => { const R = __dbg.reg(), Pl = __dbg.player, L = __dbg.crs().filter(c => !c.gone); return { sea: !!R.sea, terr: R.terrain, dep: +__dbg.depthAt(Pl.x, Pl.z).toFixed(2), land: L.filter(c => !c.sea142).length, seaN: L.filter(c => c.sea142).length, gate: !!__dbg.SEA.gate, btn: document.querySelector('#seaBack').classList.contains('on'), tipA: !!__dbg.save.tips.sea142a }; });
         if (!gotS.in.sea || gotS.in.terr !== 'sea' || !(gotS.in.dep > 3) || gotS.in.land || !gotS.in.gate || !gotS.in.btn) badS.push('깊은 바다 ' + JSON.stringify(gotS.in));
         if (!gotS.in.tipA) badS.push('소용돌이 알림 없음');
@@ -1907,7 +1951,7 @@ try {
         const P = (f, a) => page.evaluate(f, a);
         const closeOv = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
         await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
-        await page.click('#bStart'); await sleep(1500); await closeOv();
+        await page.click('#bStart', { timeout: 90000 }); await sleep(1500); await closeOv();
         await P(() => __dbg.travel('galapagos')); await sleep(3500); await closeOv();
         gotK.reg = await P(rk => { const R = __dbg.reg(), Pl = __dbg.player, K = __dbg.GP148, sp = __dbg.SPECIES.filter(s => s.reg === 'galapagos');
           return { id: R.id, terr: R.terrain, sp: sp.length, ids: rk.every(id => sp.some(s => s.id === id)), trees: __dbg.W.trees.filter(t => ['cactus', 'palo', 'mangrove'].includes(t.kind)).length, cactus: K.cactus, palo: K.palo, mang: K.mangrove, isl: K.islands, cabin: K.station, pen: K.pen,
