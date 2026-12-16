@@ -464,6 +464,84 @@ try {
       await ctx.close();
       check(`쌍안경 알아보기 (v1.83) ${vp.width}x${vp.height}: 미션 창 줄·보러 가기·장비점 쌍안경 줄·사면 사라짐·밤/덤불 안내`, !yBad.length, yBad.length ? yBad.slice(0, 5).join(' / ') : JSON.stringify(yInfo));
     }
+
+    // v1.84 쌍안경 사진첩: 쌍안경을 들면 📷 사진 버튼 → 렌즈 장면을 기기 안 사진첩(따로 칸, 20장)에 → 도감 📷 사진 탭·크게 보기·두 번 눌러 지우기, 공간이 모자라면 사진부터 줄임
+    for (const vp of [{ width: 800, height: 360 }, { width: 1280, height: 720 }]) {
+      const zBad = [], zInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll();
+        await P(() => { const s = __dbg.save; s.gear.own.bino = 1; s.tips.bino134 = 1; localStorage.removeItem(__dbg.phKey184()); });
+        // 시작 직후 연출 등으로 paused()면 쌍안경이 안 들려요 → 들릴 때까지 다시
+        await page.waitForFunction(() => { if (document.body.classList.contains('bino134')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.binoOn134(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(600);
+        const b0 = await P(() => { const b = document.querySelector('#binoP'), r = b.getBoundingClientRect(), x = document.querySelector('#binoX').getBoundingClientRect(); const ov = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+          return { bino: document.body.classList.contains('bino134'), disp: getComputedStyle(b).display, w: b.offsetWidth, h: b.offsetHeight, x: r.x + r.width / 2, y: r.y + r.height / 2, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, ovX: ov(r, x), aud: __dbg.hudBtnAudit1700().bad, hud: __dbg.hudAudit1220 ? __dbg.hudAudit1220().bad : [], hit: (document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) || {}).closest?.('#binoP') ? 1 : 0 }; });
+        zInfo.btn = { w: b0.w, h: b0.h, in: b0.in, hit: b0.hit };
+        if (!b0.bino || b0.disp === 'none' || b0.w < 48 || b0.h < 48 || !b0.in || b0.ovX || b0.aud.length || (b0.hud || []).length || !b0.hit) zBad.push('사진 버튼 ' + JSON.stringify(b0));
+        // 찰칵: 버튼을 눌러요(느린 PC는 다음 화면이 그려질 때 찍혀요)
+        await page.mouse.click(b0.x, b0.y);
+        await page.waitForFunction(() => __dbg.PH184.shots >= 1 || __dbg.PH184.blank || __dbg.PH184.err, null, { timeout: 30000 }).catch(() => {});
+        const s1 = await P(() => { const a = __dbg.phList184(), p = a[0]; return { n: a.length, img: p ? p.img.slice(0, 23) : null, len: p ? p.img.length : 0, reg: p && p.reg, P: { shots: __dbg.PH184.shots, blank: __dbg.PH184.blank, err: __dbg.PH184.err, fail: __dbg.PH184.fail }, toast: document.querySelector('#toast').textContent }; });
+        zInfo.shot = { n: s1.n, len: s1.len, reg: s1.reg };
+        if (s1.n !== 1 || s1.img !== 'data:image/jpeg;base64,' || s1.len < 3000 || !s1.reg || s1.P.blank || s1.P.err) zBad.push('찍기 ' + JSON.stringify(s1));
+        // 이름 규칙: 못 잡은 친구는 '처음 보는 친구', 잡으면 진짜 이름(같은 사진)
+        const nm = await P(() => { const s = __dbg.save, id = Object.keys(__dbg.SPI).find(k => __dbg.SPI[k].reg === 'korea' && !s.dex[k]); const a = __dbg.phList184(); a.push({ t: Date.now() + 5, reg: 'korea', rn: '한국 시골', sp: id, d: 12, night: true, img: a[0].img }); __dbg.phPut184(a);
+          const n1 = __dbg.phList184().length; return { id, n1 }; });
+        await closeAll(); await P(() => __dbg.binoOff134(true));
+        await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on') && document.querySelector('#dTabs button.on')?.dataset.r === 'ph184') return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPh184(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        const al = await P(id => { const cs = [...document.querySelectorAll('#dGrid .ph184c')], c = cs[0], dfl = document.querySelector('#dex .dfl'); return { tab: document.querySelector('#dTabs button.on')?.dataset.r, cards: cs.length, first: c && c.querySelector('.pn').textContent, w: c && c.offsetWidth, h: c && c.offsetHeight, dfl: dfl ? getComputedStyle(dfl).display : 'none', ds: __dbg.dsAudit1720().bad, sp: __dbg.SPI[id].name }; }, nm.id);
+        zInfo.album = { cards: al.cards, first: al.first, w: al.w, h: al.h };
+        if (al.tab !== 'ph184' || al.cards !== 2 || !/처음 보는 친구/.test(al.first || '') || al.w < 48 || al.h < 48 || al.dfl !== 'none' || al.ds.length) zBad.push('사진첩 ' + JSON.stringify(al));
+        await P(id => { __dbg.save.dex[id] = { n: 1, t: Date.now() }; __dbg.renderDex(); }, nm.id);
+        const al2 = await P(() => document.querySelector('#dGrid .ph184c .pn')?.textContent || '');
+        if (!al2.includes(al.sp)) zBad.push('잡은 뒤 이름 ' + JSON.stringify([al2, al.sp]));
+        await P(id => { delete __dbg.save.dex[id]; }, nm.id);
+        // 크게 보기 → 지우기 한 번(안 지워짐) → 두 번(지워짐)
+        const c0 = await P(() => { const c = document.querySelector('#dGrid .ph184c'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + Math.min(r.height / 2, 40)]; });
+        await page.mouse.click(c0[0], c0[1]);
+        await page.waitForFunction(() => document.querySelector('#phV184').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
+        const v1 = await P(() => { const v = document.querySelector('#phV184'), d = v.querySelector('button[data-pv="del"]'), k = v.querySelector('button[data-pv="back"]'); if (!d) return { on: v.classList.contains('on') }; const rd = d.getBoundingClientRect(), rk = k.getBoundingClientRect(), im = v.querySelector('img').getBoundingClientRect();
+          return { on: v.classList.contains('on'), dw: d.offsetWidth, dh: d.offsetHeight, kw: k.offsetWidth, kh: k.offsetHeight, inV: rd.bottom <= innerHeight && rk.bottom <= innerHeight && rd.right <= innerWidth && im.top >= 0 && im.bottom <= innerHeight, imw: Math.round(im.width), x: rd.x + rd.width / 2, y: rd.y + rd.height / 2 }; });
+        zInfo.view = { imw: v1.imw, dh: v1.dh };
+        if (!v1.on || v1.dw < 48 || v1.dh < 48 || v1.kw < 48 || v1.kh < 48 || !v1.inV || v1.imw < 200) zBad.push('크게 보기 ' + JSON.stringify(v1));
+        if (v1.x) {
+          await page.mouse.click(v1.x, v1.y); await sleep(250);
+          const d1 = await P(() => { const d = document.querySelector('#phV184 button[data-pv="del"]'), r = d && d.getBoundingClientRect(); return { n: __dbg.phList184().length, t: d && d.textContent, x: r && r.x + r.width / 2, y: r && r.y + r.height / 2, moved: -1 }; });
+          if (d1.x != null) d1.moved = Math.round(Math.abs(d1.x - v1.x) + Math.abs(d1.y - v1.y));
+          zInfo.moved = d1.moved; await page.mouse.click(v1.x, v1.y); await sleep(400);
+          const d2 = await P(() => ({ n: __dbg.phList184().length, on: document.querySelector('#phV184').classList.contains('on'), cards: document.querySelectorAll('#dGrid .ph184c').length }));
+          zInfo.del = [d1.n, d2.n];
+          if (d1.n !== 2 || !/정말/.test(d1.t || '') || d1.moved > 8 || d2.n !== 1 || d2.on || d2.cards !== 1) zBad.push('지우기 ' + JSON.stringify([d1, d2]));
+        }
+        // 20장이 넘으면 가장 오래된 사진부터 빠져요 · 저장 공간이 모자라면 사진을 절반으로 줄여요
+        const cap = await P(() => { const im = __dbg.phList184()[0].img, a = []; for (let i = 0; i < 25; i++) a.push({ t: 1000 + i, reg: 'korea', img: im }); __dbg.phPut184(a); const n0 = __dbg.phList184().length;
+          const f = __dbg.storeFree117(); const n1 = __dbg.phList184().length; return { n0, f, n1 }; });
+        zInfo.cap = cap;
+        if (cap.n0 !== 25 || !cap.f || cap.n1 !== 12) zBad.push('공간 줄이기 ' + JSON.stringify(cap));
+        await closeAll(); await P(() => { const im = __dbg.phList184()[0].img, a = []; for (let i = 0; i < 20; i++) a.push({ t: 1000 + i, reg: 'korea', img: im }); __dbg.phPut184(a); });
+        await page.waitForFunction(() => { if (document.body.classList.contains('bino134')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.binoOn134(); return false; }, null, { timeout: 30000, polling: 700 }).catch(() => {});
+        const sh0 = await P(() => __dbg.PH184.shots);
+        await P(() => document.querySelector('#binoP').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+        await page.waitForFunction(n => __dbg.PH184.shots > n || __dbg.PH184.err, sh0, { timeout: 30000 }).catch(() => {});
+        const full = await P(() => { const a = __dbg.phList184(); return { n: a.length, oldest: a[0].t, full: __dbg.PH184.full }; });
+        zInfo.full = full;
+        if (full.n !== 20 || full.oldest === 1000 || full.full < 1) zBad.push('20장 넘을 때 ' + JSON.stringify(full));
+        const sv = await P(() => { const j = localStorage.getItem('summer-catch-v1'); return { v: JSON.parse(j).v, img: j.includes('data:image') }; });
+        if (sv.v !== 13 || sv.img) zBad.push('저장 ' + JSON.stringify(sv));
+        await P(() => localStorage.removeItem(__dbg.phKey184()));
+        const e = errDelta(errs, 0);
+        if (e.length) zBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { zBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`쌍안경 사진첩 (v1.84) ${vp.width}x${vp.height}: 사진 버튼·찰칵·도감 사진 탭·이름 규칙·크게 보기·두 번 눌러 지우기·20장·공간 줄이기`, !zBad.length, zBad.length ? zBad.slice(0, 5).join(' / ') : JSON.stringify(zInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
