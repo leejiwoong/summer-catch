@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성(약 7분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -358,7 +358,10 @@ try {
       }
       check('관찰 기록 도감 탭: 그림 카드·가방·길잡이에서 열림·자세히 보기(v1.79)', !obBad.length, obBad.length ? obBad.slice(0, 4).join(' / ') : JSON.stringify(obInfo));
     }
+  }
 
+  // ---------- 1-3b) 6부 (v1.88): 3부가 로컬 10분 제한에 가까워져(582초) v1.82 이후 탐험 미션·쌍안경·사진·도감 퀴즈 점검을 6부로 나눠요 ----------
+  if (!QUICK && (!PART || PART === 6)) {
     // v1.82 탐험 미션: 쌍안경이 있으면 일일 미션 하나가 탐험 미션(쌍안경 없으면 예전과 같은 미션), 미션 창 바로가기(낮 '밤 되기'·밤 '쌍안경'), 살펴보기·눈빛 만남으로 진행, 보상, 밤 알림
     {
       const xBad = [], xInfo = {};
@@ -689,6 +692,52 @@ try {
       } catch (e) { qBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`도감 퀴즈 (v1.87) ${vp.width}x${vp.height}: 퀴즈 탭·하루 5문제·정답 보상·4개 이상 보너스·연습은 보상 없음·버튼 48px`, !qBad.length, qBad.length ? qBad.slice(0, 5).join(' / ') : JSON.stringify(qInfo));
+    }
+    // v1.88 퀴즈 복습: 틀린 친구는 save.trk.qz.miss에 기억 → '🔁 다시 도전' 문제로 다시 나오고 맞히면 빠짐(보상은 그대로), 다 푼 화면 '다시 볼 친구' 그림 줄·이야기·틀린 친구만 다시 풀기(보상 없음)
+    {
+      const vp = { width: 800, height: 360 }, rBad = [], rInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on') && document.querySelector('#dTabs button.on')?.dataset.r === 'qz187') return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'dex') o.classList.remove('on'); }); __dbg.openQz187(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        // 답 고르기(right=true면 정답) → 결과와 다음 문제
+        const A = (right, nx = true) => P(([right, nx]) => { const c = __dbg.QZ187.cur; if (!c || c.pick != null) return { no: 1 }; const c0 = __dbg.save.coins, idx = right ? c.opts.findIndex(o => o.v === c.ans) : c.opts.findIndex(o => o.v !== c.ans);
+          document.querySelector('#dGrid button[data-qz187="' + idx + '"]').click(); const q = __dbg.save.trk.qz;
+          const out = { id: c.id, rev: !!c.rev, ok: __dbg.QZ187.cur.ok, gain: __dbg.save.coins - c0, miss: [...(q.miss || [])], rv: q.rv, line: document.querySelector('#dGrid .qzRv188')?.textContent || '', badge: !!document.querySelector('#dGrid .qzRev188') };
+          if (nx) document.querySelector('#dGrid button[data-qz187n]')?.click(); return out; }, [right, nx]);
+        const a1 = await A(false);
+        if (a1.no || a1.ok || a1.miss[0] !== a1.id || !/다시 볼 친구/.test(a1.line)) rBad.push('틀린 친구 기억 ' + JSON.stringify(a1));
+        const dr = await P(() => document.querySelector('#dGrid .qzDr188')?.textContent || '');
+        if (!/다시 도전 1/.test(dr)) rBad.push('점 줄 ' + dr);
+        const rc = await P(() => { const c = __dbg.qzRev188(); return { id: c && c.id, rev: c && c.rev, badge: document.querySelector('#dGrid .qzRev188')?.textContent || '' }; });
+        if (rc.id !== a1.id || !rc.rev || !/다시 도전/.test(rc.badge)) rBad.push('다시 도전 문제 ' + JSON.stringify(rc));
+        const a2 = await A(true);
+        if (a2.no || !a2.rev || !a2.ok || a2.miss.includes(a1.id) || a2.rv !== 1 || a2.gain !== 10 || !/기억해 냈어요/.test(a2.line)) rBad.push('다시 도전 맞힘 ' + JSON.stringify(a2));
+        const a3 = await A(false), a4 = await A(true), a5 = await A(false);
+        rInfo.ids = [a1.id, a3.id, a4.id, a5.id];
+        if ([a3, a4, a5].some(a => a.no)) rBad.push('남은 문제 ' + JSON.stringify([a3, a4, a5]));
+        const dn = await P(() => { const q = __dbg.save.trk.qz, d = document.querySelector('#dGrid .qzDone'), b = d && d.querySelector('.qzRb188'); const bs = b ? [...b.querySelectorAll('button')].map(x => ({ w: x.offsetWidth, h: x.offsetHeight })) : [];
+          return { done: !!d, box: !!b, chips: b ? b.querySelectorAll('button[data-qz188f]').length : 0, small: bs.filter(x => x.w < 48 || x.h < 48).length, miss: (q.miss || []).length, n: q.n, ds: __dbg.dsAudit1720().bad }; });
+        rInfo.done = { chips: dn.chips, miss: dn.miss };
+        if (!dn.done || !dn.box || dn.n !== 5 || dn.miss < 1 || dn.chips !== dn.miss || dn.small || dn.ds.length) rBad.push('다 푼 화면 ' + JSON.stringify(dn));
+        const fc = await P(() => { document.querySelector('#dGrid button[data-qz188f]')?.click(); return document.querySelector('#dGrid .qzRf188')?.textContent || ''; });
+        if (!/📖/.test(fc) || fc.length < 12) rBad.push('이야기 ' + fc);
+        const rd = await P(() => { const c0 = __dbg.save.coins, s0 = __dbg.save.dust; document.querySelector('#dGrid button[data-qz188r]')?.click(); const c = __dbg.QZ187.cur, q = __dbg.save.trk.qz; const inMiss = !!c && (q.miss || []).includes(c.id), lbl = document.querySelector('#dGrid .qzQ')?.textContent || '';
+          if (c) document.querySelector('#dGrid button[data-qz187="' + c.opts.findIndex(o => o.v === c.ans) + '"]').click();
+          return { prac: __dbg.QZ187.prac, revOnly: __dbg.QZ188.revOnly, rev: !!(c && c.rev), inMiss, lbl, gain: __dbg.save.coins - c0 + (__dbg.save.dust - s0), n: q.n }; });
+        if (!rd.prac || !rd.rev || !rd.inMiss || !/틀린 친구/.test(rd.lbl) || rd.gain !== 0 || rd.n !== 5) rBad.push('틀린 친구만 다시 풀기 ' + JSON.stringify(rd));
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, miss: Array.isArray(j.trk.qz.miss), rv: j.trk.qz.rv, ok: j.trk.qz.ok, err: __dbg.QZ188.err || __dbg.QZ187.err }; });
+        rInfo.save = sv;
+        if (sv.v !== 13 || !sv.miss || sv.rv < 2 || sv.err) rBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) rBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { rBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('퀴즈 복습 (v1.88) 800x360: 틀린 친구 기억·다시 도전 문제·맞히면 빠짐·다시 볼 친구 줄·틀린 친구만 다시 풀기(보상 없음)', !rBad.length, rBad.length ? rBad.slice(0, 5).join(' / ') : JSON.stringify(rInfo));
     }
   }
 
