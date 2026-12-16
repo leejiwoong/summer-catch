@@ -455,9 +455,10 @@ try {
         await closeAll();
         await P(() => { const s = __dbg.save; delete s.gear.own.bino; delete s.tips.bino183n; delete s.tips.bino183d; delete s.tips.bino134buy; __dbg.setNight(false); __dbg.toggleNight(); });
         await page.waitForFunction(() => __dbg.save.tips.bino183n, null, { timeout: 15000 }).catch(() => {});
-        const g = await P(() => { __dbg.setNight(false); let r = null; for (let i = 0; i < 6 && !r; i++) r = __dbg.hidSpawn127('gorani'); if (!r) return null; const H = __dbg.H127.last.h127; H.picked = true; H.near = false; const pl = __dbg.player; pl.x = r.x + 12; pl.z = r.z; return 1; });
+        const g = await P(() => { __dbg.setNight(false); let r = null; for (let i = 0; i < 6 && !r; i++) r = __dbg.hidSpawn127('gorani'); if (!r) return null; const H = __dbg.H127.last.h127; H.picked = true; H.near = false; const pl = __dbg.player; pl.x = r.x + 12; pl.z = r.z; window.__hz183 = { r, H, c: __dbg.H127.last }; return 1; });
         // v1.85: 느린 CI에서 '바스락'(tipD)이 늦게 오면 3초 뒤 안내가 끝나기 전에 기다림이 끝났어요(#210) → 90초
-        if (g) await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.save.tips.bino183d; }, null, { timeout: 90000, polling: 300 }).catch(() => {});
+        // v1.87: 로컬에서도 tipD 0으로 실패(숨은 동물 옆에 한 번만 세워 두면 밀리거나 near가 이미 켜진 채라 '처음 가까워짐'이 안 생김) → 바스락이 올 때까지 매번 12m 옆에 다시 세우고 near를 끔
+        if (g) await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.save.tips.bino183d) return true; let Z = window.__hz183; if (__dbg.B183.tipD) return false; if (!Z || !Z.c || Z.c.gone || !Z.c.h127 || !Z.c.h127.hid) { __dbg.setNight(false); const r = __dbg.hidSpawn127('gorani'); Z = window.__hz183 = r ? { r, H: __dbg.H127.last.h127, c: __dbg.H127.last } : null; } if (Z) { Z.H.picked = true; Z.H.near = false; const pl = __dbg.player; pl.x = Z.r.x + 12; pl.z = Z.r.z; } return false; }, null, { timeout: 90000, polling: 600 }).catch(() => {});
         const tp = await P(() => ({ n: __dbg.save.tips.bino183n || 0, d: __dbg.save.tips.bino183d || 0, B: __dbg.B183 }));
         yInfo.tips = { n: tp.n, d: tp.d, hid: !!g };
         if (!tp.n || (g && !tp.d) || tp.B.err) yBad.push('안내 ' + JSON.stringify(tp));
@@ -644,6 +645,50 @@ try {
       } catch (e) { xBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`도감 친구 카드 사진 (v1.86) ${vp.width}x${vp.height}: 카드 📷 배지·내가 찍은 사진 줄·못 잡은 친구 안내·📖 도감 버튼`, !xBad.length, xBad.length ? xBad.slice(0, 5).join(' / ') : JSON.stringify(xInfo));
+    }
+    // v1.87 도감 퀴즈: 도감 '🧩 퀴즈' 탭(길잡이에서 열기), 잡은 친구로 하루 5문제·맞히면 🪙10·4개 이상 🪙30 ✨1·다 풀면 연습(보상 없음)·버튼 48px·저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const qBad = [], qInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const g0 = await P(() => { const G = __dbg.prog1300 ? null : null; let has = false; try { has = /오늘의 퀴즈/.test(JSON.stringify((window.__dbg.goals1300 || (() => []))())); } catch (e) { } return { pool: __dbg.qzPool187().length, coins: __dbg.save.coins, dust: __dbg.save.dust, qz: !!(__dbg.save.trk && __dbg.save.trk.qz) }; });
+        qInfo.pool = g0.pool;
+        if (g0.pool < 3 || g0.qz) qBad.push('시작 ' + JSON.stringify(g0));
+        await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on') && document.querySelector('#dTabs button.on')?.dataset.r === 'qz187') return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'dex') o.classList.remove('on'); }); __dbg.openQz187(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        const q1 = await P(() => { const bs = [...document.querySelectorAll('#dGrid button[data-qz187]')].map(b => { const r = b.getBoundingClientRect(); return { w: b.offsetWidth, h: b.offsetHeight, out: r.left < 0 || r.right > innerWidth + 0.5 }; }); return { tab: document.querySelector('#dTabs button.on')?.dataset.r, n: bs.length, small: bs.filter(b => b.w < 48 || b.h < 48).length, out: bs.filter(b => b.out).length, intro: !!document.querySelector('#dGrid .qzIntro'), ds: __dbg.dsAudit1720().bad }; });
+        qInfo.q1 = { tab: q1.tab, n: q1.n };
+        if (q1.tab !== 'qz187' || q1.n !== 3 || q1.small || q1.out || !q1.intro || q1.ds.length) qBad.push('첫 문제 ' + JSON.stringify(q1));
+        const kinds = {};
+        for (let i = 0; i < 5; i++) {
+          const r = await P(i => { const c = __dbg.QZ187.cur; if (!c) return { no: 1 }; const k = c.k, before = __dbg.save.coins; const idx = i === 1 ? c.opts.findIndex(o => o.v !== c.ans) : c.opts.findIndex(o => o.v === c.ans);
+            document.querySelector('#dGrid button[data-qz187="' + idx + '"]').click(); const after = __dbg.save.coins, R = document.querySelector('#dGrid .qzR'), nb = R && R.querySelector('button');
+            const out = { k, ok: __dbg.QZ187.cur.ok, gain: after - before, fb: !!R, nb: nb ? nb.offsetHeight : 0, right: !!document.querySelector('#dGrid .qzB.right') };
+            if (nb) nb.click(); return out; }, i);
+          if (r.no) { qBad.push(i + '번 문제 없음'); break; }
+          kinds[r.k] = (kinds[r.k] || 0) + 1;
+          const want = i === 1 ? false : true;
+          if (r.ok !== want || !r.fb || r.nb < 48 || !r.right || (i < 4 && r.gain !== (want ? 10 : 0)) || (i === 4 && r.gain !== 40)) qBad.push(i + '번 ' + JSON.stringify(r));
+        }
+        qInfo.kinds = kinds;
+        const dn = await P(() => { const q = __dbg.save.trk.qz, d = document.querySelector('#dGrid .qzDone'), b = d && d.querySelector('button[data-qz187p]'); const c0 = __dbg.save.coins, s0 = __dbg.save.dust;
+          if (b) b.click(); const c = __dbg.QZ187.cur; let gain = null; if (c) { document.querySelector('#dGrid button[data-qz187="' + c.opts.findIndex(o => o.v === c.ans) + '"]').click(); gain = __dbg.save.coins - c0 + (__dbg.save.dust - s0); }
+          return { q: { n: q.n, c: q.c, bonus: q.bonus, ok: q.ok }, done: !!d, prac: __dbg.QZ187.prac, lbl: document.querySelector('#dGrid .qzQ span')?.textContent, gain, tab: document.querySelector('#dTabs [data-r="qz187"] small')?.textContent }; });
+        qInfo.done = dn.q;
+        if (!dn.done || dn.q.n !== 5 || dn.q.c !== 4 || dn.q.bonus !== 1 || dn.q.ok !== 4 || !dn.prac || !/연습/.test(dn.lbl || '') || dn.gain !== 0 || dn.tab !== '5/5') qBad.push('다 푼 뒤 ' + JSON.stringify(dn));
+        const mk = await P(() => { const S = __dbg.SPI; let bad = 0; for (const k in S) if (S[k].fact && S[k].name && __dbg.qzMask187(S[k]).includes(S[k].name)) bad++; let g = 0; const keep = __dbg.QZ187.cur; for (let i = 0; i < 60; i++) { const q = __dbg.qzNew187(), vs = q.opts.map(o => o.v), ts = q.opts.map(o => o.t); if (new Set(vs).size !== 3 || new Set(ts).size !== 3 || !vs.includes(q.ans)) g++; } __dbg.QZ187.cur = keep; return { bad, g, err: __dbg.QZ187.err, ds: __dbg.dsAudit1720().bad }; });
+        if (mk.bad || mk.g || mk.err || mk.ds.length) qBad.push('문제 만들기 ' + JSON.stringify(mk));
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, qz: j.trk && j.trk.qz && j.trk.qz.ok }; });
+        if (sv.v !== 13 || sv.qz !== 4) qBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) qBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { qBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`도감 퀴즈 (v1.87) ${vp.width}x${vp.height}: 퀴즈 탭·하루 5문제·정답 보상·4개 이상 보너스·연습은 보상 없음·버튼 48px`, !qBad.length, qBad.length ? qBad.slice(0, 5).join(' / ') : JSON.stringify(qInfo));
     }
   }
 
