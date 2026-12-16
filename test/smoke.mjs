@@ -885,6 +885,58 @@ try {
       await ctx.close();
       check(`새 친구 이름 바로 짓기 (v1.91) ${vp.width}x${vp.height}: 사육장에 넣기·아기 쪽지·누르면 이름 칸·꼬마 추천·✕·다른 창이면 숨기·저장 v13·버튼 48px`, !bBad.length, bBad.length ? bBad.slice(0, 5).join(' / ') : JSON.stringify(bInfo));
     }
+    // v1.92 친구 카드: 이름 지은 친구 이름 누르면 카드(호감도로 🌿/🥈/🥇 테두리), ◀▶·모두 보기·✏️ 이름·Esc 닫기, 버튼 48px·화면 안, 업적 pc3·pc5, 길잡이, 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const cBad = [], cInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        const add = await P(() => { const sv = __dbg.save, t = Date.now(); const mk = (aff, nm, born) => { const p = { uid: sv.uid++, id: 'strider', size: 1.6, rare: false, fed: t, born: born ? t - 864e5 : 0, gen: born ? 2 : 1, aff, at: t }; if (nm) { p.nm = nm; p.nmd = 1; } sv.pets.push(p); return p.uid; };
+          return { g: mk(95, '구름이'), s: mk(40, '콩이', 1), l: mk(5, '방울이'), n: mk(20, null) }; });
+        const snap = () => P(() => JSON.stringify(__dbg.save.pets.map(p => [p.uid, p.id, p.nm || '', p.aff, p.size, p.gen])) + '|' + __dbg.save.uid);
+        const before = await snap();
+        await page.waitForFunction(() => { if (!document.querySelector('#pets').classList.contains('on')) __dbg.openPets(); return document.querySelector('#pets').classList.contains('on'); }, null, { timeout: 30000 });
+        await P(() => document.querySelector('#pTabs button[data-s="strider"]')?.click()); await sleep(400);
+        const ab = await P(() => { const b = document.querySelector('#pcAlb192'); return b ? { vis: !!b.offsetParent, h: b.offsetHeight, t: b.innerText.replace(/\n/g, ' ') } : null; });
+        if (!ab || !ab.vis || ab.h < 48 || !/3/.test(ab.t)) cBad.push('카드 모음 버튼 ' + JSON.stringify(ab));
+        const card = () => P(() => { const el = document.querySelector('#pc192'), c = el && el.querySelector('.pcC192'); if (!c) return { on: !!(el && el.classList.contains('on')) }; const r = c.getBoundingClientRect();
+          return { on: el.classList.contains('on'), f: [...c.classList].find(k => k.startsWith('f-')), nm: c.querySelector('.pcNm192').textContent, small: [...el.querySelectorAll('button')].filter(b => b.offsetParent && (b.offsetWidth < 48 || b.offsetHeight < 48)).length, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 }; });
+        await P(u => document.querySelector('#pList .nmN190[data-pcu192="' + u + '"]').click(), add.g); await sleep(300);
+        const c1 = await card(); await P(() => document.querySelector('#pc192 button[data-pc192="next"]').click()); await sleep(200);
+        const c2 = await card(); await P(() => document.querySelector('#pc192 button[data-pc192="next"]').click()); await sleep(200);
+        const c3 = await card();
+        cInfo.f = [c1.f, c2.f, c3.f].join(',');
+        if (c1.nm !== '구름이' || c1.f !== 'f-gold' || c2.f !== 'f-silver' || c3.f !== 'f-leaf') cBad.push('카드 테두리 ' + JSON.stringify([c1, c2, c3]));
+        for (const c of [c1, c2, c3]) if (!c.on || c.small || !c.in) cBad.push('카드 화면 ' + JSON.stringify(c));
+        await P(() => document.querySelector('#pc192 button[data-pc192="alb"]').click()); await sleep(200);
+        const al = await P(() => ({ mode: __dbg.PC192.mode, n: document.querySelectorAll('#pc192 .pcM192').length, first: document.querySelector('#pc192 .pcM192 b')?.textContent, small: [...document.querySelectorAll('#pc192 button')].filter(b => b.offsetWidth < 48 || b.offsetHeight < 48).length }));
+        if (al.mode !== 'alb' || al.n !== 3 || al.first !== '구름이' || al.small) cBad.push('카드 모음 ' + JSON.stringify(al));
+        await P(() => document.querySelectorAll('#pc192 .pcM192')[1].click()); await sleep(200);
+        await P(() => document.querySelector('#pc192 button[data-pc192="nm"]').click()); await sleep(300);
+        const ed = await P(u => ({ on: document.querySelector('#pc192').classList.contains('on'), edit: __dbg.NM190.edit === u, ed: !!document.querySelector('#pList .nmEd190') }), add.s);
+        if (ed.on || !ed.edit || !ed.ed) cBad.push('카드 ✏️ 이름 ' + JSON.stringify(ed));
+        await P(u => document.querySelector('#pList .nmN190[data-pcu192="' + u + '"]').click(), add.g); await sleep(200);
+        await page.keyboard.press('Escape'); await sleep(200);
+        const es = await P(() => ({ on: document.querySelector('#pc192').classList.contains('on'), pets: document.querySelector('#pets').classList.contains('on') }));
+        if (es.on || !es.pets) cBad.push('Esc ' + JSON.stringify(es));
+        const ac = await P(() => { __dbg.achCheck(true); return { a3: !!__dbg.save.achSeen.pc3, a5: !!__dbg.save.achSeen.pc5 }; });
+        if (!ac.a3 || !ac.a5) cBad.push('업적 ' + JSON.stringify(ac));
+        const gl = await P(() => { const p = __dbg.save.pets.find(q => q.nm === '구름이'), a = p.aff; p.aff = 50; const G = __dbg.goals1300(); p.aff = a; return G.some(g => g.k === 'pc192' && /구름이/.test(g.sub)); });
+        if (!gl) cBad.push('길잡이 없음');
+        const after = await snap();
+        if (before !== after) cBad.push('저장 바뀜');
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.PC192.err }));
+        if (sv.v !== 13 || sv.err) cBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) cBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { cBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`친구 카드 (v1.92) ${vp.width}x${vp.height}: 이름 누르면 카드·호감도 테두리·◀▶·모두 보기·✏️·Esc·업적·길잡이·저장 그대로·버튼 48px`, !cBad.length, cBad.length ? cBad.slice(0, 5).join(' / ') : JSON.stringify(cInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
