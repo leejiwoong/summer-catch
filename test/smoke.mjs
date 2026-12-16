@@ -780,6 +780,58 @@ try {
       await ctx.close();
       check(`지역 퀴즈 도장 (v1.89) ${vp.width}x${vp.height}: 지역 친구로 3문제·다 맞히면 도장 🪙20 ✨1(처음 한 번)·오늘의 퀴즈와 따로·그만하기·버튼 48px`, !gBad.length, gBad.length ? gBad.slice(0, 5).join(' / ') : JSON.stringify(gInfo));
     }
+    // v1.90 사육장 친구 이름 짓기: ✏️ 버튼 → 추천 이름 누르기·직접 쓰기(6글자·거르기), 줄 제목 이름, 수조 💚 이름표, 이름 있는 친구 놓아주기는 한 번 더 확인, 길잡이·업적, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const nBad = [], nInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const g0 = await P(() => __dbg.goals1300().filter(g => g.k === 'nm190').length);
+        if (g0 !== 1) nBad.push('길잡이 없음 ' + g0);
+        await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPets(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(300);
+        const r0 = await P(() => { const rows = [...document.querySelectorAll('#pList .pr')]; const bs = rows.map(r => r.querySelector('button[data-nm190]')).filter(Boolean); return { rows: rows.length, bs: bs.length, small: bs.filter(b => b.offsetWidth < 48 || b.offsetHeight < 48).length }; });
+        if (!r0.rows || r0.bs !== r0.rows || r0.small) nBad.push('✏️ 버튼 ' + JSON.stringify(r0));
+        // 추천 이름 누르기
+        const pk = await P(() => { const b0 = document.querySelector('#pList button[data-nm190]'), u = +b0.dataset.nm190; b0.click(); const ed = document.querySelector('#pList .nmEd190');
+          const ctl = ed ? [...ed.querySelectorAll('button,input')] : []; const chips = ed ? [...ed.querySelectorAll('button[data-nmpick190]')].map(x => x.dataset.nmpick190) : [];
+          const small = ctl.filter(x => x.offsetWidth < 48 || x.offsetHeight < 48).length, ds = __dbg.dsAudit1720().bad;
+          if (ed) ed.querySelector('button[data-nmpick190]').click(); const p = __dbg.save.pets.find(q => q.uid === u), row = document.querySelector('#pList button[data-u="' + u + '"]')?.closest('.pr');
+          return { u, ed: !!ed, chips, small, ds, nm: p && p.nm, title: row?.querySelector('.nmN190')?.textContent || '', sub: row?.querySelector('.nmS190')?.textContent || '', open: !!document.querySelector('#pList .nmEd190'), trk: __dbg.save.trk.nm }; });
+        nInfo.pick = pk.nm;
+        if (!pk.ed || pk.chips.length !== 6 || new Set(pk.chips).size !== 6 || pk.small || pk.ds.length || pk.nm !== pk.chips[0] || pk.title !== pk.nm || !/1호/.test(pk.sub) || pk.open || pk.trk !== 1) nBad.push('추천 이름 ' + JSON.stringify(pk));
+        // 수조 이름표
+        const tg = await P(() => { const n = __dbg.nmTap190(), t = document.querySelector('#nmTag190'); return { n, t: t && t.textContent, on: !!t && t.classList.contains('on') }; });
+        if (tg.n !== pk.nm || !tg.on || !(tg.t || '').includes(pk.nm)) nBad.push('이름표 ' + JSON.stringify(tg));
+        // 직접 쓰기(둘째 친구): 거르기·길이
+        const u2 = await P(() => { const b = [...document.querySelectorAll('#pList button[data-nm190]')][1]; b.click(); return +b.dataset.nm190; });
+        await page.fill('#nmI190', 'abc@naver.com'); await P(() => document.querySelector('#pList button[data-nmok190]').click());
+        const bd = await P(u => ({ nm: __dbg.save.pets.find(q => q.uid === u)?.nm || null, open: !!document.querySelector('#pList .nmEd190') }), u2);
+        if (bd.nm || !bd.open) nBad.push('나쁜 이름 ' + JSON.stringify(bd));
+        await page.fill('#nmI190', '아주아주긴이름이에요'); await page.keyboard.press('Enter'); await sleep(150);
+        const ty = await P(u => ({ nm: __dbg.save.pets.find(q => q.uid === u)?.nm, open: !!document.querySelector('#pList .nmEd190'), trk: __dbg.save.trk.nm }), u2);
+        nInfo.typed = ty.nm;
+        if (ty.nm !== '아주아주긴이' || ty.open || ty.trk !== 2) nBad.push('직접 쓰기 ' + JSON.stringify(ty));
+        // 이름 있는 친구 놓아주기: 한 번 더 확인
+        const rl = await P(u => { const n0 = __dbg.save.pets.length, nt0 = __dbg.save.nature; document.querySelector('#pList button[data-u="' + u + '"]').click(); const b = document.querySelector('#pList button[data-u="' + u + '"]'), n1 = __dbg.save.pets.length, t1 = b ? b.textContent : '';
+          if (b) b.click(); return { n0, n1, t1, n2: __dbg.save.pets.length, gone: !__dbg.save.pets.some(q => q.uid === u), nat: __dbg.save.nature - nt0 }; }, u2);
+        if (rl.n1 !== rl.n0 || !/정말/.test(rl.t1) || rl.n2 !== rl.n0 - 1 || !rl.gone || rl.nat !== 1) nBad.push('놓아주기 확인 ' + JSON.stringify(rl));
+        // 이름 지우기
+        const dl = await P(u => { __dbg.nmOpen190(u); const b = document.querySelector('#pList button[data-nmdel190]'); if (b) b.click(); const p = __dbg.save.pets.find(q => q.uid === u); return { btn: !!b, nm: p ? (p.nm || null) : 'x', trk: __dbg.save.trk.nm }; }, pk.u);
+        if (!dl.btn || dl.nm !== null || dl.trk !== 2) nBad.push('이름 지우기 ' + JSON.stringify(dl));
+        const ac = await P(() => ({ n: __dbg.nmN190(), g: __dbg.goals1300().filter(g => g.k === 'nm190').length }));
+        if (ac.n !== 2 || ac.g !== 0) nBad.push('업적·길잡이 ' + JSON.stringify(ac));
+        const sv = await P(() => { __dbg.nmSet190(__dbg.save.pets[0], '콩이'); const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, nm: j.pets[0].nm, trk: j.trk.nm, n: j.pets.length, err: __dbg.NM190.err }; });
+        if (sv.v !== 13 || sv.nm !== '콩이' || sv.trk !== 2 || sv.n !== 11 || sv.err) nBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`친구 이름 짓기 (v1.90) ${vp.width}x${vp.height}: 추천 이름·직접 쓰기(거르기·6글자)·이름표·놓아주기 한 번 더 확인·이름 지우기·길잡이·저장 v13·버튼 48px`, !nBad.length, nBad.length ? nBad.slice(0, 5).join(' / ') : JSON.stringify(nInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
