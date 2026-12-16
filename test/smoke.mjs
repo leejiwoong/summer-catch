@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기(v1.90~, 약 3분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁(v1.90~, 약 4분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -983,6 +983,56 @@ try {
       } catch (e) { jBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`지역 도장 바로 가기 (v1.93) ${vp.width}x${vp.height}: 🗺️ 도장 n/m 버튼 48px·화면 안·누르면 도장 줄로·반짝·지금 여기 맨 앞·지역 퀴즈 중엔 없음·저장 그대로`, !jBad.length, jBad.length ? jBad.slice(0, 5).join(' / ') : JSON.stringify(jInfo));
+    }
+    // v1.94 오늘의 친구 부탁: 이름 지은 친구가 하루 한 번 부탁(쓰다듬기 3번·먹이·들판에서 2마리), 💭 줄은 진행 막대 바로 아래(처음 화면 안)·버튼 48px, 보기만 하면 저장 안 함, 다 하면 🎁 고마움 받기(호감도 +8·🪙40 ✨1·하루 한 번), 들판에서 다 하면 사육장 버튼 점, 길잡이·업적 fw10
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const fBad = [], fInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        if (await P(() => __dbg.fwToday194())) fBad.push('이름 지은 친구 없는데 부탁 있음');
+        const add = await P(() => { const sv = __dbg.save, t = Date.now(); const mk = (aff, nm) => { const p = { uid: sv.uid++, id: 'strider', size: 1.6, rare: false, fed: t - 9e7, born: 0, gen: 1, aff, at: t }; if (nm) { p.nm = nm; p.nmd = 1; } sv.pets.push(p); return p.uid; };
+          return { a: mk(20, '구름이'), b: mk(40, '콩이'), c: mk(5, null) }; });
+        const auto = await P(() => { const w = __dbg.fwToday194(); return w && { k: w.k, u: w.u, saved: w.saved }; });
+        if (!auto || ![add.a, add.b].includes(auto.u) || auto.saved) fBad.push('오늘 부탁 ' + JSON.stringify(auto));
+        await P(u => { __dbg.FW194.force = { u, k: 'pat' }; __dbg.save.trk.fw = null; }, add.a);
+        await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+        if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) throw new Error('사육장이 안 열림');
+        await P(() => document.querySelector('#pTabs button[data-s="strider"]')?.click()); await sleep(500);
+        const row = () => P(() => { const el = document.querySelector('#fw194'); if (!el || !el.offsetParent) return null; const r = el.getBoundingClientRect(), b = el.querySelector('button');
+          return { cls: el.className, t: el.innerText.replace(/\n/g, ' '), top: Math.round(r.top), bot: Math.round(r.bottom), ih: innerHeight, bw: b ? b.offsetWidth : 0, bh: b ? b.offsetHeight : 0, bin: !b || (b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().bottom <= innerHeight) }; });
+        const r1 = await row(); fInfo.r1 = r1 && [r1.top, r1.bot, r1.ih];
+        if (!r1 || !/구름이/.test(r1.t) || !/0\/3/.test(r1.t) || r1.bot > r1.ih || r1.bw < 48 || r1.bh < 48 || !r1.bin) fBad.push('💭 줄 ' + JSON.stringify(r1));
+        if (/"fw":\{/.test(await P(() => localStorage.getItem('summer-catch-v1')) || '')) fBad.push('보기만 했는데 저장됨');
+        await page.waitForFunction(u => { if (__dbg.fwToday194().n >= 3) return true; __dbg.fwTapAt194(u); return false; }, add.a, { timeout: 60000, polling: 400 }).catch(() => {});
+        const r2 = await row(); if (!r2 || !/ready/.test(r2.cls) || r2.bw < 48) fBad.push('쓰다듬기 3번 ' + JSON.stringify({ r2, n: await P(() => __dbg.FW194.n) }));
+        const pre = await P(u => ({ aff: __dbg.save.pets.find(p => p.uid === u).aff, c: __dbg.save.coins }), add.a);
+        await P(() => document.querySelector('#fw194 button[data-fw194="get"]').click()); await sleep(400);
+        const post = await P(u => ({ aff: __dbg.save.pets.find(p => p.uid === u).aff, c: __dbg.save.coins, fw: __dbg.save.trk.fw, n: __dbg.save.trk.fwN }), add.a);
+        fInfo.aff = [pre.aff, post.aff];
+        if (post.aff - pre.aff < 8 || post.c - pre.c < 40 || !post.fw || !post.fw.got || post.n !== 1) fBad.push('고마움 받기 ' + JSON.stringify({ pre, post }));
+        if (await P(() => __dbg.fwGet194())) fBad.push('두 번 받음');
+        await P(u => { __dbg.FW194.force = { u, k: 'feed' }; __dbg.save.trk.fw = null; document.querySelector('#pTabs button[data-s="strider"]').click(); }, add.b); await sleep(300);
+        await P(() => document.querySelector('#bFeed').click()); await sleep(300);
+        const r3 = await row(); if (!r3 || !/k-feed ready/.test(r3.cls)) fBad.push('먹이 ' + JSON.stringify(r3));
+        await P(u => { __dbg.FW194.force = { u, k: 'catch' }; __dbg.save.trk.fw = null; document.querySelector('#bPetX').click(); }, add.b); await sleep(300);
+        await P(() => { __dbg.qev194('catch', 1); __dbg.qev194('catch', 1); });
+        const c2 = await P(() => ({ n: __dbg.fwToday194().n, dot: document.querySelector('#bPet').classList.contains('dot'), g: __dbg.goals1300().some(g => g.k === 'fw194' && g.go === 'pets:fw') }));
+        if (c2.n !== 2 || !c2.dot || !c2.g) fBad.push('들판 잡기 ' + JSON.stringify(c2));
+        const ac = await P(() => { __dbg.save.trk.fwN = 10; __dbg.achCheck(true); return !!__dbg.save.achSeen.fw10; });
+        if (!ac) fBad.push('업적 fw10');
+        const ds = await P(() => __dbg.dsAudit1720().bad); if (ds.length) fBad.push('디자인 ' + JSON.stringify(ds).slice(0, 200));
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.FW194.err }));
+        if (sv.v !== 13 || sv.err) fBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { fBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`오늘의 친구 부탁 (v1.94) ${vp.width}x${vp.height}: 💭 줄 처음 화면 안·버튼 48px·보기만 하면 저장 안 함·쓰다듬기 3번/먹이/들판 2마리·🎁 호감도 +8 🪙40 하루 한 번·사육장 점·길잡이·업적`, !fBad.length, fBad.length ? fBad.slice(0, 5).join(' / ') : JSON.stringify(fInfo));
     }
   }
 
