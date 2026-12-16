@@ -832,6 +832,59 @@ try {
       await ctx.close();
       check(`친구 이름 짓기 (v1.90) ${vp.width}x${vp.height}: 추천 이름·직접 쓰기(거르기·6글자)·이름표·놓아주기 한 번 더 확인·이름 지우기·길잡이·저장 v13·버튼 48px`, !nBad.length, nBad.length ? nBad.slice(0, 5).join(' / ') : JSON.stringify(nInfo));
     }
+    // v1.91 새 친구 이름 바로 짓기: 사육장에 넣기·아기 태어남 → ✏️ 쪽지(48px, 화면 안) → 누르면 그 친구 이름 칸, 아기 추천 '꼬마○○', ✕면 잡은 친구 쪽지 그만, 다른 창이면 숨고 시간 멈춤, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const bBad = [], bInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const clo = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        const chip = () => P(() => { const el = document.querySelector('#nb191'); if (!el) return { on: false }; const r = el.getBoundingClientRect(), g = el.querySelector('.go'), x = el.querySelector('.x');
+          return { on: el.classList.contains('on'), baby: el.classList.contains('baby'), t: el.innerText.replace(/\n/g, ' '), small: [g, x].filter(b => b.offsetWidth < 48 || b.offsetHeight < 48).length, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, uid: __dbg.NB191.cur && __dbg.NB191.cur.uid }; });
+        const keep = async () => { await clo(); await P(() => { const sp = __dbg.SPI.strider; __dbg.openCatch({ sp, size: (sp.min + sp.max) / 2, rare: false }); }); await sleep(300);
+          await P(() => document.querySelector('#bKeep').click()); await page.waitForFunction(() => __dbg.NB191.cur || __dbg.NB191.skipC, null, { timeout: 5000 }).catch(() => {}); await sleep(400); return chip(); };
+        // 잡은 친구 쪽지
+        const k1 = await keep();
+        if (!k1.on || k1.baby || !/소금쟁이/.test(k1.t) || k1.small || !k1.in) bBad.push('잡은 친구 쪽지 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#nb191 .go').click()); await sleep(300);
+        const g1 = await P(u => ({ pets: document.querySelector('#pets').classList.contains('on'), vv: __dbg.vvSp191, edit: __dbg.NM190.edit, ed: !!document.querySelector('#pList .nmEd190[data-nmed190="' + u + '"]'), on: document.querySelector('#nb191').classList.contains('on') }), k1.uid);
+        if (!g1.pets || g1.vv !== 'strider' || g1.edit !== k1.uid || !g1.ed || g1.on) bBad.push('쪽지 누르기 ' + JSON.stringify(g1));
+        const nm1 = await P(u => { document.querySelector('#pList button[data-nmpick190]').click(); return __dbg.save.pets.find(q => q.uid === u)?.nm || null; }, k1.uid);
+        if (!nm1) bBad.push('이름 저장 안 됨');
+        bInfo.nm = nm1;
+        // 아기 태어남 → 아기 쪽지 → 꼬마○○ 추천
+        await clo();
+        await P(() => { __dbg.save.eggs.push({ id: 'strider', size: 1.5, rare: false, hatch: Date.now() - 10, gen: 2 }); __dbg.checkEggs191(); });
+        await page.waitForFunction(() => __dbg.NB191.cur && __dbg.NB191.cur.kind === 'b', null, { timeout: 6000 }).catch(() => {}); await sleep(400);
+        const b1 = await chip();
+        if (!b1.on || !b1.baby || !/아기 소금쟁이/.test(b1.t) || b1.small || !b1.in) bBad.push('아기 쪽지 ' + JSON.stringify(b1));
+        await P(() => document.querySelector('#nb191 .go').click()); await sleep(300);
+        const s1 = await P(() => [...document.querySelectorAll('#pList button[data-nmpick190]')].map(b => b.dataset.nmpick190));
+        bInfo.kid = s1[0];
+        if (s1[0] !== '꼬마' + nm1 || s1.length !== 6 || new Set(s1).size !== 6) bBad.push('아기 추천 ' + JSON.stringify(s1));
+        // ✕ → 잡은 친구 쪽지 그만
+        const k2 = await keep(); if (!k2.on) bBad.push('두 번째 쪽지 없음');
+        await P(() => document.querySelector('#nb191 .x').click()); await sleep(200);
+        const k3 = await keep();
+        if (k3.on || !(await P(() => __dbg.NB191.skipC))) bBad.push('✕ 뒤 쪽지 ' + JSON.stringify(k3));
+        // 다른 창이면 숨고 시간 멈춤
+        const pz = await P(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __dbg.save.eggs.push({ id: 'strider', size: 1.5, rare: false, hatch: Date.now() - 10, gen: 2 }); __dbg.checkEggs191();
+          for (let i = 0; i < 30 && !(__dbg.NB191.cur && document.querySelector('#nb191').classList.contains('on')); i++) await w(200);
+          const on1 = document.querySelector('#nb191').classList.contains('on'); document.querySelector('#quest').classList.add('on'); await w(600);
+          const on2 = document.querySelector('#nb191').classList.contains('on'), a = __dbg.NB191.cur ? __dbg.NB191.cur.shown : -1; await w(1500); const b = __dbg.NB191.cur ? __dbg.NB191.cur.shown : -9;
+          document.querySelector('#quest').classList.remove('on'); return { on1, on2, frozen: Math.abs(b - a) < 400 }; });
+        if (!pz.on1 || pz.on2 || !pz.frozen) bBad.push('창 열림 ' + JSON.stringify(pz));
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, nms: j.pets.filter(p => p.nm).length, err: __dbg.NB191.err, e190: __dbg.NM190.err }; });
+        if (sv.v !== 13 || sv.nms < 1 || sv.err || sv.e190) bBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) bBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { bBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`새 친구 이름 바로 짓기 (v1.91) ${vp.width}x${vp.height}: 사육장에 넣기·아기 쪽지·누르면 이름 칸·꼬마 추천·✕·다른 창이면 숨기·저장 v13·버튼 48px`, !bBad.length, bBad.length ? bBad.slice(0, 5).join(' / ') : JSON.stringify(bInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
