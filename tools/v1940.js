@@ -71,7 +71,7 @@ $('#bFeed').addEventListener('click',()=>{try{const w=fwToday194();if(w&&w.k==='
 {const _q194=qev;qev=function(k,v){const r=_q194.apply(this,arguments);try{if(k==='catch')fwProg194('catch',1);}catch(e){FW194.err=FW194.err||String(e&&e.stack||e);}return r;};}
 /* 수조 속 그 친구 머리 위 💭 / 🎁 */
 {const _da194=tvDrawActor;tvDrawActor=function(g,a,W,H,time){_da194.apply(this,arguments);try{const w=FW194.cache;if(!w||w.got||!a.p||a.p.uid!==w.u)return;
-  const x=a.x/100*W,y=a.y/100*H-a.w/100*W*0.95-W*0.02+Math.sin(time*3)*W*0.006,fs=Math.round(W*0.05);
+  const fs=Math.round(W*0.05),x=a.x/100*W,b=Math.sin(time*3)*W*0.006;let y=a.y/100*H-a.w/100*W*0.95-W*0.02;/* 물 위 친구(소금쟁이 등)는 머리 위가 수조 밖이라 아래쪽에 */if(y<fs*0.7)y=a.y/100*H+fs*1.1;y+=b;
   g.save();g.font=fs+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.globalAlpha=0.95;g.fillText(w.n>=w.g?'🎁':'💭',x,y);g.restore();}catch(e){}};}
 /* 그리기마다 날짜 계산을 안 하도록 0.5초마다 오늘 부탁을 기억 */
 setInterval(()=>{try{FW194.cache=$('#pets').classList.contains('on')?fwToday194():null;}catch(e){}},500);
