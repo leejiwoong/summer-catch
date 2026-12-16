@@ -1049,7 +1049,7 @@ try {
           if (!(gotN.on.k >= 2) || !gotN.on.cls || !/🌙/.test(gotN.on.zt)) badB.push('밤 달빛 렌즈 ' + JSON.stringify(gotN.on));
           gotN.n0 = await P(() => __dbg.obsN178());
           // 밤에도 머무는(낮 전용 아님) 땅 친구를 골라요: 낮 친구는 밤이 되면 떠나고, 나는 친구는 가운데에서 금방 벗어나요
-          gotN.cr = await P(() => { const pl = __dbg.player; const o = __dbg.crs().filter(c => !c.gone && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fly' && c.sp.time !== 'day' && !(c.h127 && c.h127.hid) && !(__dbg.save.trk.obs || {})[c.sp.id]).map(c => ({ c, d: Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z) })).filter(o => o.d > 6 && o.d < 45).sort((a, b) => a.d - b.d)[0];
+          gotN.cr = await P(() => { const pl = __dbg.player; const o = __dbg.crs().filter(c => !c.gone && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fly' && c.sp.time !== 'day' && !(c.h127 && c.h127.hid) && !(__dbg.save.trk.obs || {})[c.sp.id]).map(c => ({ c, d: Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z) })).filter(o => o.d > 8 && o.d < 45).sort((a, b) => a.d - b.d)[0];
             if (!o) return null; window.__t178 = o.c; return { id: o.c.sp.id, d: Math.round(o.d) }; });
           if (gotN.cr) {
             // 느린 PC에서도 그 친구를 계속 겨누며 기록될 때까지 기다려요
@@ -1703,6 +1703,9 @@ try {
         const vpSea = page.viewportSize();
         await page.setViewportSize({width:390, height:844});
         await page.waitForSelector('#seaBack.on', {state:'visible',timeout:20000});
+        // 세로 전환 직후에는 가로 화면의 알림 위치가 남을 수 있어요. 긴 알림을 실제로 띄우고 세로 배치 완료를 기다려요.
+        await P(() => __dbg.toast('깊은 바다에서 만난 친구를 도감에서 보고 연못으로 돌아가요', 30));
+        await page.waitForFunction(() => __dbg.HUD1220.last.startsWith('390x844|') && __dbg.hudAudit1220().toast, null, {timeout:10000});
         const overlapped = await P(() => __dbg.hudAudit1220().bad.filter(x=>x.includes('#seaBack')));
         if(overlapped.length) badS.push(...overlapped);
         await page.setViewportSize(vpSea);
