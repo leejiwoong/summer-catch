@@ -739,6 +739,47 @@ try {
       await ctx.close();
       check('퀴즈 복습 (v1.88) 800x360: 틀린 친구 기억·다시 도전 문제·맞히면 빠짐·다시 볼 친구 줄·틀린 친구만 다시 풀기(보상 없음)', !rBad.length, rBad.length ? rBad.slice(0, 5).join(' / ') : JSON.stringify(rInfo));
     }
+    // v1.89 지역 퀴즈 도장: 한 지역 친구로 3문제(보기도 그 지역·어디 살까 없음), 다 맞히면 그 지역 🏅 도장(처음 한 번 🪙20 ✨1), 오늘의 퀴즈 횟수와 따로, 그만하기
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const gBad = [], gInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await page.waitForFunction(() => { if (document.querySelector('#dex').classList.contains('on') && document.querySelector('#dTabs button.on')?.dataset.r === 'qz187') return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'dex') o.classList.remove('on'); }); __dbg.openQz187(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        const bx = await P(() => { const b = document.querySelector('#dGrid .qzRg189'), cs = b ? [...b.querySelectorAll('button[data-qz189]')] : []; return { box: !!b, t: b ? b.querySelector('b').textContent : '', chips: cs.map(x => x.dataset.qz189), small: cs.filter(x => x.offsetWidth < 48 || x.offsetHeight < 48).length, regs: __dbg.qzRegs189().map(x => x.r) }; });
+        gInfo.box = bx.t;
+        if (!bx.box || !bx.chips.length || bx.small || bx.chips.join() !== bx.regs.join() || !/0\//.test(bx.t)) gBad.push('도장 줄 ' + JSON.stringify(bx));
+        const rid = bx.chips[0];
+        // 한 판: 답 고르기(rights 배열) → 결과 화면
+        const round = rights => P(([rid, rights]) => { const s0 = { c: __dbg.save.coins, d: __dbg.save.dust, n: (__dbg.save.trk.qz || {}).n || 0 }, qs = [];
+          const b0 = document.querySelector('#dGrid button[data-qz189="' + rid + '"],#dGrid button[data-qz189a="' + rid + '"]'); if (!b0) return { no: 'start' }; b0.click();
+          for (const r of rights) { const c = __dbg.QZ187.cur; if (!c || c.pick != null || !c.reg189) return { no: 'q', qs }; const i = r ? c.opts.findIndex(o => o.v === c.ans) : c.opts.findIndex(o => o.v !== c.ans);
+            qs.push({ k: c.k, reg: c.reg189, oreg: c.opts.every(o => o.sp && o.sp.reg === rid), lbl: document.querySelector('#dGrid .qzQ span')?.textContent || '', u: new Set(c.opts.map(o => o.v)).size });
+            document.querySelector('#dGrid button[data-qz187="' + i + '"]').click(); document.querySelector('#dGrid button[data-qz187n]')?.click(); }
+          const d = document.querySelector('#dGrid .qzRd189'), bs = [...document.querySelectorAll('#dGrid .qzRd189 button,#dGrid .qzRx189')].map(x => [x.offsetWidth, x.offsetHeight]);
+          return { qs, done: d ? d.innerText.replace(/\n/g, ' ') : '', small: bs.filter(x => x[0] < 48 || x[1] < 48).length, gc: __dbg.save.coins - s0.c, gd: __dbg.save.dust - s0.d, dn: ((__dbg.save.trk.qz || {}).n || 0) - s0.n, st: JSON.stringify((__dbg.save.trk.qz || {}).st || {}) }; }, [rid, rights]);
+        const r1 = await round([true, false, true]);
+        const qOk = q => q.reg === rid && q.oreg && q.k !== 'where' && q.u === 3 && /🗺️/.test(q.lbl);
+        if (r1.no || r1.qs.length !== 3 || !r1.qs.every(qOk) || !/2\/3/.test(r1.done) || r1.gc !== 0 || r1.gd !== 0 || r1.dn !== 0 || r1.st.includes(rid) || r1.small) gBad.push('틀린 판 ' + JSON.stringify(r1));
+        const r2 = await round([true, true, true]);
+        if (r2.no || !r2.qs.every(qOk) || !/도장/.test(r2.done) || r2.gc !== 20 || r2.gd !== 1 || r2.dn !== 0 || !r2.st.includes(rid)) gBad.push('도장 판 ' + JSON.stringify(r2));
+        const r3 = await round([true, true, true]);
+        if (r3.no || r3.gc !== 0 || r3.gd !== 0 || !/이미 받았어요/.test(r3.done)) gBad.push('다시 푼 판 ' + JSON.stringify(r3));
+        gInfo.r = [r1.done, r2.gc, r3.gc];
+        const bk = await P(() => { document.querySelector('#dGrid button[data-qz189b]')?.click(); return { reg: __dbg.QZ189.reg, prac: __dbg.QZ187.prac, t: document.querySelector('#dGrid .qzRg189 b')?.textContent || '', st: document.querySelectorAll('#dGrid .qzRgl189 button.st').length, card: !!document.querySelector('#dGrid .qz187:not(.qzRd189)'), ds: __dbg.dsAudit1720().bad }; });
+        if (bk.reg || bk.prac || !/1\//.test(bk.t) || bk.st !== 1 || !bk.card || bk.ds.length) gBad.push('그만하기 ' + JSON.stringify(bk));
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, st: j.trk.qz.st, err: __dbg.QZ189.err || __dbg.QZ188.err || __dbg.QZ187.err }; });
+        if (sv.v !== 13 || !sv.st || !sv.st[rid] || sv.err) gBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) gBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { gBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`지역 퀴즈 도장 (v1.89) ${vp.width}x${vp.height}: 지역 친구로 3문제·다 맞히면 도장 🪙20 ✨1(처음 한 번)·오늘의 퀴즈와 따로·그만하기·버튼 48px`, !gBad.length, gBad.length ? gBad.slice(0, 5).join(' / ') : JSON.stringify(gInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
