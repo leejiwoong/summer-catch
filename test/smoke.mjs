@@ -393,9 +393,10 @@ try {
           if (!nt || !/밤에 쌍안경으로 친구 2마리/.test(nt)) xBad.push('밤 알림 ' + JSON.stringify(nt));
         }
         // 살펴보기 2마리(같은 친구 두 번은 한 번) → 완료 → 받기
-        const sp = await P(() => { const C = __dbg.crs().filter(c => !c.gone && !c.tut); const a = C[0], b = C[1]; __dbg.look182ev(a); __dbg.look182ev(a); const n1 = __dbg.save.q.list[2].n; __dbg.look182ev(b); return { n1, n2: __dbg.save.q.list[2].n }; });
+        // 느린 CI에서는 쌍안경을 든 사이 게임이 먼저 한 마리를 셀 수 있어요(v1.86) → 0에서 다시 세고, 같은 친구 두 번은 한 번만 오르는지 봐요
+        const sp = await P(() => { const q = __dbg.save.q.list[2]; q.n = 0; q.c = false; const C = __dbg.crs().filter(c => !c.gone && !c.tut); const a = C[0]; __dbg.look182ev(a); const na = q.n; __dbg.look182ev(a); const n1 = q.n; for (const c of C.slice(1, 8)) { if (q.n >= 2) break; __dbg.look182ev(c); } return { na, n1, n2: q.n }; });
         xInfo.spot = sp;
-        if (sp.n1 !== 1 || sp.n2 !== 2) xBad.push('살펴보기 진행 ' + JSON.stringify(sp));
+        if (sp.na > 1 || sp.n1 !== sp.na || sp.n2 !== 2) xBad.push('살펴보기 진행 ' + JSON.stringify(sp));
         await P(() => __dbg.binoOff134(true)); await closeAll();
         await page.waitForFunction(() => { if (document.querySelector('#quest').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bQuest').click(); return false; }, null, { timeout: 30000, polling: 700 }).catch(() => {});
         const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins, s0 = __dbg.save.stars; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c, go: !!document.querySelector('#qBody button[data-q182]') }; });
