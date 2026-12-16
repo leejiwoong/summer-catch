@@ -115,3 +115,6 @@ www/art/hokkaido/sp/momonga.webp
 www/art/hokkaido/sp/omurasaki.webp
 www/art/hokkaido/sp/shimaenaga.webp
 www/art/hokkaido/sp/tancho.webp
+www/art/komodo/env/tex_dirt.webp
+www/art/komodo/env/tex_grass.webp
+www/art/komodo/env/tex_riverbed.webp

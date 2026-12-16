@@ -28,6 +28,8 @@ export function serve(root, { indexOverride = null, port = 0 } = {}) {
 /** 시스템 크롬(로컬·GitHub ubuntu 모두 설치돼 있음)을 소프트웨어 WebGL로 띄운다. CHROME_PATH로 바꿀 수 있다. */
 export async function launch() {
   const opt = { headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] };
+  // 로컬에서만 실제 GPU로 점검 가능. CI 기본값은 SwiftShader.
+  if (process.env.SMOKE_GPU === '1' && !process.env.CI) opt.args = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'];
   if (process.env.CHROME_PATH) opt.executablePath = process.env.CHROME_PATH; else opt.channel = 'chrome';
   return chromium.launch(opt);
 }
