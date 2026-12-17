@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤(v1.102~), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -1473,6 +1473,58 @@ try {
       } catch (e) { mBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`별똥별 소원 (v1.101) ${tag}: 밤하늘 별똥별 → 소원 빌기 버튼(48px·화면 안·안 겹침) → 🪙30 ✨1 하루 10번·별똥별 이야기·업적·길잡이(밤으로), 낮·창 열림엔 안 나옴, 보기만 하면 저장 안 함`, !mBad.length, mBad.length ? mBad.slice(0, 5).join(' / ') : JSON.stringify(mInfo));
+    }
+  }
+
+  // ---------- 9부: 별자리 모으기·유성우 밤 (v1.102~, 8부가 7분 가까워 나눔) ----------
+  if (!QUICK && (!PART || PART === 9)) {
+    // v1.102 별자리 모으기·유성우 밤: 선물 받는 소원마다 별자리 별 하나(이야기 상자 아래 그림·'⭐ 북두칠성 n/7', 화면 안·안 겹침) → 7개 다 켜면 🪙100 ✨3·별자리 이야기·다음 별자리, 하루 10번 넘은 소원은 별 안 늘어남, 유성우 밤엔 다음 별똥별 12~20초, 길잡이 '별자리 모으기', 보기만 하면 저장 안 함
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        const g0 = await P(() => ({ n: __dbg.conNow1102(), g: __dbg.goals1102().some(g => g.k === 'con1102'), sh: __dbg.shToday1102(), ls: /con1102/.test(localStorage.getItem('summer-catch-v1') || '') }));
+        if (g0.n.i !== 0 || g0.n.s !== 0 || g0.g || g0.sh || g0.ls) sBad.push('시작 ' + JSON.stringify(g0));
+        await P(() => { __dbg.MET1101.auto = true; __dbg.goGo1101('night1101'); });
+        await page.waitForFunction(() => { if (__dbg.MET1101.on || __dbg.MET1101.wishOk) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.metSky1101()) __dbg.metSpawn1101(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(400);
+        const c0 = await P(() => ({ c: __dbg.save.coins, s: __dbg.save.dust, ok: __dbg.MET1101.wishOk }));
+        if (!c0.ok) sBad.push('별똥별 안 옴');
+        await page.click('#wish1101', { timeout: 8000 }); await sleep(450);
+        const w1 = await P(() => { const b = document.querySelector('#wish1101'), q = b.getBoundingClientRect(), cb = b.querySelector('.con1102'), cr = cb ? cb.getBoundingClientRect() : null, ovl = [];
+          for (const e of document.querySelectorAll('button,.chip')) { if (e === b || b.contains(e) || e.closest('.ov')) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue;
+            if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2) ovl.push(e.id || e.className); }
+          return { c: __dbg.save.coins, rec: __dbg.save.trk.con1102, lb: cb && cb.querySelector('b').textContent, lit: b.querySelectorAll('.con1102 circle.on').length, cr: cr && [cr.left, cr.top, cr.right, cr.bottom].map(Math.round), r: [q.left, q.top, q.right, q.bottom].map(Math.round), ovl, g: (__dbg.goals1102().find(g => g.k === 'con1102') || {}).t }; });
+        sInfo.box = w1.r; await shot('v1102-con-' + tag);
+        if (!w1.rec || w1.rec.i !== 0 || w1.rec.s !== 1 || w1.lit !== 1 || !/북두칠성 1\/7/.test(w1.lb || '') || !/북두칠성.*1\/7/.test(w1.g || '')) sBad.push('첫 별 ' + JSON.stringify(w1));
+        if (!w1.cr || w1.cr[3] - w1.cr[1] < 30 || w1.r[0] < 0 || w1.r[1] < 0 || w1.r[2] > vp.width || w1.r[3] > vp.height || w1.ovl.length) sBad.push('상자 자리 ' + JSON.stringify(w1));
+        // 7개 다 켜기 → 🪙100 ✨3, 다음 별자리
+        const f = await P(() => { const c1 = __dbg.save.coins, s1 = __dbg.save.dust, o = []; for (let i = 0; i < 6; i++) { __dbg.MET1101.wishOk = true; const x = __dbg.metWish1102(); o.push(x.fin); }
+          return { o, dc: __dbg.save.coins - c1, ds: __dbg.save.dust - s1, rec: __dbg.save.trk.con1102, lb: document.querySelector('#wish1101 .con1102 b').textContent, f: document.querySelector('#wish1101 .f').textContent, g: (__dbg.goals1102().find(g => g.k === 'con1102') || {}).t }; });
+        sInfo.fin = f.lb; await shot('v1102-fin-' + tag);
+        if (f.o.filter(x => x).length !== 1 || !f.o[5] || f.dc !== 6 * 30 + 100 || f.ds !== 6 + 3 || f.rec.i !== 1 || f.rec.s !== 0 || f.rec.N !== 7 || !/북두칠성 완성/.test(f.lb) || !/북극성/.test(f.f) || !/카시오페이아/.test(f.g || '')) sBad.push('완성 ' + JSON.stringify(f));
+        // 하루 10번 넘으면 별 안 늘어남
+        const cap = await P(() => { for (let i = 0; i < 4; i++) { __dbg.MET1101.wishOk = true; __dbg.metWish1102(); } const a = JSON.stringify(__dbg.save.trk.con1102); __dbg.MET1101.wishOk = true; const x = __dbg.metWish1102(); return { gave: x.gave, a, b: JSON.stringify(__dbg.save.trk.con1102), lb: x.con && x.con.lb }; });
+        if (cap.gave !== false || cap.a !== cap.b || !/오늘 별은 다/.test(cap.lb || '')) sBad.push('하루 10번 ' + JSON.stringify(cap));
+        // 유성우 밤: 알림 한 번·다음 별똥별 12~20초
+        const sh = await P(() => { __dbg.SH1102.force = true; __dbg.SH1102.shownD = ''; __dbg.MET1101.wishOk = false; __dbg.MET1101.factUntil = 0; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+          const sky = __dbg.metSky1101(); __dbg.shTick1102(); const t = document.querySelector('#toast').textContent; __dbg.MET1101.next = 60; __dbg.shTick1102(); const nx = __dbg.MET1101.next;
+          __dbg.SH1102.force = false; __dbg.MET1101.next = 60; __dbg.shTick1102(); const nf = __dbg.MET1101.next; __dbg.SH1102.force = null; return { sky, t, nx, nf, n: __dbg.SH1102.n }; });
+        if (!sh.sky || !/유성우/.test(sh.t) || !(sh.nx >= 12 && sh.nx <= 20) || sh.nf !== 60 || sh.n.show !== 1) sBad.push('유성우 ' + JSON.stringify(sh));
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.MET1101.err, __dbg.SH1102.err].filter(Boolean) }));
+        if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`별자리 모으기·유성우 밤 (v1.102) ${tag}: 소원마다 별자리 별 하나(그림·n/7, 화면 안·안 겹침) → 다 켜면 🪙100 ✨3·별자리 이야기·다음 별자리, 하루 10번 넘으면 별 그대로, 유성우 밤 12~20초, 길잡이, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
   }
 
