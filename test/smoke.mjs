@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·함께 탐험·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1199,6 +1199,74 @@ try {
       } catch (e) { nBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('세로 폰 사육장 (v1.97): 세로 폰 3종은 수조를 창 폭 가득·종류 탭 바로 아래·먹이 주기/짝짓기 첫 화면 안·수확은 수조 아래·친구 자리 안 가려짐, 세로 태블릿·폰 가로는 그대로', !nBad.length, nBad.length ? nBad.slice(0, 5).join(' / ') : JSON.stringify(nInfo));
+    }
+    // v1.98 함께 탐험: 친구 카드 '🎒 같이 탐험' → 들판 왼쪽 위 얼굴 칸·말풍선(인사·잡기·근처 귀한 친구 방향·톡), 같이 잡을 때 호감도 +1(하루 10번), 업적 cmp30, 길잡이, 쉬게 하기·놓아주면 사라짐, 보기만 하면 저장 안 함
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const cBad = [], cInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll();
+        const uid = await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; return p.uid; });
+        const g0 = await P(() => ({ chip: !!document.querySelector('#cmp198') && document.querySelector('#cmp198').style.display !== 'none', g: __dbg.goals198().some(g => g.k === 'cmp198') }));
+        if (g0.chip || !g0.g) cBad.push('시작 ' + JSON.stringify(g0));
+        // 길잡이 → 친구 카드
+        await page.waitForFunction(() => { const r = document.querySelector('#pc192.on .pcGo198 button'); if (r) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'pets') o.classList.remove('on'); }); __dbg.goGo198('pets:cmp'); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+        await sleep(500);
+        const r1 = await P(() => { const b = document.querySelector('#pc192.on .pcGo198 button'); if (!b) return null; const q = b.getBoundingClientRect(), c = document.querySelector('.pcC192').getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          return { k: b.dataset.cmp198, w: b.offsetWidth, h: b.offsetHeight, in: q.bottom <= innerHeight && q.right <= innerWidth && q.top >= 0, cb: Math.round(c.bottom), ih: innerHeight, hit: !!h && (h === b || b.contains(h)) }; });
+        cInfo.card = r1 && [r1.cb, r1.ih];
+        if (!r1 || r1.k !== 'on' || r1.w < 48 || r1.h < 48 || !r1.in || !r1.hit || r1.cb > r1.ih) cBad.push('카드 줄 ' + JSON.stringify(r1));
+        if (/cmp198/.test(await P(() => localStorage.getItem('summer-catch-v1')) || '')) cBad.push('보기만 했는데 저장됨');
+        const ds = await P(() => __dbg.dsAudit1720().bad); if (ds.length) cBad.push('디자인 ' + JSON.stringify(ds).slice(0, 200));
+        await shot('v198-card0-' + tag);
+        await page.click('#pc192 .pcGo198 button'); await sleep(500);
+        const r2 = await P(() => ({ u: __dbg.save.trk.cmp198 && __dbg.save.trk.cmp198.u, k: document.querySelector('#pc192 .pcGo198 button')?.dataset.cmp198, ls: /cmp198/.test(localStorage.getItem('summer-catch-v1') || ''), g: __dbg.goals198().some(g => g.k === 'cmp198') }));
+        if (r2.u !== uid || r2.k !== 'off' || !r2.ls || r2.g) cBad.push('같이 탐험 누름 ' + JSON.stringify(r2));
+        await shot('v198-card1-' + tag);
+        // 들판: 얼굴 칸·인사
+        await P(() => { __dbg.pcClose192(); document.querySelector('#bPetX')?.click(); });
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const e = document.querySelector('#cmp198'); return e && e.style.display !== 'none' && __dbg.CMP198.n.say >= 1 && !__dbg.paused(); }, null, { timeout: 30000, polling: 500 }).catch(() => {});
+        const f1 = await P(() => { const e = document.querySelector('#cmp198'), r = e.getBoundingClientRect(), b = e.querySelector('.cmpB198').getBoundingClientRect();
+          return { d: e.style.display, r: [r.left, r.top, r.right, r.bottom].map(Math.round), b: [b.left, b.top, b.right, b.bottom].map(Math.round), say: __dbg.CMP198.last, iw: innerWidth, ih: innerHeight }; });
+        cInfo.chip = f1.r; await shot('v198-field-' + tag);
+        if (f1.d === 'none' || !/같이 탐험하자/.test(f1.say || '')) cBad.push('얼굴 칸·인사 ' + JSON.stringify(f1));
+        if (f1.r[0] < 0 || f1.r[3] > f1.ih || f1.r[2] > f1.iw || f1.b[2] > f1.iw + 1 || f1.b[1] < 0) cBad.push('얼굴 칸·말풍선 화면 밖 ' + JSON.stringify(f1));
+        const au = await P(AUDIT118); const bad = [...au.small, ...au.off, ...au.ovl].filter(x => /cmp198/.test(x));
+        if (bad.length) cBad.push('아동 사용성 ' + bad.join(','));
+        // 같이 잡기: 호감도 +1, 하루 10번까지
+        const c1 = await P(() => { const out = []; for (let i = 0; i < 11; i++) { __dbg.CMP198.lastSp = { t: performance.now(), nm: '참매미', rare: false, t3: false }; __dbg.qev194('catch', 1); out.push(__dbg.save.pets[0].aff); } return { aff: out, rec: __dbg.save.trk.cmp198, say: __dbg.CMP198.last }; });
+        cInfo.aff = [20, c1.aff[9], c1.aff[10]];
+        if (!(c1.aff[0] > 20) || c1.aff[10] !== c1.aff[9] || c1.rec.n !== 10 || c1.rec.N !== 11 || !/참매미/.test(c1.say || '')) cBad.push('같이 잡기 ' + JSON.stringify(c1));
+        // 근처 귀한 친구 방향
+        const n1 = await P(() => { const c = __dbg.creaturesNow.find(x => x.sp && !x.sp.tut); return c ? __dbg.cmpNear198(c) : 'none'; });
+        if (n1 !== 'none' && (!n1 || !['앞쪽', '왼쪽', '오른쪽', '뒤쪽'].includes(n1.dir) || !/쉿/.test(n1.t))) cBad.push('근처 ' + JSON.stringify(n1));
+        // 얼굴 칸 톡
+        await page.click('#cmp198'); await sleep(300);
+        const t1 = await P(() => ({ tap: __dbg.CMP198.n.tap, say: __dbg.CMP198.last }));
+        if (t1.tap !== 1 || !/10마리/.test(t1.say || '')) cBad.push('톡 ' + JSON.stringify(t1));
+        // 업적
+        const ac = await P(() => { __dbg.save.trk.cmp198.N = 30; __dbg.achCheck(true); return !!__dbg.save.achSeen.cmp30; });
+        if (!ac) cBad.push('업적 cmp30');
+        // 놓아주면 사라짐
+        const gone = await P(async u => { const s = __dbg.save, keep = s.pets.slice(); s.pets = s.pets.filter(p => p.uid !== u); await new Promise(r => setTimeout(r, 1200)); const d = document.querySelector('#cmp198').style.display; s.pets = keep; return d; }, uid);
+        if (gone !== 'none') cBad.push('놓아준 뒤 얼굴 칸 ' + gone);
+        // 쉬게 하기
+        await P(() => __dbg.cmpSet198(null)); await sleep(800);
+        const o1 = await P(() => ({ d: document.querySelector('#cmp198').style.display, u: __dbg.save.trk.cmp198.u }));
+        if (o1.d !== 'none' || o1.u !== null) cBad.push('쉬게 하기 ' + JSON.stringify(o1));
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.CMP198.err }));
+        if (sv.v !== 13 || sv.err) cBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) cBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { cBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`함께 탐험 (v1.98) ${tag}: 친구 카드 🎒 같이 탐험 → 들판 얼굴 칸·말풍선(인사·잡기·근처 방향·톡)·같이 잡을 때 호감도 +1 하루 10번·업적·길잡이·쉬게 하기/놓아주면 사라짐·보기만 하면 저장 안 함`, !cBad.length, cBad.length ? cBad.slice(0, 5).join(' / ') : JSON.stringify(cInfo));
     }
   }
 
