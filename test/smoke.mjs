@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤(v1.102~), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1644,6 +1644,54 @@ try {
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`별자리 수첩 (v1.104) ${tag}: 소원 뒤 도감 ⭐ 별자리 탭(다 모은 것·n/m·🔒 카드), 안내 n/5·켠 별·밤하늘 가기, 카드 크게(이야기), 길잡이, 완성 상자 '📖 별자리 수첩', 보기만 하면 저장 그대로, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
+
+    // v1.105 세로 폰 사육장 위쪽 얇게: 세로 폰에서 💭 부탁 줄은 할 일·n/m 한 줄(친구 말은 접힘, 제목 누르면 펼침), 돌보는 법 설명은 한 줄(누르면 펼침), 버튼 48px, 폰 가로는 그대로, 저장 그대로
+    for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height, pn = vp.height > vp.width;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; __dbg.FW194.force = { u: p.uid, k: 'pat' }; __dbg.save.trk.fw = null; });
+        const openP = () => page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+        await openP();
+        if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) throw new Error('사육장이 안 열림');
+        await sleep(900);
+        const fw0 = await P(() => JSON.stringify(__dbg.save.trk.fw || null));
+        const a = await P(() => __dbg.pt1105()); sInfo.a = a.fw && [a.fw.h, a.info && a.info.h, a.tv && a.tv.w + 'x' + a.tv.h];
+        if (a.pn !== pn || !a.fw || !a.q || !/구름이/.test(a.fwT) || !/0\/3/.test(a.fwT) || !a.fwBtn || a.fwBtn.h < 47.5 || a.fwBtn.w < 47.5 || a.fwBtn.x + a.fwBtn.w > a.vw || a.err) sBad.push('💭 줄 ' + JSON.stringify(a).slice(0, 400));
+        if (pn) {
+          if (a.qVis || a.fw.h > 60 || !a.pmh || a.pmh.h > 22 || a.pmhWrap !== 'nowrap') sBad.push('세로 접힘 ' + JSON.stringify({ q: a.qVis, fw: a.fw, pmh: a.pmh, w: a.pmhWrap }));
+          await page.click('#fw194 .fwT194 b', { timeout: 8000 }).catch(() => P(() => document.querySelector('#fw194 .fwT194 b').click())); await sleep(300);
+          const b = await P(() => __dbg.pt1105());
+          if (!b.fq || !b.qVis || !(b.fw.h > a.fw.h) || !b.fwBtn || b.fwBtn.h < 47.5) sBad.push('💭 펼치기 ' + JSON.stringify({ fq: b.fq, q: b.qVis, h: b.fw && b.fw.h }));
+          await page.click('#fw194 .fwT194 small', { timeout: 8000 }).catch(() => P(() => document.querySelector('#fw194 .fwT194 small').click())); await sleep(300);
+          const c = await P(() => __dbg.pt1105());
+          if (c.fq || c.qVis) sBad.push('💭 접기 ' + JSON.stringify({ fq: c.fq, q: c.qVis }));
+          await page.click('#pInfo .pmh', { timeout: 8000 }).catch(() => P(() => document.querySelector('#pInfo .pmh').click())); await sleep(300);
+          const d = await P(() => __dbg.pt1105()); sInfo.ph = d.pmh && d.pmh.h; await shot('v1105-' + tag);
+          if (!d.ph || d.pmhWrap !== 'normal' || !(d.pmh.h > a.pmh.h + 10)) sBad.push('돌보는 법 펼치기 ' + JSON.stringify({ ph: d.ph, pmh: d.pmh, w: d.pmhWrap }));
+          await P(() => document.querySelector('#bPetX').click()); await sleep(300);
+          await openP(); await sleep(300);
+          const e2 = await P(() => __dbg.pt1105());
+          if (e2.fq || e2.ph) sBad.push('다시 열면 접힘 ' + JSON.stringify({ fq: e2.fq, ph: e2.ph }));
+        } else {
+          if (!a.qVis || !a.pmh || a.pmhWrap === 'nowrap') sBad.push('폰 가로 그대로 ' + JSON.stringify({ q: a.qVis, w: a.pmhWrap }));
+          await shot('v1105-' + tag);
+        }
+        const fw1 = await P(() => JSON.stringify(__dbg.save.trk.fw || null));
+        if (fw1 !== fw0 || /"fw":\{/.test(await P(() => localStorage.getItem('summer-catch-v1')) || '')) sBad.push('보기만 했는데 부탁 저장 ' + fw1);
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 사육장 위쪽 얇게 (v1.105) ${tag}: ${pn ? '💭 부탁 줄 한 줄(친구 말 접힘·누르면 펼침/접힘)·돌보는 법 한 줄(누르면 펼침)·다시 열면 접힘' : '폰 가로는 친구 말·돌보는 법 그대로'}, 버튼 48px, 보기만 하면 부탁 저장 안 함`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
 
   }
