@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·함께 탐험·단짝과 함께 더·세로 폰 수확 칸·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -1200,6 +1200,10 @@ try {
       await ctx.close();
       check('세로 폰 사육장 (v1.97): 세로 폰 3종은 수조를 창 폭 가득·종류 탭 바로 아래·먹이 주기/짝짓기 첫 화면 안·수확은 수조 아래·친구 자리 안 가려짐, 세로 태블릿·폰 가로는 그대로', !nBad.length, nBad.length ? nBad.slice(0, 5).join(' / ') : JSON.stringify(nInfo));
     }
+  }
+
+  // ---------- 8부: 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원 (v1.98~, 7부가 10분 가까워 나눔) ----------
+  if (!QUICK && (!PART || PART === 8)) {
     // v1.98 함께 탐험: 친구 카드 '🎒 같이 탐험' → 들판 왼쪽 위 얼굴 칸·말풍선(인사·잡기·근처 귀한 친구 방향·톡), 같이 잡을 때 호감도 +1(하루 10번), 업적 cmp30, 길잡이, 쉬게 하기·놓아주면 사라짐, 보기만 하면 저장 안 함
     for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
       const cBad = [], cInfo = {}, tag = vp.width + 'x' + vp.height;
@@ -1380,6 +1384,58 @@ try {
       } catch (e) { fBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('세로 폰 수확 칸 (v1.100): 세로 폰은 수확 설명 줄을 접고(제목 톡으로 펼침·접힘)·숫자 짧게·받기/연구소 가로, 360×780에서도 수확 줄이 첫 화면 안, 폰 가로·세로 태블릿은 그대로', !fBad.length, fBad.length ? fBad.slice(0, 5).join(' / ') : JSON.stringify(fInfo));
+    }
+    // v1.101 별똥별 소원: 밤하늘에 별똥별(세상 하늘에 붙은 줄) → '🌠 소원 빌기!' 버튼(48px+, 화면 안, 안 겹침) → 🪙30 ✨1 하루 10번·별똥별 이야기·업적 wish10·길잡이(밤으로 바꾸기), 낮·창 열림엔 안 나옴, 보기만 하면 저장 안 함
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      const mBad = [], mInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        const g0 = await P(() => ({ auto: __dbg.MET1101.auto, g: __dbg.goals1101().find(g => g.k === 'wish1101') || null, ls: /wish1101/.test(localStorage.getItem('summer-catch-v1') || '') }));
+        if (g0.auto || !g0.g || g0.ls) mBad.push('시작 ' + JSON.stringify(g0));
+        // 길잡이 → 밤으로 바꾸고 하늘 보기 → 별똥별
+        await P(() => { __dbg.MET1101.auto = true; __dbg.goGo1101('night1101'); });
+        await page.waitForFunction(() => { if (__dbg.MET1101.on) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.metSky1101() && !__dbg.MET1101.wishOk) __dbg.metSpawn1101(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await sleep(500);
+        const m1 = await P(() => { const b = document.querySelector('#wish1101'), q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          return { on: __dbg.MET1101.on, vis: __dbg.MET1101.vis, night: __dbg.night178, ok: __dbg.MET1101.wishOk, w: b.offsetWidth, h: b.offsetHeight, r: [q.left, q.top, q.right, q.bottom].map(Math.round), hit: !!h && (h === b || b.contains(h)), iw: innerWidth, ih: innerHeight }; });
+        mInfo.btn = m1.r; mInfo.met = m1.vis; await shot('v1101-met-' + tag);
+        if (!m1.ok || m1.w < 48 || m1.h < 48 || !m1.hit || m1.r[0] < 0 || m1.r[1] < 0 || m1.r[2] > m1.iw || m1.r[3] > m1.ih) mBad.push('소원 버튼 ' + JSON.stringify(m1));
+        if (!m1.vis || m1.vis.x < 0 || m1.vis.x > m1.iw || m1.vis.y < 0 || m1.vis.y > m1.ih) mBad.push('별똥별 화면 밖 ' + JSON.stringify(m1.vis));
+        const au = await P(AUDIT118); const bad = [...au.small, ...au.off, ...au.ovl].filter(x => /wish1101/.test(x));
+        if (bad.length) mBad.push('아동 사용성 ' + bad.join(','));
+        if (/wish1101/.test(await P(() => localStorage.getItem('summer-catch-v1')) || '')) mBad.push('보기만 했는데 저장됨');
+        // 소원 빌기
+        const c0 = await P(() => ({ c: __dbg.save.coins, s: __dbg.save.dust }));
+        await page.click('#wish1101'); await sleep(450);
+        const w1 = await P(() => { const b = document.querySelector('#wish1101'), q = b.getBoundingClientRect(), ovl = [];
+          for (const e of document.querySelectorAll('button,.chip')) { if (e === b || b.contains(e) || e.closest('.ov')) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
+            if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2) ovl.push(e.id || e.className); }
+          return { c: __dbg.save.coins, s: __dbg.save.dust, rec: __dbg.save.trk.wish1101, f: b.classList.contains('fact') && b.querySelector('.f').textContent, ovl, r: [q.left, q.top, q.right, q.bottom].map(Math.round), ls: /wish1101/.test(localStorage.getItem('summer-catch-v1') || '') }; });
+        mInfo.fact = w1.r; await shot('v1101-fact-' + tag);
+        if (w1.c !== c0.c + 30 || w1.s !== c0.s + 1 || !w1.rec || w1.rec.n !== 1 || w1.rec.N !== 1 || !w1.ls || !/별똥별|유성/.test(w1.f || '')) mBad.push('소원 빌기 ' + JSON.stringify({ c0, w1 }));
+        if (w1.ovl.length || w1.r[0] < 0 || w1.r[2] > vp.width || w1.r[3] > vp.height) mBad.push('이야기 겹침·화면 밖 ' + JSON.stringify(w1));
+        // 하루 10번까지
+        const cap = await P(() => { const o = []; for (let i = 0; i < 10; i++) { __dbg.MET1101.wishOk = true; o.push(__dbg.metWish1101().gave); } return { o, rec: __dbg.save.trk.wish1101, g: __dbg.goals1101().some(g => g.k === 'wish1101') }; });
+        if (cap.o.filter(x => x).length !== 9 || cap.o[9] !== false || cap.rec.n !== 10 || cap.rec.N !== 11 || cap.g) mBad.push('하루 10번 ' + JSON.stringify(cap));
+        const ac = await P(() => { __dbg.achCheck(true); return !!__dbg.save.achSeen.wish10; });
+        if (!ac) mBad.push('업적 wish10');
+        // 창 열림·낮에는 안 나옴
+        const q1 = await P(() => { __dbg.MET1101.wishOk = false; document.querySelector('#quest').classList.add('on'); const a = __dbg.metSky1101(), b = __dbg.metSpawn1101(); document.querySelector('#quest').classList.remove('on'); __dbg.toggleNight(); const c = __dbg.metSky1101(), d = __dbg.metSpawn1101(); return { a, b, c, d }; });
+        if (q1.a || q1.b || q1.c || q1.d) mBad.push('창 열림·낮 ' + JSON.stringify(q1));
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.MET1101.err }));
+        if (sv.v !== 13 || sv.err) mBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) mBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { mBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`별똥별 소원 (v1.101) ${tag}: 밤하늘 별똥별 → 소원 빌기 버튼(48px·화면 안·안 겹침) → 🪙30 ✨1 하루 10번·별똥별 이야기·업적·길잡이(밤으로), 낮·창 열림엔 안 나옴, 보기만 하면 저장 안 함`, !mBad.length, mBad.length ? mBad.slice(0, 5).join(' / ') : JSON.stringify(mInfo));
     }
   }
 
