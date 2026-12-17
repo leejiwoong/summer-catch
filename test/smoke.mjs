@@ -1045,7 +1045,7 @@ try {
         const P = (f, a) => page.evaluate(f, a);
         const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
         await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; });
-        for (const vp of [{ width: 829, height: 690, wide: 1, rel: 1 }, { width: 1024, height: 768, wide: 1, rel: 1 }, { width: 690, height: 829, wide: 1, rel: 1 }, { width: 800, height: 360, wide: 1 }, { width: 390, height: 844 }, { width: 800, height: 1280, rel: 1 }]) {
+        for (const vp of [{ width: 829, height: 690, wide: 1, rel: 1 }, { width: 1024, height: 768, wide: 1, rel: 1 }, { width: 690, height: 829, wide: 1, rel: 1 }, { width: 800, height: 360, wide: 1 }, { width: 390, height: 844, pn: 1 }, { width: 800, height: 1280, rel: 1 }]) {
           const tag = vp.width + 'x' + vp.height;
           await page.setViewportSize({ width: vp.width, height: vp.height }); await sleep(300);
           await P(() => { if (document.querySelector('#pets.on')) document.querySelector('#bPetX')?.click(); });
@@ -1066,7 +1066,7 @@ try {
             if (m.farm && !(m.farm.y > m.tv.y)) mBad.push(tag + ' 수확 줄이 수조 위 ' + JSON.stringify([m.tv, m.farm]));
             if (m.fw && !(m.fw.y < m.tabs.y)) mBad.push(tag + ' 💭 줄이 탭 아래 ' + JSON.stringify([m.fw, m.tabs]));
             if (m.feed.h < 44 || m.breed.h < 44) mBad.push(tag + ' 버튼 작음');
-          } else if (m.farm && !(m.farm.y < m.tabs.y)) mBad.push(tag + ' 좁은 화면 순서 바뀜 ' + JSON.stringify([m.farm, m.tabs]));
+          } else if (!vp.pn && m.farm && !(m.farm.y < m.tabs.y)) mBad.push(tag + ' 좁은 화면 순서 바뀜 ' + JSON.stringify([m.farm, m.tabs]));
           if (vp.width === 800 && vp.height === 360 && !(m.tv.y < m.vh - 100)) mBad.push(tag + ' 수조가 첫 화면에 100px 넘게 안 보임 ' + JSON.stringify(m.tv));
           if (vp.rel && !(m.rel && m.rel.y >= 0 && m.rel.y + m.rel.h <= m.vh && hit)) mBad.push(tag + ' 첫 놓아주기 화면 밖 ' + JSON.stringify({ rel: m.rel, vh: m.vh, hit }));
           if (tag === '829x690' || tag === '800x360') await shot('v195-pets-' + tag);
@@ -1077,7 +1077,7 @@ try {
         if (e.length) mBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { mBad.push(e.message.split('\n')[0]); }
       await ctx.close();
-      check('사육장 한눈에 (v1.95): 넓은 화면은 수조 옆 먹이·짝짓기·수조를 탭 바로 아래로·폴드/태블릿 첫 놓아주기 스크롤 없이·폰 가로 첫 화면에 수조·좁은 화면은 예전 순서', !mBad.length, mBad.length ? mBad.slice(0, 5).join(' / ') : JSON.stringify(mInfo));
+      check('사육장 한눈에 (v1.95): 넓은 화면은 수조 옆 먹이·짝짓기·수조를 탭 바로 아래로·폴드/태블릿 첫 놓아주기 스크롤 없이·폰 가로 첫 화면에 수조·세로 태블릿은 예전 순서(세로 폰은 v1.97)', !mBad.length, mBad.length ? mBad.slice(0, 5).join(' / ') : JSON.stringify(mInfo));
     }
     // v1.96 친구 부탁 늘리기: 📷 사진 찍어 줘(쌍안경 있을 때)·🧩 퀴즈 2문제(도감 퀴즈 열 수 있을 때), 바로 가기(쌍안경 들기·도감 퀴즈 열기), 길잡이 바로 가기, 고마움 받으면 fwK 기록·업적 fwk5, 보기만 하면 저장 안 함
     for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
@@ -1147,6 +1147,58 @@ try {
       } catch (e) { wBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`친구 부탁 늘리기 (v1.96) ${vp.width}x${vp.height}: 📷 사진·🧩 퀴즈 부탁은 할 수 있을 때만·바로 가기(쌍안경·도감 퀴즈)·길잡이·고마움 받으면 종류 기록·업적 부탁 박사·보기만 하면 저장 안 함`, !wBad.length, wBad.length ? wBad.slice(0, 5).join(' / ') : JSON.stringify(wInfo));
+    }
+    // v1.97 세로 폰 사육장: 세로 폰은 수조를 창 폭 가득·종류 탭 바로 아래로, 먹이 주기·짝짓기는 첫 화면 안, 수확·꾸미기는 수조 아래. 세로 태블릿·넓은 화면은 그대로
+    {
+      const nBad = [], nInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 390, height: 844 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const uid = await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; return p.uid; });
+        for (const vp of [{ width: 390, height: 844, pn: 1, pat: 1 }, { width: 360, height: 780, pn: 1 }, { width: 412, height: 915, pn: 1 }, { width: 800, height: 1280 }, { width: 800, height: 360, wide: 1 }]) {
+          const tag = vp.width + 'x' + vp.height;
+          await page.setViewportSize({ width: vp.width, height: vp.height }); await sleep(300);
+          await P(() => { if (document.querySelector('#pets.on')) document.querySelector('#bPetX')?.click(); });
+          await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+          if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) { nBad.push(tag + ' 사육장이 안 열림'); continue; }
+          const ok = await page.waitForFunction(v => { const m = __dbg.pn197(); return m.pn === !!v.pn && m.pnCls === !!v.pn && m.wide === !!v.wide && !!m.tvw; }, vp, { timeout: 30000, polling: 300 }).then(() => true).catch(() => false);
+          await sleep(600);
+          const m = await P(() => { const c = document.querySelector('#pets .card'); c.scrollTop = 0; return __dbg.pn197(); });
+          nInfo[tag] = (m.pn ? 'P' : m.wide ? 'W' : 'N') + ' tv' + (m.tv && m.tv.w) + 'x' + (m.tv && m.tv.h) + '@' + (m.tv && m.tv.y) + ' feed' + (m.feed && (m.feed.y + m.feed.h)) + '/' + m.vh;
+          if (!ok) nBad.push(tag + ' 세로 폰 판정 ' + JSON.stringify({ pn: m.pn, pnCls: m.pnCls, wide: m.wide }));
+          if (!m.tv || !m.feed || !m.tabs || !m.farm) { nBad.push(tag + ' 요소 없음'); continue; }
+          if (m.pnErr) nBad.push(tag + ' 코드 오류 ' + String(m.pnErr).slice(0, 200));
+          if (vp.pn) {
+            if (m.tv.w < Math.min(300, vp.width - 60)) nBad.push(tag + ' 수조가 폭 가득이 아님 ' + JSON.stringify(m.tv));
+            if (m.tv.x < 0 || m.tv.x + m.tv.w > vp.width) nBad.push(tag + ' 수조가 화면 밖 ' + JSON.stringify(m.tv));
+            if (!(m.tv.y >= m.tabs.y + m.tabs.h - 4)) nBad.push(tag + ' 수조가 탭 위 ' + JSON.stringify([m.tabs, m.tv]));
+            if (m.fw && !(m.fw.y < m.tabs.y)) nBad.push(tag + ' 💭 줄이 탭 아래 ' + JSON.stringify([m.fw, m.tabs]));
+            if (!(m.farm.y > m.tv.y + m.tv.h)) nBad.push(tag + ' 수확 줄이 수조 위 ' + JSON.stringify([m.tv, m.farm]));
+            if (!(m.feed.y > m.tv.y && m.feed.y + m.feed.h <= m.vh && m.breed.y + m.breed.h <= m.vh)) nBad.push(tag + ' 먹이·짝짓기가 첫 화면 밖 ' + JSON.stringify([m.feed, m.breed, m.vh]));
+            if (m.feed.h < 44 || m.breed.h < 44) nBad.push(tag + ' 버튼 작음');
+          } else if (!vp.wide && !(m.farm.y < m.tabs.y)) nBad.push(tag + ' 세로 태블릿 순서 바뀜 ' + JSON.stringify([m.farm, m.tabs]));
+          if (vp.pat) {
+            const pat = await P(u => { const p = __dbg.save.pets.find(x => x.uid === u), a0 = p ? p.aff : null; const at = __dbg.fwTapAt194(u); const tv = document.querySelector('#tv'), r = tv.getBoundingClientRect();
+              const pt = at || [r.left + r.width / 2, r.top + r.height / 2], h = document.elementFromPoint(pt[0], pt[1]); return { at, hit: h === tv, a0, a1: p ? p.aff : null }; }, uid);
+            nInfo[tag] += ' pat' + JSON.stringify(pat);
+            if (!pat.hit) nBad.push(tag + ' 수조 친구 자리가 가려짐 ' + JSON.stringify(pat));
+            const rel = await P(() => { const b = document.querySelector('#pList .pr button[data-u]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!h && (h === b || b.contains(h)); });
+            if (!rel) nBad.push(tag + ' 스크롤해도 첫 놓아주기가 안 눌림');
+            await P(() => { document.querySelector('#pets .card').scrollTop = 0; });
+            await sleep(300); await shot('v197-pets-' + tag);
+          }
+        }
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.pn197().pnErr, e195: __dbg.pm195().err, e135: __dbg.V135 && __dbg.V135.err }));
+        if (sv.v !== 13 || sv.err || sv.e195 || sv.e135) nBad.push('저장·오류 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('세로 폰 사육장 (v1.97): 세로 폰 3종은 수조를 창 폭 가득·종류 탭 바로 아래·먹이 주기/짝짓기 첫 화면 안·수확은 수조 아래·친구 자리 안 가려짐, 세로 태블릿·폰 가로는 그대로', !nBad.length, nBad.length ? nBad.slice(0, 5).join(' / ') : JSON.stringify(nInfo));
     }
   }
 
