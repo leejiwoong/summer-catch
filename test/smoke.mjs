@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.106부터 2부에서 나눔), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -1692,6 +1692,57 @@ try {
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`세로 폰 사육장 위쪽 얇게 (v1.105) ${tag}: ${pn ? '💭 부탁 줄 한 줄(친구 말 접힘·누르면 펼침/접힘)·돌보는 법 한 줄(누르면 펼침)·다시 열면 접힘' : '폰 가로는 친구 말·돌보는 법 그대로'}, 버튼 48px, 보기만 하면 부탁 저장 안 함`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
+
+    // v1.105.1 사육장 닫기 정리: ✕(#bPetX)로 닫아도 펼친 수확 줄·이름 짓기 칸·친구 카드·이름표가 다음에 열 때 남지 않고, 다시 열면 이름 칸·카드가 정상으로 열림, 저장 그대로
+    for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height, pn = vp.height > vp.width;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; });
+        const openP = () => page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+        const st = () => P(() => { const pc = document.getElementById('pc192'); return { on: document.querySelector('#pets').classList.contains('on'), fo: !!document.querySelector('#farm.fo1100'), ed: !!document.querySelector('#pList .nmEd190'), pc: !!(pc && pc.classList.contains('on') && getComputedStyle(pc).display !== 'none'), tag: !!document.querySelector('#nmTag190.on'), err: __dbg.PX1051.err }; });
+        const X = async () => { await page.click('#bPetX', { timeout: 8000 }).catch(() => P(() => document.querySelector('#bPetX').click())); await page.waitForFunction(() => !document.querySelector('#pets').classList.contains('on'), null, { timeout: 8000 }).catch(() => {}); await sleep(200); };
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await openP(); if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) throw new Error('사육장이 안 열림');
+        await sleep(600);
+        if (pn) {
+          await P(() => document.querySelector('#farm .fmt')?.click()); await sleep(300);
+          const a = await st(); if (!a.fo) sBad.push('수확 줄 펼치기 안 됨 ' + JSON.stringify(a));
+        }
+        await P(() => document.querySelector('#pList button[data-nm190]')?.click()); await sleep(300);
+        const b = await st(); if (!b.ed) sBad.push('이름 칸 안 열림 ' + JSON.stringify(b));
+        await P(() => { try { __dbg.nmTap190 && __dbg.nmTap190(); } catch (e) {} }); await sleep(200);
+        sInfo.tag = (await st()).tag;
+        await X();
+        const c = await st(); sInfo.n = await P(() => [__dbg.PX1051.n, __dbg.PX1051.clean]);
+        if (c.on || c.fo || c.tag) sBad.push('✕ 닫은 뒤 남음 ' + JSON.stringify(c));
+        await openP(); await sleep(500);
+        const d = await st(); if (d.fo || d.ed || d.pc) sBad.push('다시 열면 깨끗 ' + JSON.stringify(d));
+        await P(() => { const u = __dbg.pcList192()[0]; __dbg.pcOpen192(u && (u.uid ?? u)); }); await sleep(400);
+        const e1 = await st(); if (!e1.pc) sBad.push('친구 카드 안 열림 ' + JSON.stringify(e1));
+        await X();
+        await openP(); await sleep(500);
+        const f = await st(); if (f.pc || f.ed) sBad.push('카드 ✕ 뒤 다시 열면 카드 남음 ' + JSON.stringify(f));
+        await P(() => document.querySelector('#pList button[data-nm190]')?.click()); await sleep(300);
+        const g = await st(); if (!g.ed) sBad.push('정리 뒤 이름 칸 다시 열기 ' + JSON.stringify(g));
+        await P(() => { const u = __dbg.pcList192()[0]; __dbg.pcOpen192(u && (u.uid ?? u)); }); await sleep(400);
+        const h = await st(); if (!h.pc) sBad.push('정리 뒤 카드 다시 열기 ' + JSON.stringify(h));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const pv = s => { try { const o = JSON.parse(s); return JSON.stringify([o.v, o.pets.length]); } catch (e) { return 'x'; } };
+        if (sv0 && sv1 && pv(sv1) !== pv(sv0)) sBad.push('저장 바뀜 ' + pv(sv0) + '→' + pv(sv1));
+        if (JSON.parse(sv1 || '{}').v !== 13 || c.err) sBad.push('저장/오류 ' + JSON.stringify({ v: JSON.parse(sv1 || '{}').v, err: c.err }));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`사육장 닫기 정리 (v1.105.1) ${tag}: ✕로 닫아도 ${pn ? '펼친 수확 줄·' : ''}이름 짓기 칸·친구 카드·이름표가 다시 열 때 남지 않음, 정리 뒤 이름 칸·카드 다시 열림, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
 
   }
@@ -4602,8 +4653,8 @@ try {
     }
   }
 
-  // ---------- 3) 한 바퀴 ----------
-  if (!QUICK && (!PART || PART === 2)) {
+  // ---------- 3) 한 바퀴 (v1.106부터 10부: 2부가 로컬에서 10분을 넘어 나눔) ----------
+  if (!QUICK && (!PART || PART === 10)) {
     const last = fixtures[fixtures.length - 1];
     const src = JSON.parse(fs.readFileSync(path.join(fxDir, last), 'utf8'));
     const { page, errs, ctx } = await newPage(browser, url);
