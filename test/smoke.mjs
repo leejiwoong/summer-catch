@@ -1514,9 +1514,9 @@ try {
         const cap = await P(() => { for (let i = 0; i < 4; i++) { __dbg.MET1101.wishOk = true; __dbg.metWish1102(); } const a = JSON.stringify(__dbg.save.trk.con1102); __dbg.MET1101.wishOk = true; const x = __dbg.metWish1102(); return { gave: x.gave, a, b: JSON.stringify(__dbg.save.trk.con1102), lb: x.con && x.con.lb }; });
         if (cap.gave !== false || cap.a !== cap.b || !/오늘 별은 다/.test(cap.lb || '')) sBad.push('하루 10번 ' + JSON.stringify(cap));
         // 유성우 밤: 알림 한 번·다음 별똥별 12~20초
-        const sh = await P(() => { __dbg.SH1102.force = true; __dbg.SH1102.shownD = ''; __dbg.MET1101.wishOk = false; __dbg.MET1101.factUntil = 0; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+        const sh = await P(() => { const n0 = __dbg.SH1102.n.show; __dbg.SH1102.force = true; __dbg.SH1102.shownD = ''; __dbg.MET1101.wishOk = false; __dbg.MET1101.factUntil = 0; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
           const sky = __dbg.metSky1101(); __dbg.shTick1102(); const t = document.querySelector('#toast').textContent; __dbg.MET1101.next = 60; __dbg.shTick1102(); const nx = __dbg.MET1101.next;
-          __dbg.SH1102.force = false; __dbg.MET1101.next = 60; __dbg.shTick1102(); const nf = __dbg.MET1101.next; __dbg.SH1102.force = null; return { sky, t, nx, nf, n: __dbg.SH1102.n }; });
+          __dbg.SH1102.force = false; __dbg.MET1101.next = 60; __dbg.shTick1102(); const nf = __dbg.MET1101.next; __dbg.SH1102.force = null; return { sky, t, nx, nf, n: { fast: __dbg.SH1102.n.fast, show: __dbg.SH1102.n.show - n0 } }; });
         if (!sh.sky || !/유성우/.test(sh.t) || !(sh.nx >= 12 && sh.nx <= 20) || sh.nf !== 60 || sh.n.show !== 1) sBad.push('유성우 ' + JSON.stringify(sh));
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.MET1101.err, __dbg.SH1102.err].filter(Boolean) }));
         if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
@@ -1525,7 +1525,67 @@ try {
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`별자리 모으기·유성우 밤 (v1.102) ${tag}: 소원마다 별자리 별 하나(그림·n/7, 화면 안·안 겹침) → 다 켜면 🪙100 ✨3·별자리 이야기·다음 별자리, 하루 10번 넘으면 별 그대로, 유성우 밤 12~20초, 길잡이, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }    // v1.103 바다 지역·모래사장 조개 캐기: 바다 친구 24종·그림, 모래사장·파도·캠프·사람, 얕은 물(발목)·깊은 바다(헤엄·잠수), 숨구멍에서 조개 캐기(못 만난 조개 보장), 길잡이, 저장 v13
+    {
+      const sBad = [], sInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll(); await sleep(800); await closeAll();
+        const g0 = await P(() => ({ c: __dbg.save.coins, n: __dbg.OCEAN_IDS().length, reg: Object.keys(__dbg.REGIONS || {}).length, goal: __dbg.goals1300().some(g => g.k === 'ocean') }));
+        sInfo.start = g0;
+        if (g0.n !== 24 || !g0.goal) sBad.push('시작 ' + JSON.stringify(g0));
+        await P(() => __dbg.travel('ocean')); await sleep(4500); await closeAll();
+        const r = await P(() => { const D = __dbg, R = D.reg(), Pl = D.player, s = new Set(), dup = [];
+          for (const sp of D.SPECIES) { if (s.has(sp.id)) dup.push(sp.id); s.add(sp.id); }
+          return { id: R.id, terr: R.terrain, err: [D.OC.err, D.CLM.err].filter(Boolean), palms: D.OC.palms, pines: D.OC.trees, waves: D.OC.waves.length, zones: D.OC.zones, clam: D.CLM.spots.length, gold: D.CLM.spots.filter(x => x.gold).length,
+            pools: D.DP.pools.length, dep: +D.depthAt(Pl.x, Pl.z).toFixed(2), npc: D.NPCS.filter(d => d.reg === 'ocean').length, sea: +D.depthAt(0, D.ocShore(0) - 40).toFixed(2), ankle: +D.depthAt(0, D.ocShore(0) - 2).toFixed(2), ocv: D.save.trk.ocv, dup }; });
+        sInfo.reg = r;
+        if (r.id !== 'ocean' || r.terr !== 'galapagos' || r.err.length || r.dup.length) sBad.push('지역 ' + JSON.stringify(r));
+        if (!(r.palms >= 20) || !(r.pines >= 40) || r.waves !== 4 || !(r.clam >= 14) || r.gold !== 2 || !(r.pools >= 20) || r.npc !== 2 || r.ocv !== 1) sBad.push('바닷가 ' + JSON.stringify(r));
+        if (r.dep > 0 || !(r.sea > 3) || !(r.ankle > 0.02 && r.ankle < 0.3) || !(r.zones && r.zones.bank > 200 && r.zones.pond > 100 && r.zones.ocfar > 80)) sBad.push('깊이·구역 ' + JSON.stringify(r));
+        sInfo.art = await P(() => Promise.all(__dbg.OCEAN_IDS().flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/ocean/' + k + '/' + id + '.webp'; })))
+          .concat(['key_main', 'tree_a', 'tree_c', 'sky_day', 'tex_grass', 'flower_a', 'flower_b'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/ocean/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
+        if (sInfo.art !== 24 * 2 + 7) sBad.push('그림 ' + sInfo.art + '/55');
+        await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'ocean'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 3; }, null, { timeout: 45000, polling: 500 }).catch(() => {});
+        sInfo.crs = await P(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'ocean'); return { n: L.length, kinds: new Set(L.map(c => c.sp.id)).size }; });
+        if (!(sInfo.crs.n >= 6) || !(sInfo.crs.kinds >= 3)) sBad.push('친구 나오기 ' + JSON.stringify(sInfo.crs));
+        // 조개 캐기: 숨구멍 앞에서 '조개 캐기' → 8번 넘게 새 조개가 없었으면 못 만난 조개가 꼭 나와요
+        await P(() => { const D = __dbg, s = D.CLM.spots.find(x => !x.gold), Pl = D.player; D.clamTrk().p = 8; Pl.x = s.x; Pl.z = s.z + 0.6; Pl.yaw = 0; Pl.pitch = -0.5; });
+        await page.waitForFunction(() => /조개/.test(document.querySelector('#act').textContent), null, { timeout: 15000 }).catch(() => {});
+        sInfo.btn = await P(() => document.querySelector('#act').textContent);
+        await shot('v1103-clam-hole');
+        await P(() => document.querySelector('#act').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })));
+        await page.waitForFunction(() => !!__dbg.CLM.last, null, { timeout: 20000 }).catch(() => {});
+        sInfo.fps = await P(() => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); }; requestAnimationFrame(f); }));
+        await page.waitForFunction(() => document.querySelector('#catch.on'), null, { timeout: 90000 }).catch(() => {});
+        const c1 = await P(() => { const L = __dbg.CLM.last; return { cine: document.body.classList.contains('cine'), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id), last: L, dex: L && L.id ? !!__dbg.save.dex[L.id] : false, trk: __dbg.save.trk.clam, card: !!document.querySelector('#catch.on'), goal: (__dbg.goals1300().find(g => g.k === 'clam') || {}).t }; });
+        sInfo.clam = c1; await shot('v1103-clam-catch');
+        if (!/조개/.test(sInfo.btn || '') || !c1.last || !__dbg_ok(c1)) sBad.push('조개 캐기 ' + JSON.stringify(c1) + ' 버튼 ' + sInfo.btn);
+        function __dbg_ok(c) { return c.last.pity === 1 && ['bajirak', 'baekhap', 'daehap', 'scallop', 'turban', 'giantclam'].includes(c.last.id) && c.dex && c.card && c.trk.n === 1 && c.trk.f === 1 && /1\/6/.test(c.goal || ''); }
+        await closeAll();
+        // 깊은 바다: 헤엄 → 잠수 → 물속 친구
+        await P(() => { const Pl = __dbg.player; Pl.x = 0; Pl.z = __dbg.ocShore(0) - 36; Pl.yaw = 0; Pl.pitch = 0; });
+        await page.waitForFunction(() => __dbg.SW.on, null, { timeout: 15000 }).catch(() => {});
+        const t0 = Date.now(); let dv = null;
+        while (Date.now() - t0 < 70000) { dv = await P(() => { __dbg.SW.d = 2.2; return { on: __dbg.SW.on, under: __dbg.SW.under, n: __dbg.DP.list.length }; }); if (dv.under && dv.n >= 1) break; await sleep(400); }
+        sInfo.dive = dv; await shot('v1103-dive');
+        if (!dv || !dv.on || !dv.under || !(dv.n >= 1)) sBad.push('잠수 ' + JSON.stringify(dv) + ' fps ' + sInfo.fps);
+        await P(() => { __dbg.SW.d = 0; });
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.OC.err, __dbg.CLM.err].filter(Boolean) }));
+        if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('바다 지역·조개 캐기 (v1.103) 800x360: 바다 친구 24종·그림 55장, 모래사장·야자·소나무·파도 4줄·캠프 사람 2명, 발목 물·깊은 바다, 숨구멍 앞 조개 캐기(못 만난 조개 보장)·잡기 카드·길잡이 1/6, 헤엄·잠수·물속 친구, 저장 v13', !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo).slice(0, 600));
     }
+
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
@@ -4551,7 +4611,7 @@ try {
       const st = await page.evaluate(() => ({ reg: __dbg.reg().id, card: document.querySelector('#perfO').classList.contains('on'), zn: JSON.stringify(__dbg.save.zn), btn: !!document.querySelector('#bPerf') }));
       await page.evaluate(() => document.querySelector('#perfO').classList.remove('on'));
       return { regions: r && r.regions.length, fps: r && r.total.fps, back: st.reg, card: st.card, btn: st.btn, znSame: st.zn === zn0 };
-    }, i => i.regions === 24 && i.back === 'korea' && i.card && i.btn && i.znSame);
+    }, i => i.regions === 25 && i.back === 'korea' && i.card && i.btn && i.znSame);
     await step('문제 알리기 (기기·버전·최근 오류 복사)', async () => {
       await page.evaluate(() => { const s = document.createElement('script'); s.textContent = "console.warn('smoke-v115-check')"; document.head.appendChild(s); });
       await page.evaluate(() => { document.querySelector('#bBug').click(); document.querySelector('#bugNote').value = '스모크 점검'; document.querySelector('#bugNote').dispatchEvent(new Event('input')); });
