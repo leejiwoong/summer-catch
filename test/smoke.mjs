@@ -1617,7 +1617,8 @@ try {
         if (!/1\/5/.test(v.tab || '') || v.cls.join() !== 'done,now,lock,lock,lock' || !/카시오페이아자리 2\/5/.test(v.now || '') || v.lit.join() !== '7,2,0,0,0' || !/1\/5/.test(v.intro || '') || !/9\/27/.test(v.intro || '') || v.go < 47.5 || v.dfl || !/소원 9번/.test(v.stat)) sBad.push('수첩 ' + JSON.stringify(v));
         if (v.w.some(x => x[0] < 0 || x[1] > v.iw || x[2] < 47.5)) sBad.push('카드 자리 ' + JSON.stringify(v.w));
         // 다 모은 별자리 카드 → 크게(이야기)
-        await page.click('.cnC1104.done', { timeout: 8000 }).catch(() => P(() => document.querySelector('.cnC1104.done').click())); await sleep(400);
+        await page.click('.cnC1104.done', { timeout: 8000 }).catch(() => P(() => document.querySelector('.cnC1104.done').click()));
+        await page.waitForFunction(() => { const e = document.querySelector('.cnBig1104'); if (!e) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
         const b = await P(() => { const e = document.querySelector('.cnBig1104'); if (!e) return null; const r = e.getBoundingClientRect(); return { t: e.textContent, r: [r.top, r.bottom].map(Math.round), ih: innerHeight }; });
         await shot('v1104-big-' + tag);
         if (!b || !/북극성/.test(b.t) || b.r[0] < 0 || b.r[1] > b.ih + 1) sBad.push('크게 ' + JSON.stringify(b));
