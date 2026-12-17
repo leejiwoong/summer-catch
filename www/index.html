@@ -4162,7 +4162,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.101.0';
+const APP_VER='1.101.1';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -15396,7 +15396,7 @@ pets135Fit=function(){const pe=document.getElementById('pets');if(!pe||!pe.class
     /* 오른쪽 글이 줄바꿈되며 높이가 조금씩 바뀌어 크기가 왔다 갔다 하지 않게 */
     const old=parseFloat(V135.tvw||'0');if(old&&Math.abs(old-w)<8)w=old;}
   const v=w+'px';PM195.tvw=v;if(V135.tvw!==v){V135.tvw=v;pe.style.setProperty('--tvw135',v);}};
-__dbg.pm195=function(){const pe=document.getElementById('pets'),tv=document.getElementById('tv'),q=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};};
+if(window.__dbg)window.__dbg.pm195=function(){const pe=document.getElementById('pets'),tv=document.getElementById('tv'),q=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};};
   return {wide:PM195.wide,cls:!!(pe&&pe.classList.contains('pw195')),tvw:PM195.tvw,err:PM195.err,n:PM195.n,tv:q(tv),feed:q(document.getElementById('bFeed')),breed:q(document.getElementById('bBreed')),info:q(document.getElementById('pInfo')),
     tabs:q(document.getElementById('pTabs')),fw:q(document.getElementById('fw194')),farm:q(document.getElementById('farm')),deco:q(document.getElementById('bDeco')),alb:q(document.getElementById('pcAlb192')),
     rel:q(document.querySelector('#pList .pr button[data-u]')),vh:innerHeight,vw:innerWidth};};
@@ -15498,7 +15498,7 @@ pets135Fit=function(){
     const v=w+'px';PN197.tvw=v;PM195.tvw=v;if(V135.tvw!==v){V135.tvw=v;pe.style.setProperty('--tvw135',v);}
   }catch(e){PN197.err=String(e&&e.stack||e);try{pe.classList.remove('pn197');PN197.on=false;}catch(_){}return _fit197();}
 };
-__dbg.pn197=function(){const m=__dbg.pm195();const pe=document.getElementById('pets');
+if(window.__dbg)window.__dbg.pn197=function(){const m=window.__dbg.pm195();const pe=document.getElementById('pets');
   return Object.assign(m,{pn:PN197.on,pnCls:!!(pe&&pe.classList.contains('pn197')),pnErr:PN197.err,pnN:PN197.n,avail:PN197.avail,
     lc:(()=>{const e=document.getElementById('lcRow');if(!e)return null;const r=e.getBoundingClientRect();return {y:Math.round(r.top),h:Math.round(r.height)};})(),
     list:(()=>{const e=document.getElementById('pList');if(!e)return null;const r=e.getBoundingClientRect();return {y:Math.round(r.top)};})()});};
@@ -15747,7 +15747,7 @@ document.addEventListener('click',e=>{
 },true);
 const _closePets1100=closePets;
 closePets=function(){FM1100.open=false;const fm=document.getElementById('farm');if(fm)fm.classList.remove('fo1100');return _closePets1100.apply(this,arguments);};
-__dbg.fm1100=function(){const fm=document.getElementById('farm'),R=e=>{if(!e)return null;const q=e.getBoundingClientRect();return {x:Math.round(q.left),y:Math.round(q.top),w:Math.round(q.width),h:Math.round(q.height)};};
+if(window.__dbg)window.__dbg.fm1100=function(){const fm=document.getElementById('farm'),R=e=>{if(!e)return null;const q=e.getBoundingClientRect();return {x:Math.round(q.left),y:Math.round(q.top),w:Math.round(q.width),h:Math.round(q.height)};};
   const sm=fm&&fm.querySelector('small'),card=document.querySelector('#pets .card');
   return {pn:fmPn1100(),compact:!!(fm&&fm.classList.contains('fc1100')),open:!!(fm&&fm.classList.contains('fo1100')),err:FM1100.err,n:FM1100.n,tog:FM1100.tog,
     farm:R(fm),fmt:R(fm&&fm.querySelector('.fmt')),harv:R(document.getElementById('bHarv')),lab:R(document.getElementById('bLab')),

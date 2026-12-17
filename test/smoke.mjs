@@ -99,6 +99,9 @@ try {
     await sleep(2500);
     const st = await page.evaluate(() => ({ reg: __dbg.reg().id, v: __dbg.save.v, start: document.querySelector('#start').classList.contains('on') }));
     check('새로 시작: 한국 지역·최신 저장 버전', st.reg === 'korea' && st.v === SAVE_V, JSON.stringify(st));
+    // v1.101.1: ?debug로 켰을 때 디버그 훅(pm195·pn197·fm1100)이 예전처럼 있어요
+    const hk = await page.evaluate(() => ['pm195', 'pn197', 'fm1100'].filter(k => typeof __dbg[k] !== 'function'));
+    check('디버그 켬: __dbg.pm195·pn197·fm1100 있음', !hk.length, hk.join(', '));
     const e = errDelta(errs, 0);
     check('새로 시작: 오류 0', !e.length, e.slice(0, 5).join(' / '));
     // 도감 그림 파일: 모든 종의 art/<지역>/sp/<id>.webp 가 있는지 (지역을 옮긴 종의 그림 누락 방지)
@@ -146,6 +149,40 @@ try {
       const near = ['alps/env/sky_night', 'congo/env/sky_night', 'jungle/env/sky_night', 'jeju/env/tex_grass', 'congo/env/tex_riverbed', 'patagonia/env/sky_day'].filter(k => !AL[k]);
       check('앱 크기 (v1.77): 땅 무늬 640 이하·거의 같은 그림 별칭', !bigTex.length && !near.length, bigTex.slice(0, 4).concat(near).join(', ') + (bigTex.length ? ' → python3 tools/tex640.py --apply' : ''));
     }
+    await ctx.close();
+  }
+
+  // ---------- 1-1) 폰 앱처럼 ?debug 없이 켜기 (v1.101.1) ----------
+  // 폰 APK는 주소에 ?debug가 없어 window.__dbg가 없어요. 가드 없는 __dbg 참조가 있으면 모듈이 멈춰 '세상을 만드는 중…'에 갇혀요(v1.95~v1.101).
+  // 새로 시작 · 예전 저장(v12) · 이미 최신 저장(v13)이 남은 폰 세 경우를 나눠, 로딩이 끝나고 기록이 그대로인지 봐요.
+  if (!PART || PART === 1) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8'), fxo = JSON.parse(fx);
+    const bootNoDbg = async st => {
+      await page.goto(url + '/__blank.html', { waitUntil: 'load' });
+      if (st) await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, st);
+      await page.goto(url + '/', { waitUntil: 'load', timeout: 90000 });
+      const en = await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 }).then(() => true, () => false);
+      const ld = await page.evaluate(() => ({ dbg: typeof window.__dbg, loading: (document.querySelector('#loading') || {}).textContent || '' }));
+      if (en) { await page.click('#bStart'); await sleep(3000); }
+      const sv = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('summer-catch-v1')); } catch (e) { return null; } });
+      return { en, ld, sv };
+    };
+    const cases = [['새로 시작', {}], ['예전 저장 v12', { 'summer-catch-v1': fx }]];
+    let last = null;
+    for (const [nm, st] of cases) {
+      const n0 = errs.length;
+      const r = await bootNoDbg(st);
+      const e = errDelta(errs, n0);
+      check(`디버그 없이 켜기(폰 앱): ${nm} → 로딩 끝·시작 버튼 켜짐·오류 0`, r.en && r.ld.dbg === 'undefined' && !e.length, JSON.stringify({ en: r.en, dbg: r.ld.dbg, loading: r.ld.loading.slice(0, 30) }) + (e.length ? ' · ' + e.slice(0, 3).join(' / ') : ''));
+      last = r.sv;
+    }
+    // 방금 v13으로 바뀌어 저장된 기록을 그대로 둔 채 다시 켜기 = 이미 최신 저장이 남아 있는 폰
+    const n1 = errs.length;
+    const r2 = await bootNoDbg(null);
+    const e2 = errDelta(errs, n1);
+    const lost = last && r2.sv ? CORE.filter(k => k in fxo).flatMap(k => contained(fxo[k], r2.sv[k], k)) : ['저장 없음'];
+    check(`디버그 없이 켜기(폰 앱): 최신 저장 v${SAVE_V}가 남은 폰 → 로딩 끝·기록 그대로`, r2.en && !e2.length && last && last.v === SAVE_V && r2.sv && r2.sv.v === SAVE_V && !lost.length, JSON.stringify({ en: r2.en, v: r2.sv && r2.sv.v, coins: r2.sv && r2.sv.coins, dex: r2.sv && Object.keys(r2.sv.dex || {}).length }) + (lost.length ? ' · 바뀐 기록: ' + lost.slice(0, 4).join(' / ') : '') + (e2.length ? ' · ' + e2.slice(0, 3).join(' / ') : ''));
     await ctx.close();
   }
 
