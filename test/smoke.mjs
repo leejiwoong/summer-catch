@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에(v1.90~, 약 5분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1078,6 +1078,75 @@ try {
       } catch (e) { mBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('사육장 한눈에 (v1.95): 넓은 화면은 수조 옆 먹이·짝짓기·수조를 탭 바로 아래로·폴드/태블릿 첫 놓아주기 스크롤 없이·폰 가로 첫 화면에 수조·좁은 화면은 예전 순서', !mBad.length, mBad.length ? mBad.slice(0, 5).join(' / ') : JSON.stringify(mInfo));
+    }
+    // v1.96 친구 부탁 늘리기: 📷 사진 찍어 줘(쌍안경 있을 때)·🧩 퀴즈 2문제(도감 퀴즈 열 수 있을 때), 바로 가기(쌍안경 들기·도감 퀴즈 열기), 길잡이 바로 가기, 고마움 받으면 fwK 기록·업적 fwk5, 보기만 하면 저장 안 함
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const wBad = [], wInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        const add = await P(() => { const sv = __dbg.save, t = Date.now(); const mk = (aff, nm) => { const p = { uid: sv.uid++, id: 'strider', size: 1.6, rare: false, fed: t - 9e7, born: 0, gen: 1, aff, at: t, nm, nmd: 1 }; sv.pets.push(p); return p.uid; };
+          return { a: mk(20, '구름이'), b: mk(40, '콩이') }; });
+        const k0 = await P(() => { const o = __dbg.save.gear && __dbg.save.gear.own; if (o) { delete o.bino; delete o.bino2; } return __dbg.fwKinds196(); });
+        if (k0.includes('photo') || k0.slice(0, 3).join() !== 'pat,feed,catch') wBad.push('쌍안경 없는데 부탁 목록 ' + k0.join());
+        if (k0.length === 3) { const s0 = await P(() => [__dbg.fwToday194()?.k, __dbg.fwToday196()?.k]); if (s0[0] !== s0[1]) wBad.push('v1.94와 다른 부탁 ' + s0.join()); }
+        const k1 = await P(() => { const s = __dbg.save; s.gear = s.gear || {}; s.gear.own = s.gear.own || {}; s.gear.own.bino = 1; return __dbg.fwKinds196(); });
+        if (!k1.includes('photo') || !k1.includes('quiz')) wBad.push('부탁 목록 ' + k1.join());
+        const t1 = await P(() => { const w = __dbg.fwToday196(); return w && { k: w.k, saved: w.saved }; });
+        if (!t1 || !k1.includes(t1.k) || t1.saved) wBad.push('오늘 부탁 ' + JSON.stringify(t1));
+        const openP = async () => { await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.body.classList.contains('bino134') && document.querySelector('#binoX')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+          if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) throw new Error('사육장이 안 열림');
+          await P(() => document.querySelector('#pTabs button[data-s="strider"]')?.click()); await sleep(500); };
+        const row = () => P(() => { const el = document.querySelector('#fw194'); if (!el || !el.offsetParent) return null; const r = el.getBoundingClientRect(), b = el.querySelector('button');
+          return { cls: el.className, t: el.innerText.replace(/\n/g, ' '), bot: Math.round(r.bottom), ih: innerHeight, bw: b ? b.offsetWidth : 0, bh: b ? b.offsetHeight : 0, bk: b ? (b.dataset.fw196 || b.dataset.fw194) : '', bin: !b || (b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().bottom <= innerHeight) }; });
+        // 📷
+        await P(u => { __dbg.FW194.force = { u, k: 'photo' }; __dbg.save.trk.fw = null; }, add.a);
+        await openP(); const p1 = await row(); wInfo.p1 = p1 && [p1.bot, p1.ih, p1.bw];
+        if (!p1 || !/0\/1/.test(p1.t) || p1.bk !== 'photo' || p1.bot > p1.ih || p1.bw < 48 || p1.bh < 48 || !p1.bin) wBad.push('📷 줄 ' + JSON.stringify(p1));
+        if (/"fw":\{/.test(await P(() => localStorage.getItem('summer-catch-v1')) || '')) wBad.push('보기만 했는데 저장됨');
+        await P(() => document.querySelector('#fw194 button[data-fw196="photo"]')?.click());
+        await page.waitForFunction(() => document.body.classList.contains('bino134'), null, { timeout: 15000 }).catch(() => {});
+        const p2 = await P(() => ({ pets: document.querySelector('#pets').classList.contains('on'), bino: document.body.classList.contains('bino134') }));
+        if (p2.pets || !p2.bino) wBad.push('📷 사진 찍으러 ' + JSON.stringify(p2));
+        await P(() => __dbg.qev194('photo', 1));
+        const p3 = await P(() => ({ n: __dbg.fwToday196().n, dot: document.querySelector('#bPet').classList.contains('dot') }));
+        if (p3.n !== 1 || !p3.dot) wBad.push('📷 찍기 ' + JSON.stringify(p3));
+        await openP(); const p4 = await row(); if (!p4 || !/ready/.test(p4.cls) || p4.bk !== 'get') wBad.push('📷 다 함 ' + JSON.stringify(p4));
+        await P(() => document.querySelector('#fw194 button[data-fw194="get"]')?.click()); await sleep(400);
+        const p5 = await P(() => ({ fwK: __dbg.save.trk.fwK, got: __dbg.save.trk.fw && __dbg.save.trk.fw.got }));
+        if (!p5.fwK || p5.fwK.photo !== 1 || !p5.got) wBad.push('📷 고마움 ' + JSON.stringify(p5));
+        // 🧩
+        await P(u => { __dbg.FW194.force = { u, k: 'quiz' }; __dbg.save.trk.fw = null; document.querySelector('#pTabs button[data-s="strider"]').click(); }, add.b); await sleep(400);
+        const q1 = await row(); if (!q1 || !/0\/2/.test(q1.t) || q1.bk !== 'quiz' || q1.bw < 48 || !q1.bin) wBad.push('🧩 줄 ' + JSON.stringify(q1));
+        const gl = await P(() => __dbg.goals196().find(g => g.k === 'fw194'));
+        if (!gl || gl.btn !== '퀴즈') wBad.push('🧩 길잡이 ' + JSON.stringify(gl));
+        await P(() => document.querySelector('#fw194 button[data-fw196="quiz"]')?.click());
+        await page.waitForFunction(() => document.querySelector('#dex').classList.contains('on') && document.querySelector('#dGrid button[data-qz187]'), null, { timeout: 20000 }).catch(() => {});
+        if (!(await P(() => document.querySelector('#dex').classList.contains('on') && !!document.querySelector('#dGrid button[data-qz187]')))) wBad.push('🧩 퀴즈가 안 열림');
+        await P(() => document.querySelector('#dGrid button[data-qz187="0"]')?.click()); await sleep(400);
+        await P(() => document.querySelector('#dGrid [data-qz187n]')?.click()); await sleep(400);
+        await P(() => document.querySelector('#dGrid button[data-qz187="1"]')?.click()); await sleep(400);
+        const q3 = await P(() => ({ n: __dbg.fwToday196().n, dot: document.querySelector('#bPet').classList.contains('dot') }));
+        wInfo.q3 = q3; if (q3.n !== 2 || !q3.dot) wBad.push('🧩 2문제 ' + JSON.stringify(q3));
+        // 길잡이에서 바로 퀴즈
+        await P(u => { __dbg.FW194.force = { u, k: 'quiz' }; __dbg.save.trk.fw = null; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }, add.a); await sleep(300);
+        await P(() => __dbg.goGo196('pets:fw'));
+        await page.waitForFunction(() => document.querySelector('#dex').classList.contains('on'), null, { timeout: 15000 }).catch(() => {});
+        if (!(await P(() => document.querySelector('#dex').classList.contains('on')))) wBad.push('길잡이 퀴즈 바로 가기');
+        const ac = await P(() => { __dbg.save.trk.fwK = { pat: 1, feed: 1, catch: 1, photo: 1, quiz: 1 }; __dbg.achCheck(true); return !!__dbg.save.achSeen.fwk5; });
+        if (!ac) wBad.push('업적 fwk5');
+        const ds = await P(() => __dbg.dsAudit1720().bad); if (ds.length) wBad.push('디자인 ' + JSON.stringify(ds).slice(0, 200));
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.FW194.err || __dbg.FW196.err }));
+        if (sv.v !== 13 || sv.err) wBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) wBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { wBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`친구 부탁 늘리기 (v1.96) ${vp.width}x${vp.height}: 📷 사진·🧩 퀴즈 부탁은 할 수 있을 때만·바로 가기(쌍안경·도감 퀴즈)·길잡이·고마움 받으면 종류 기록·업적 부탁 박사·보기만 하면 저장 안 함`, !wBad.length, wBad.length ? wBad.slice(0, 5).join(' / ') : JSON.stringify(wInfo));
     }
   }
 
