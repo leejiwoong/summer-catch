@@ -1585,6 +1585,65 @@ try {
       await ctx.close();
       check('바다 지역·조개 캐기 (v1.103) 800x360: 바다 친구 24종·그림 55장, 모래사장·야자·소나무·파도 4줄·캠프 사람 2명, 발목 물·깊은 바다, 숨구멍 앞 조개 캐기(못 만난 조개 보장)·잡기 카드·길잡이 1/6, 헤엄·잠수·물속 친구, 저장 v13', !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo).slice(0, 600));
     }
+    // v1.104 별자리 수첩: 소원을 빈 뒤 도감 '⭐ 별자리' 탭(별자리 5개 카드: 다 모은 것·모으는 중 n/m·🔒), 안내 상자 n/5·켠 별 n/27·밤하늘 보러 가기, 카드 누르면 크게(이야기), 길잡이 '별자리 수첩', 완성 상자의 '📖 별자리 수첩' 버튼, 보기만 하면 저장 안 함
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        // 소원 안 빈 아이: 탭·길잡이 없음
+        const t0 = await P(() => ({ cn: __dbg.cnState1104().done, g: __dbg.goals1104().some(g => g.k === 'cnbook1104') }));
+        await page.waitForFunction(() => { if (!document.querySelector('#dex.on')) { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.goGo1104('dex:under'); if (!document.querySelector('#dex.on')) document.querySelector('#bDex')?.click(); } return !!document.querySelector('#dex.on'); }, null, { timeout: 45000, polling: 700 }).catch(() => sBad.push('도감 안 열림'));
+        const t1 = await P(() => !!document.querySelector('#dTabs [data-r="con1104"]'));
+        if (t0.cn !== 0 || t0.g || t1) sBad.push('소원 전 ' + JSON.stringify({ t0, t1 }));
+        await closeAll();
+        // 소원 9번: 북두칠성 완성 + 카시오페이아 2/5 → 길잡이로 수첩 열기
+        const ls0 = await P(() => { __dbg.save.trk.wish1101 = { d: '', n: 0, N: 9 }; __dbg.save.trk.con1102 = { i: 1, s: 2, N: 9 }; return JSON.stringify(__dbg.save.trk.con1102); });
+        const g1 = await P(() => (__dbg.goals1104().find(g => g.k === 'cnbook1104') || {}));
+        if (!/별자리 수첩 1\/5/.test(g1.t || '') || g1.go !== 'dex:con1104') sBad.push('길잡이 ' + JSON.stringify(g1));
+        await page.waitForFunction(() => { if (!document.querySelector('#dTabs [data-r="con1104"].on')) { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.goGo1104('dex:con1104'); } return !!document.querySelector('#dTabs [data-r="con1104"].on'); }, null, { timeout: 45000, polling: 700 }).catch(() => sBad.push('수첩 안 열림'));
+        await sleep(500);
+        const v = await P(() => { const C = [...document.querySelectorAll('#dGrid .cnC1104')]; return { tab: document.querySelector('#dTabs [data-r="con1104"]')?.textContent, cls: C.map(c => c.className.replace('cnC1104 ', '')), now: C[1] && C[1].textContent,
+          w: C.map(c => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }), lit: C.map(c => c.querySelectorAll('circle.on').length),
+          intro: document.querySelector('.cnIntro')?.textContent, go: (() => { const b = document.querySelector('[data-cn1104go]'); return b ? Math.round(b.getBoundingClientRect().height) : 0; })(),
+          dfl: [...document.querySelectorAll('.dfl')].some(e => getComputedStyle(e).display !== 'none'), stat: document.querySelector('#dStat').textContent, iw: innerWidth }; });
+        sInfo.tab = v.tab; sInfo.cls = v.cls.join(','); await shot('v1104-cn-' + tag);
+        if (!/1\/5/.test(v.tab || '') || v.cls.join() !== 'done,now,lock,lock,lock' || !/카시오페이아자리 2\/5/.test(v.now || '') || v.lit.join() !== '7,2,0,0,0' || !/1\/5/.test(v.intro || '') || !/9\/27/.test(v.intro || '') || v.go < 47.5 || v.dfl || !/소원 9번/.test(v.stat)) sBad.push('수첩 ' + JSON.stringify(v));
+        if (v.w.some(x => x[0] < 0 || x[1] > v.iw || x[2] < 47.5)) sBad.push('카드 자리 ' + JSON.stringify(v.w));
+        // 다 모은 별자리 카드 → 크게(이야기)
+        await page.click('.cnC1104.done', { timeout: 8000 }).catch(() => P(() => document.querySelector('.cnC1104.done').click())); await sleep(400);
+        const b = await P(() => { const e = document.querySelector('.cnBig1104'); if (!e) return null; const r = e.getBoundingClientRect(); return { t: e.textContent, r: [r.top, r.bottom].map(Math.round), ih: innerHeight }; });
+        await shot('v1104-big-' + tag);
+        if (!b || !/북극성/.test(b.t) || b.r[0] < 0 || b.r[1] > b.ih + 1) sBad.push('크게 ' + JSON.stringify(b));
+        await P(() => document.querySelector('[data-cnx1104]')?.click()); await sleep(250);
+        if (await P(() => !!document.querySelector('.cnBig1104'))) sBad.push('크게 안 닫힘');
+        const ls1 = await P(() => ({ c: JSON.stringify(__dbg.save.trk.con1102), k: Object.keys(__dbg.save.trk).filter(k => /1104/.test(k)), ls: /1104/.test(localStorage.getItem('summer-catch-v1') || '') }));
+        if (ls1.c !== ls0 || ls1.k.length || ls1.ls) sBad.push('보기만 했는데 저장 바뀜 ' + JSON.stringify(ls1));
+        // 밤하늘 보러 가기 → 도감 닫고 밤 하늘
+        await page.click('[data-cn1104go]', { timeout: 8000 }).catch(() => P(() => document.querySelector('[data-cn1104go]').click())); await sleep(600);
+        const gg = await P(() => ({ dex: !!document.querySelector('#dex.on'), auto: __dbg.MET1101.auto }));
+        if (gg.dex || !gg.auto) sBad.push('밤하늘 ' + JSON.stringify(gg));
+        // 별자리 완성 상자의 '📖 별자리 수첩' 버튼
+        await closeAll();
+        const fin = await P(() => { __dbg.save.trk.con1102 = { i: 1, s: 4, N: 11 }; __dbg.MET1101.wishOk = true; const x = __dbg.metWish1102(); return { fin: x && x.fin, btn: !!document.querySelector('#wish1101 [data-cnopen1104]') }; });
+        if (!fin.fin || !fin.btn) sBad.push('완성 버튼 ' + JSON.stringify(fin));
+        else { await page.click('#wish1101 [data-cnopen1104]', { timeout: 8000 }).catch(() => P(() => document.querySelector('#wish1101 [data-cnopen1104]').click())); await sleep(600);
+          const o = await P(() => ({ dex: !!document.querySelector('#dex.on'), on: !!document.querySelector('#dTabs [data-r="con1104"].on'), cls: [...document.querySelectorAll('#dGrid .cnC1104')].map(c => c.className.replace('cnC1104 ', '')).join() }));
+          if (!o.dex || !o.on || o.cls !== 'done,done,now,lock,lock') sBad.push('완성 → 수첩 ' + JSON.stringify(o)); }
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.CN1104.err, __dbg.MET1101.err, __dbg.SH1102.err].filter(Boolean) }));
+        if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`별자리 수첩 (v1.104) ${tag}: 소원 뒤 도감 ⭐ 별자리 탭(다 모은 것·n/m·🔒 카드), 안내 n/5·켠 별·밤하늘 가기, 카드 크게(이야기), 길잡이, 완성 상자 '📖 별자리 수첩', 보기만 하면 저장 그대로, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
 
   }
 
