@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.104.0';
+const APP_VER='1.104.1';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -16293,7 +16293,8 @@ $('#dGrid').addEventListener('click',e=>{if(dexReg!=='con1104')return;const t=e.
   const g=t.closest('button[data-cn1104go]');if(g){e.stopPropagation();try{sfx('tap');}catch(_){}closeDex();goGo1300('night1101');return;}
   const x=t.closest('button[data-cnx1104]');if(x){e.stopPropagation();CN1104.big=null;renderDex();return;}
   const c=t.closest('button[data-cn1104]');if(c){e.stopPropagation();try{sfx('tap');}catch(_){}const k=+c.dataset.cn1104;CN1104.big=CN1104.big===k?null:k;renderDex();
-    requestAnimationFrame(()=>{try{const b=document.querySelector('.cnBig1104');if(b)b.scrollIntoView({block:'nearest'});}catch(_){}});}}catch(err){cnErr1104(err);}});
+    /* 크게 보기는 카드 아래에 생겨요 → 바로·다음 화면·0.3초 뒤 세 번 보이게(느린 폰에서 rAF 한 번으론 안 닿았음, v1.104.1) */
+    const sc=()=>{try{const b=document.querySelector('.cnBig1104');if(b)b.scrollIntoView({block:'nearest'});}catch(_){}};sc();requestAnimationFrame(sc);setTimeout(sc,300);}}catch(err){cnErr1104(err);}});
 function openCon1104(){try{bagP.classList.remove('open');}catch(e){}CN1104.big=null;dexReg='con1104';openDex();try{tabShow1350();}catch(e){}}
 /* 별자리를 완성하면 '📖 수첩' 버튼이 이야기 상자에 잠깐 */
 {const _cb1104=conBox1102;conBox1102=function(r){const o=_cb1104.apply(this,arguments);try{const el=document.querySelector('#wish1101 .con1102');
