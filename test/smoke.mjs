@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·함께 탐험·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·함께 탐험·단짝과 함께 더·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1267,6 +1267,65 @@ try {
       } catch (e) { cBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`함께 탐험 (v1.98) ${tag}: 친구 카드 🎒 같이 탐험 → 들판 얼굴 칸·말풍선(인사·잡기·근처 방향·톡)·같이 잡을 때 호감도 +1 하루 10번·업적·길잡이·쉬게 하기/놓아주면 사라짐·보기만 하면 저장 안 함`, !cBad.length, cBad.length ? cBad.slice(0, 5).join(' / ') : JSON.stringify(cInfo));
+    }
+    // v1.99 단짝과 함께 더: 같이 다니는 친구가 오늘 부탁 알려 주기·같이 잡기에 (부탁 n/g)·새 친구 사진에 말풍선+호감도+사진 수·밤 쌍안경 눈빛 말·얼굴 칸 톡 = 쓰다듬기 부탁·업적 cmpph10
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const dBad = [], dInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll();
+        const uid = await P(() => { const p = __dbg.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; __dbg.FW194.force = { u: p.uid, k: 'catch' }; __dbg.cmpSet198(p.uid); return p.uid; });
+        // 오늘 부탁 알려 주기(들판에서 한 번)
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); return __dbg.CMP199.n.wish >= 1; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        const w1 = await P(() => ({ n: __dbg.CMP199.n.wish, say: __dbg.CMP198.last }));
+        if (w1.n !== 1 || !/오늘 내 부탁/.test(w1.say || '') || !/0\/2/.test(w1.say || '')) dBad.push('부탁 알려 주기 ' + JSON.stringify(w1));
+        // 같이 잡기 2번 → (부탁 1/2) → (부탁 다 했어)
+        const c1 = await P(() => { const out = []; for (let i = 0; i < 2; i++) { __dbg.CMP198.lastSp = { t: performance.now(), nm: '참매미', rare: false, t3: false }; __dbg.qev194('catch', 1); out.push(__dbg.CMP198.pend ? __dbg.CMP198.pend.t : __dbg.CMP198.last); } return { s: out, fw: __dbg.save.trk.fw }; });
+        dInfo.catch = c1.s.map(x => (x || '').slice(-14));
+        if (!/\(부탁 1\/2\)/.test(c1.s[0] || '') || !/부탁 다 했어/.test(c1.s[1] || '') || !c1.fw || c1.fw.n !== 2) dBad.push('같이 잡기 부탁 ' + JSON.stringify(c1));
+        await shot('v199-catch-' + tag);
+        // 쌍안경 새 친구 사진 → 말풍선·호감도·사진 수
+        await P(() => { __dbg.save.gear = __dbg.save.gear || { own: {} }; __dbg.save.gear.own = __dbg.save.gear.own || {}; __dbg.save.gear.own.bino = 1; });
+        await page.waitForFunction(() => { if (document.body.classList.contains('bino134')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.binoOn134(); return false; }, null, { timeout: 30000, polling: 700 }).catch(() => {});
+        const a0 = await P(() => ({ aff: __dbg.save.pets[0].aff, n: __dbg.save.trk.cmp198.n }));
+        let ph = null;
+        for (let k = 0; k < 3 && !(ph && ph.P >= 1); k++) {
+          const n0 = await P(() => { const C = __dbg.crs().filter(c => !c.gone && !c.tut && c.sp && __dbg.SPI[c.sp.id] && !(c.h127 && c.h127.hid)); __dbg.X185.force = C[0]; return __dbg.PH184.shots; });
+          await P(() => document.querySelector('#binoP').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+          await page.waitForFunction(n => __dbg.PH184.shots > n || __dbg.PH184.blank || __dbg.PH184.err, n0, { timeout: 30000 }).catch(() => {});
+          await sleep(600);
+          ph = await P(() => ({ P: __dbg.cmpP199(), n: __dbg.save.trk.cmp198.n, aff: __dbg.save.pets[0].aff, say: __dbg.CMP198.pend ? __dbg.CMP198.pend.t : __dbg.CMP198.last, sp: __dbg.PH184.last && __dbg.PH184.last.sp }));
+        }
+        dInfo.photo = ph && [ph.P, ph.sp];
+        if (!ph || ph.P !== 1 || ph.n !== a0.n + 1 || !(ph.aff > a0.aff) || !/📷/.test(ph.say || '')) dBad.push('같이 사진 ' + JSON.stringify({ a0, ph }));
+        // 밤 쌍안경 눈빛 말(쌍안경 렌즈 위에서도 얼굴 칸·말풍선이 보이고 눌림)
+        const e1 = await P(() => { __dbg.cmpEye199(3, [{ d: 12 }, { d: 30 }]); const e = document.querySelector('#cmp198'), r = e.getBoundingClientRect(), b = e.querySelector('.cmpB198').getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { say: __dbg.CMP198.last, hit: !!h && (h === e || e.contains(h)), bino: document.body.classList.contains('bino134'), b: [b.left, b.top, b.right, b.bottom].map(Math.round), iw: innerWidth, ih: innerHeight }; });
+        dInfo.eyeB = e1.b;
+        if (!/반짝이는 눈이 3개/.test(e1.say || '') || !/12m/.test(e1.say || '') || !e1.hit || e1.b[2] > e1.iw + 1 || e1.b[1] < 0 || e1.b[3] > e1.ih) dBad.push('밤 눈빛 말 ' + JSON.stringify(e1));
+        await sleep(300); await shot('v199-eye-' + tag);
+        // 쓰다듬기 부탁: 얼굴 칸 톡 3번
+        await P(() => { __dbg.binoOff134(true); delete __dbg.save.trk.fw; __dbg.FW194.force = { u: __dbg.save.pets[0].uid, k: 'pat' }; });
+        await sleep(700); await closeAll();
+        for (let i = 0; i < 3; i++) { await page.click('#cmp198'); await sleep(300); }
+        const t1 = await P(() => ({ fw: __dbg.save.trk.fw, say: __dbg.CMP198.last, pat: __dbg.CMP199.n.pat }));
+        if (!t1.fw || t1.fw.k !== 'pat' || t1.fw.n !== 3 || t1.pat !== 3 || !/간지러워/.test(t1.say || '') || !/부탁 다 했어/.test(t1.say || '')) dBad.push('톡 쓰다듬기 ' + JSON.stringify(t1));
+        // 카드 줄 사진 수·업적
+        const r1 = await P(() => { __dbg.save.trk.cmp198.P = 10; __dbg.achCheck(true); return { ach: !!__dbg.save.achSeen.cmpph10 }; });
+        if (!r1.ach) dBad.push('업적 cmpph10');
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.CMP199.err, err198: __dbg.CMP198.err }));
+        if (sv.v !== 13 || sv.err || sv.err198) dBad.push('저장 ' + JSON.stringify(sv));
+        const e = errDelta(errs, 0);
+        if (e.length) dBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { dBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`단짝과 함께 더 (v1.99) ${tag}: 오늘 부탁 알려 주기·같이 잡기 (부탁 n/g)·새 친구 사진 말풍선+호감도+사진 수·밤 쌍안경 눈빛 말(렌즈 위에서도 보임)·얼굴 칸 톡 = 쓰다듬기 부탁·업적`, !dBad.length, dBad.length ? dBad.slice(0, 5).join(' / ') : JSON.stringify(dInfo));
     }
   }
 
