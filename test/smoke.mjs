@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·함께 탐험·단짝과 함께 더·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전·한 바퀴, --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·함께 탐험·단짝과 함께 더·세로 폰 수확 칸·친구 부탁·사육장 한눈에·부탁 늘리기(v1.90~, 약 6분), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1326,6 +1326,60 @@ try {
       } catch (e) { dBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`단짝과 함께 더 (v1.99) ${tag}: 오늘 부탁 알려 주기·같이 잡기 (부탁 n/g)·새 친구 사진 말풍선+호감도+사진 수·밤 쌍안경 눈빛 말(렌즈 위에서도 보임)·얼굴 칸 톡 = 쓰다듬기 부탁·업적`, !dBad.length, dBad.length ? dBad.slice(0, 5).join(' / ') : JSON.stringify(dInfo));
+    }
+    // v1.100 세로 폰 수확 칸: 세로 폰은 수확 설명 줄을 접고(제목 톡 → 펼침/접힘)·받기/연구소 가로, 360×780에서도 수확 줄이 첫 화면 안. 폰 가로·세로 태블릿은 그대로
+    {
+      const fBad = [], fInfo = {};
+      const { page, errs, ctx } = await newPage(browser, url, { width: 360, height: 780 });
+      const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, n + '.jpg'), type: 'jpeg', quality: 60 }).catch(() => {}); };
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const s0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        for (const vp of [{ width: 360, height: 780, pn: 1 }, { width: 390, height: 844, pn: 1 }, { width: 800, height: 1280 }, { width: 800, height: 360 }]) {
+          const tag = vp.width + 'x' + vp.height;
+          await page.setViewportSize({ width: vp.width, height: vp.height }); await sleep(300);
+          await P(() => { if (document.querySelector('#pets.on')) document.querySelector('#bPetX')?.click(); });
+          await page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
+          if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) { fBad.push(tag + ' 사육장이 안 열림'); continue; }
+          const ok = await page.waitForFunction(v => { const m = __dbg.fm1100(); return m.pn === !!v.pn && m.compact === !!v.pn && !!m.farm; }, vp, { timeout: 30000, polling: 300 }).then(() => true).catch(() => false);
+          await sleep(500);
+          const m = await P(() => { document.querySelector('#pets .card').scrollTop = 0; return __dbg.fm1100(); });
+          fInfo[tag] = (m.compact ? 'C' : 'N') + ' farm' + (m.farm && (m.farm.y + '+' + m.farm.h)) + '/' + m.cardBot;
+          if (!ok) fBad.push(tag + ' 판정 ' + JSON.stringify({ pn: m.pn, compact: m.compact }));
+          if (m.err) fBad.push(tag + ' 코드 오류 ' + String(m.err).slice(0, 200));
+          if (!m.farm || !m.harv || !m.lab) { fBad.push(tag + ' 요소 없음'); continue; }
+          if (vp.pn) {
+            if (m.farm.y + m.farm.h > m.cardBot) fBad.push(tag + ' 수확 줄이 첫 화면 밖 ' + JSON.stringify([m.farm, m.cardBot]));
+            if (m.farm.h > 80) fBad.push(tag + ' 수확 줄이 높음 ' + m.farm.h);
+            if (m.small !== 'none') fBad.push(tag + ' 설명 줄이 안 접힘');
+            if (m.harv.h < 44 || m.lab.h < 44 || Math.abs(m.harv.y - m.lab.y) > 2) fBad.push(tag + ' 받기·연구소 버튼 ' + JSON.stringify([m.harv, m.lab]));
+            if (/모였어요/.test(m.txt.split('친구가')[0])) fBad.push(tag + ' 숫자 줄이 안 짧아짐');
+            await page.click('#farm .fmt b'); await sleep(250);
+            const o = await P(() => __dbg.fm1100());
+            if (!o.open || o.small === 'none' || !(o.farm.h > m.farm.h)) fBad.push(tag + ' 톡 눌러도 안 펼쳐짐 ' + JSON.stringify({ open: o.open, small: o.small, h: o.farm.h }));
+            if (vp.width === 360) { await P(() => { const f = document.querySelector('#farm'); document.querySelector('#pets .card').scrollTop = f.offsetTop - 250; }); await sleep(250); await shot('v1100-farm-open-' + tag); }
+            await page.click('#farm .fmt b'); await sleep(250);
+            const c = await P(() => __dbg.fm1100());
+            if (c.open || c.small !== 'none') fBad.push(tag + ' 다시 눌러도 안 접힘');
+            await P(() => { document.querySelector('#pets .card').scrollTop = 0; }); await sleep(200);
+            if (vp.width === 360) await shot('v1100-farm-' + tag);
+          } else {
+            if (m.compact || m.small === 'none') fBad.push(tag + ' 넓은 화면인데 접힘 ' + JSON.stringify({ compact: m.compact, small: m.small }));
+            if (!/모였어요/.test(m.txt)) fBad.push(tag + ' 넓은 화면 글이 바뀜');
+          }
+        }
+        await P(() => { if (document.querySelector('#pets.on')) document.querySelector('#bPetX')?.click(); });
+        const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.fm1100().err, e197: __dbg.pn197().pnErr }));
+        if (sv.v !== 13 || sv.err || sv.e197) fBad.push('저장·오류 ' + JSON.stringify(sv));
+        if (!s0) fBad.push('시작 저장 없음');
+        const e = errDelta(errs, 0);
+        if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { fBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check('세로 폰 수확 칸 (v1.100): 세로 폰은 수확 설명 줄을 접고(제목 톡으로 펼침·접힘)·숫자 짧게·받기/연구소 가로, 360×780에서도 수확 줄이 첫 화면 안, 폰 가로·세로 태블릿은 그대로', !fBad.length, fBad.length ? fBad.slice(0, 5).join(' / ') : JSON.stringify(fInfo));
     }
   }
 
