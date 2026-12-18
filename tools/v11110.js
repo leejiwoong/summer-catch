@@ -48,6 +48,9 @@ function pfTick1111(){try{if(!started||typeof PD1110==='undefined')return;const 
   const c=pfSpawn1111();PF1111.next=now+(c?R(45,75):R(4,7));
   if(c)pfFriendSay1111(c);}catch(e){pfErr1111(e);}}
 setInterval(pfTick1111,500);
+/* 웅덩이 물은 땅보다 3.5cm 높아서 작은 개구리(특히 땅에 납작한 그림)가 물에 가려 안 보여요 → 웅덩이 안에서는 물 위로 살짝 띄워요(보이는 자리만, 실제 위치는 그대로) */
+{const _uc1111=updCreature;updCreature=function(c,dt,t){const o=_uc1111.apply(this,arguments);try{if(c&&c.pd1111&&!c.gone&&c.mesh){const p=pfPuddle1111(c);
+  if(p&&p.s>0.05&&Math.hypot(c.pos.x-p.x,c.pos.z-p.z)<p.r*p.s*1.05)c.mesh.position.y+=0.05;}}catch(e){pfErr1111(e);}return o;};}
 /* 같이 다니는 친구가 알려 주기(비마다 한 번) */
 function pfFriendSay1111(c){try{if(typeof cmpPet198!=='function'||PF1111.sayRain===PD1110.rainId)return;const p=cmpPet198();if(!p||!CMP198.shown||!CMP198.hi||c.dist>26)return;
   const t=`${p.nm}: 저기 물웅덩이에 개구리가 놀고 있어! 🐸`;if(!paused()&&!CMP198.say&&!CMP198.pend&&cmpSay198(t,5)){PF1111.sayRain=PD1110.rainId;PF1111.n.say++;CMP198.cd=Math.max(CMP198.cd||0,performance.now()+8000);}}catch(e){pfErr1111(e);}}
