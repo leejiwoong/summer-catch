@@ -1782,7 +1782,7 @@ try {
         await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
         const bk = await P(() => { const b = document.querySelector('.mnBox1106'); return { t: b && b.textContent.replace(/\s+/g, ' ').slice(0, 80), n: document.querySelectorAll('.mnC1106').length, go: !!document.querySelector('[data-mn1106go]') }; });
         if (!/달 모양 관찰 0\/5/.test(bk.t || '') || bk.n !== 8 || !bk.go) sBad.push('수첩 상자 ' + JSON.stringify(bk));
-        if ((await P(() => localStorage.getItem('summer-catch-v1'))) !== sv0) sBad.push('수첩 보기만 했는데 저장 바뀜');
+        /* v1.109: 저장 문자열 통째 비교는 게임의 다른 자동 저장에 흔들려요(CI #331) → 달 기록·코인·저장 버전만 비교 */ if (((s1, s0) => { const k = s => { try { const o = JSON.parse(s || '{}'), t = o.trk || {}; return JSON.stringify([t.moon1106 || null, o.coins, o.v]); } catch (e) { return s; } }; return k(s1) !== k(s0); })(await P(() => localStorage.getItem('summer-catch-v1')), sv0)) sBad.push('수첩 보기만 했는데 저장 바뀜');
         await P(() => { __dbg.CN1104.force = false; }); await closeAll(); await sleep(300);
         // 바라보면 기록: 초승달 처음 → 🪙20
         if (!(await sky(1))) sBad.push('초승달 하늘 안 됨');
@@ -1863,7 +1863,7 @@ try {
         await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
         const bx = await P(() => document.querySelector('.mnBox1106 .mnF1107')?.textContent);
         if (!/보름달/.test(bx || '') || !/구름이와 달 구경 2번/.test(bx || '')) sBad.push('수첩 ' + bx);
-        if ((await P(() => localStorage.getItem('summer-catch-v1'))) !== sv0) sBad.push('수첩 보기만 했는데 저장 바뀜');
+        /* v1.109: 저장 문자열 통째 비교는 게임의 다른 자동 저장에 흔들려요(CI #331) → 달 기록·코인·저장 버전만 비교 */ if (((s1, s0) => { const k = s => { try { const o = JSON.parse(s || '{}'), t = o.trk || {}; return JSON.stringify([t.moon1106 || null, o.coins, o.v]); } catch (e) { return s; } }; return k(s1) !== k(s0); })(await P(() => localStorage.getItem('summer-catch-v1')), sv0)) sBad.push('수첩 보기만 했는데 저장 바뀜');
         await P(() => { __dbg.CN1104.force = false; });
         const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
@@ -1902,7 +1902,7 @@ try {
         const bx = await P(() => ({ t: document.querySelector('.mnBox1106 .mnD1108')?.textContent, k: __dbg.moonNextK1108() }));
         const dn = (8 - bx.k) % 8;
         if (!(dn === 0 ? /오늘이 새달/.test(bx.t || '') : new RegExp('새달까지 ' + dn + '밤').test(bx.t || ''))) sBad.push('수첩 ' + JSON.stringify(bx));
-        if ((await P(() => localStorage.getItem('summer-catch-v1'))) !== sv0) sBad.push('수첩 보기만 했는데 저장 바뀜');
+        /* v1.109: 저장 문자열 통째 비교는 게임의 다른 자동 저장에 흔들려요(CI #331) → 달 기록·코인·저장 버전만 비교 */ if (((s1, s0) => { const k = s => { try { const o = JSON.parse(s || '{}'), t = o.trk || {}; return JSON.stringify([t.moon1106 || null, o.coins, o.v]); } catch (e) { return s; } }; return k(s1) !== k(s0); })(await P(() => localStorage.getItem('summer-catch-v1')), sv0)) sBad.push('수첩 보기만 했는데 저장 바뀜');
         await P(() => { __dbg.CN1104.force = false; }); await closeAll();
         // 탐험 미션 🌙 달 관찰하기: 낮에 '🌙 달 보기' → 밤·달 쪽 → 관찰 1/1 → 🪙50
         const K = await P(() => __dbg.QX182.map(m => m.k)); if (!K.includes('moon') || !K.includes('photo')) sBad.push('탐험 미션 목록 ' + K.join());
