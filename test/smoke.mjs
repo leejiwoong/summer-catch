@@ -1928,6 +1928,52 @@ try {
       await ctx.close();
       check(`새달 밤 별똥별·달 관찰 탐험 미션 (v1.108) ${tag}: 맑은 새달 밤 알림·별똥별 20~35초(보름달은 그대로)·친구 말, 수첩 새달까지 n밤, 탐험 미션 🌙 달 보기(밤·달 쪽) → 관찰 1/1 → 🪙50, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
+    // v1.109 비 갠 뒤 무지개: 낮에 비 → 맑음이면 무지개(날씨 칸 🌈), 길잡이 맨 위, 뒤쪽이면 가장자리 안내, 무지개 보기 → 바라보면 관찰 🪙30(쌍무지개 60)·친구 같이 보기, 밤·비면 사라짐, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => { const D = __dbg, p = D.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; D.cmpSet198(p.uid); if (D.isNight1106) D.toggleNight(); });
+        // 비 → 맑음(저절로 바뀌는 것처럼) → 무지개
+        const st = await P(() => { const D = __dbg; D.setWx1109('rain', true); D.setWx1109('clear'); D.RB1109.noRec = true; D.RB1109.t0 -= 6; return { on: D.RB1109.on, chip: document.querySelector('#lWx').textContent }; });
+        if (!st.on || !/🌈/.test(st.chip)) sBad.push('비 그친 뒤 ' + JSON.stringify(st));
+        await page.waitForFunction(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.RB1109.amp > 0.8; }, null, { timeout: 45000, polling: 500 }).catch(() => {});
+        const g = await P(() => { const G = __dbg.goals1109(); return { k: G[0] && G[0].k, btn: G[0] && G[0].btn, amp: __dbg.RB1109.amp }; });
+        sInfo.goal = [g.k, +(+g.amp).toFixed(2)];
+        if (g.k !== 'rbw1109' || g.btn !== '무지개 보기') sBad.push('길잡이 ' + JSON.stringify(g));
+        // 뒤돌아 보면 가장자리 안내
+        await P(() => { const D = __dbg; D.rbAim1109(); D.player.yaw += Math.PI; D.player.pitch = 0.1; });
+        await page.waitForFunction(() => /뒤쪽/.test(document.querySelector('#rb1109')?.innerText || ''), null, { timeout: 8000, polling: 300 }).catch(() => {});
+        const ed = await P(() => { const e = document.querySelector('#rb1109'); return { cls: e.className, t: e.innerText }; });
+        if (!/edge/.test(ed.cls) || !/뒤쪽 하늘/.test(ed.t)) sBad.push('가장자리 안내 ' + JSON.stringify(ed));
+        // 무지개 보기 → 바라보면 관찰
+        const c0 = await P(() => { __dbg.goGo1109('rbw1109'); return __dbg.save.coins; });
+        await sleep(600);
+        const sc = await P(() => { const p = __dbg.rbScr1109(); return { on: p.on, ang: p.ang }; });
+        if (!sc.on || !(sc.ang < 0.03)) sBad.push('무지개 보기 ' + JSON.stringify(sc));
+        await P(() => { __dbg.RB1109.noRec = false; });
+        await page.waitForFunction(() => { const D = __dbg; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); D.rbAim1109(); return D.RB1109.rec === D.RB1109.id; }, null, { timeout: 30000, polling: 300 }).catch(() => {});
+        const rc = await P(() => { const D = __dbg; return { dc: D.save.coins, dbl: D.RB1109.dbl, rec: D.RB1109.rec === D.RB1109.id, N: D.rbN1109(), RB: D.save.trk.cmp198 && D.save.trk.cmp198.RB, lbl: document.querySelector('#rb1109').innerText }; });
+        rc.dc -= c0; sInfo.rec = [rc.dc, rc.N, rc.RB];
+        if (!rc.rec || rc.dc !== (rc.dbl ? 60 : 30) || rc.N !== 1 || rc.RB !== 1 || !/관찰 기록/.test(rc.lbl)) sBad.push('관찰 ' + JSON.stringify(rc));
+        // 밤이면·비 오면 사라짐
+        const ofs = await P(() => { const D = __dbg; D.toggleNight(); D.rbTick1109(); const a = D.RB1109.on; D.toggleNight(); D.rbStart1109({ quiet: true }); const b = D.RB1109.on; D.setWx1109('rain'); D.rbTick1109(); return { night: a, restart: b, rain: D.RB1109.on, chip: document.querySelector('#lWx').textContent }; });
+        if (ofs.night || !ofs.restart || ofs.rain || /🌈/.test(ofs.chip)) sBad.push('사라짐 ' + JSON.stringify(ofs));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        const er = await P(() => __dbg.RB1109.err || __dbg.CM1107.err || __dbg.MN1106.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`비 갠 뒤 무지개 (v1.109) ${tag}: 비 → 맑음이면 무지개·날씨 칸 🌈, 길잡이 맨 위, 뒤쪽 가장자리 안내, 무지개 보기 → 관찰 🪙30·친구 같이 보기, 밤·비면 사라짐, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
 
   }
 
