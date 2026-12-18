@@ -1,6 +1,6 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
-//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.106부터 2부에서 나눔), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
+//   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
 // 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
@@ -1743,6 +1743,75 @@ try {
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`사육장 닫기 정리 (v1.105.1) ${tag}: ✕로 닫아도 ${pn ? '펼친 수확 줄·' : ''}이름 짓기 칸·친구 카드·이름표가 다시 열 때 남지 않음, 정리 뒤 이름 칸·카드 다시 열림, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
+
+  }
+
+  // ---------- 11부 (v1.106~): 달 모양 관찰. 9부가 로컬 10분 제한에 가까워 나눔 ----------
+  if (!QUICK && (!PART || PART === 11)) {
+    // v1.106 달 모양 관찰: 하늘 셰이더가 모양 있는 달(보름달 밝음·상현달 오른쪽·하현달 왼쪽·새달 안 보임), 달 이름표, 바라보면 기록(처음 모양 🪙20), 수첩 🌙 상자(보기만 하면 저장 그대로), 길잡이 → 달 쪽 보기, 낮엔 숨김, 밤마다 한 칸
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        const i0 = await P(() => ({ p: __dbg.MN1106.patched, fs: /moonPh/.test(__dbg.skyFs1106), err: __dbg.MN1106.err }));
+        if (!i0.p || !i0.fs || i0.err) sBad.push('셰이더 ' + JSON.stringify(i0));
+        // 밤·맑음·달 쪽, 달이 보이는 하늘이 될 때까지
+        const sky = k => page.waitForFunction(k => { const D = __dbg; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+          if (!D.isNight1106) D.toggleNight(); try { D.setWx('clear', true); } catch (e) {} D.MN1106.force = k; D.moonAim1106(); return D.moonSkyOk1106(); }, k, { timeout: 45000, polling: 600 }).then(() => true).catch(() => false);
+        await P(() => { __dbg.MN1106.noRec = true; });
+        if (!(await sky(4))) sBad.push('달 보이는 하늘 안 됨 ' + JSON.stringify(await P(() => ({ n: __dbg.isNight1106, nf: __dbg.nf, o: __dbg.skyU1106.overc.value }))));
+        await sleep(700);
+        const px = {};
+        for (const k of [4, 2, 6, 0]) { await P(k => { __dbg.MN1106.force = k; __dbg.moonAim1106(); __dbg.moonTick1106(); }, k); await sleep(500); px[k] = await P(() => __dbg.moonPix1106()); }
+        sInfo.px = [px[4] && px[4].avg, px[2] && [px[2].left, px[2].right], px[6] && [px[6].left, px[6].right], px[0] && px[0].avg];
+        if (!px[4] || px[4].avg < 120) sBad.push('보름달 밝기 ' + JSON.stringify(px[4]));
+        if (!px[2] || px[2].right - px[2].left < 60) sBad.push('상현달은 오른쪽 ' + JSON.stringify(px[2]));
+        if (!px[6] || px[6].left - px[6].right < 60) sBad.push('하현달은 왼쪽 ' + JSON.stringify(px[6]));
+        if (!px[0] || px[0].avg > 70) sBad.push('새달 안 보임 ' + JSON.stringify(px[0]));
+        const lb0 = await P(() => document.getElementById('mn1106')?.classList.contains('on')); if (lb0) sBad.push('새달인데 이름표');
+        // 수첩: 보기만 하면 저장 그대로
+        await P(() => { __dbg.MN1106.force = null; }); const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
+        const bk = await P(() => { const b = document.querySelector('.mnBox1106'); return { t: b && b.textContent.replace(/\s+/g, ' ').slice(0, 80), n: document.querySelectorAll('.mnC1106').length, go: !!document.querySelector('[data-mn1106go]') }; });
+        if (!/달 모양 관찰 0\/5/.test(bk.t || '') || bk.n !== 8 || !bk.go) sBad.push('수첩 상자 ' + JSON.stringify(bk));
+        if ((await P(() => localStorage.getItem('summer-catch-v1'))) !== sv0) sBad.push('수첩 보기만 했는데 저장 바뀜');
+        await P(() => { __dbg.CN1104.force = false; }); await closeAll(); await sleep(300);
+        // 바라보면 기록: 초승달 처음 → 🪙20
+        if (!(await sky(1))) sBad.push('초승달 하늘 안 됨');
+        const c0 = await P(() => __dbg.save.coins);
+        await P(() => { __dbg.MN1106.noRec = false; __dbg.MN1106.rec = -1; __dbg.MN1106.hold = 0; __dbg.moonAim1106(); });
+        await page.waitForFunction(() => { const D = __dbg; D.moonAim1106(); const r = D.save.trk.moon1106; return r && r.s && r.s[1]; }, null, { timeout: 15000, polling: 300 }).catch(() => {});
+        const rc = await P(() => ({ r: __dbg.save.trk.moon1106, c: __dbg.save.coins, lb: document.getElementById('mn1106')?.textContent, ls: /moon1106/.test(localStorage.getItem('summer-catch-v1') || '') }));
+        sInfo.rec = [rc.r && rc.r.N, rc.c - c0];
+        if (!rc.r || !rc.r.s || !rc.r.s[1] || rc.c - c0 !== 20 || !rc.ls || !/관찰 기록/.test(rc.lb || '')) sBad.push('관찰 기록 ' + JSON.stringify({ r: rc.r, d: rc.c - c0, lb: rc.lb, ls: rc.ls }));
+        // 길잡이 → 밤·달 쪽
+        const g = await P(() => __dbg.goals1106().filter(g => g.k === 'moon1106').map(g => [g.t, g.go])[0]);
+        if (!g || !/달 모양 관찰 1\/5/.test(g[0]) || g[1] !== 'moon1106') sBad.push('길잡이 ' + JSON.stringify(g));
+        await P(() => { __dbg.MN1106.force = null; __dbg.player.yaw += 2; __dbg.player.pitch = 0; __dbg.goGo1106('moon1106'); }); await sleep(600);
+        const fd = await P(() => { const e = __dbg.camera.matrixWorld.elements, m = [-0.55, 0.62, -0.45], n = Math.hypot(...m); return +((-e[8] * m[0] - e[9] * m[1] - e[10] * m[2]) / n).toFixed(3); });
+        if (fd < 0.98) sBad.push('길잡이 달 쪽 보기 ' + fd);
+        // 낮엔 숨김, 다음 밤엔 한 칸
+        const k0 = await P(() => __dbg.MN1106.k);
+        await P(() => { if (__dbg.isNight1106) __dbg.toggleNight(); }); await sleep(900);
+        const dy = await P(() => ({ lb: document.getElementById('mn1106')?.classList.contains('on'), ok: __dbg.moonSkyOk1106() })); if (dy.lb || dy.ok) sBad.push('낮인데 달 ' + JSON.stringify(dy));
+        await P(() => { if (!__dbg.isNight1106) __dbg.toggleNight(); }); await sleep(900);
+        const k1 = await P(() => __dbg.MN1106.k); sInfo.k = [k0, k1];
+        if (k1 !== (k0 + 1) % 8) sBad.push('밤마다 한 칸 ' + k0 + '→' + k1);
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        const er = await P(() => __dbg.MN1106.err); if (er) sBad.push('MN 오류 ' + er.slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`달 모양 관찰 (v1.106) ${tag}: 모양 있는 달(보름달 밝음·상현달 오른쪽·하현달 왼쪽·새달 안 보임), 바라보면 기록 🪙20, 수첩 🌙 상자(보기만 하면 저장 그대로), 길잡이 달 쪽 보기, 낮엔 숨김, 밤마다 한 칸, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
 
   }
