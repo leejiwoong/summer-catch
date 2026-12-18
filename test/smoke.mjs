@@ -1802,6 +1802,7 @@ try {
         // 낮엔 숨김, 다음 밤엔 한 칸
         const k0 = await P(() => __dbg.MN1106.k);
         await P(() => { if (__dbg.isNight1106) __dbg.toggleNight(); }); await sleep(900);
+        await page.waitForFunction(() => !document.getElementById('mn1106')?.classList.contains('on') && !__dbg.moonSkyOk1106(), null, { timeout: 10000, polling: 300 }).catch(() => {}); // 느린 CI: 이름표는 200ms 타이머로 숨어요
         const dy = await P(() => ({ lb: document.getElementById('mn1106')?.classList.contains('on'), ok: __dbg.moonSkyOk1106() })); if (dy.lb || dy.ok) sBad.push('낮인데 달 ' + JSON.stringify(dy));
         await P(() => { if (!__dbg.isNight1106) __dbg.toggleNight(); }); await sleep(900);
         const k1 = await P(() => __dbg.MN1106.k); sInfo.k = [k0, k1];
