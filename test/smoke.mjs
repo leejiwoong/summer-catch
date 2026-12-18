@@ -1873,6 +1873,61 @@ try {
       await ctx.close();
       check(`단짝과 달 구경 (v1.107) ${tag}: 밤에 친구가 오늘 달 알려 주기(모양 설명·방향·새달), 같이 관찰하면 호감도 +1·달 구경 n번, 🌙 부탁은 달 본 아이만·달 보러 가기(다음 밤·달 쪽), 수첩 보름달까지 n밤, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
+    // v1.108 새달 밤 별똥별·달 관찰 탐험 미션: 맑은 새달 밤엔 알림 한 번·별똥별 간격 20~35초(보름달이면 그대로), 친구 말, 수첩 새달까지 n밤(보기만 하면 저장 그대로), 탐험 미션 🌙 달 관찰하기 → '🌙 달 보기'(밤·달 쪽) → 관찰 1/1 → 🪙50
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        const openQ = () => page.waitForFunction(() => { if (document.querySelector('#quest').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bQuest').click(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => { const D = __dbg, p = D.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; D.cmpSet198(p.uid); });
+        // 맑은 새달 밤 → 알림 한 번, 별똥별 간격 당김
+        await P(() => { const D = __dbg; D.MN1106.noRec = true; D.MN1106.force = 0; if (!D.isNight1106) D.toggleNight(); try { D.setWx('clear', true); } catch (e) {} D.player.pitch = 0.5; });
+        await page.waitForFunction(() => { const D = __dbg; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+          if (!D.isNight1106) D.toggleNight(); try { D.setWx('clear', true); } catch (e) {} D.MN1106.force = 0; D.player.pitch = 0.5; return D.DM1108.show > 0; }, null, { timeout: 60000, polling: 600 }).catch(() => {});
+        const dk = await P(() => { const D = __dbg; D.MET1108.next = 70; D.dmTick1108(); const o = { show: D.DM1108.show, dark: D.dmDark1108(), next: D.MET1108.next, line: D.cmMoonLine1108() };
+          D.MN1106.force = 4; D.MET1108.next = 70; D.dmTick1108(); o.full = [D.dmDark1108(), D.MET1108.next, D.DM1108.show]; D.MN1106.force = 0; return o; });
+        sInfo.dark = [dk.show, Math.round(dk.next), dk.full[1]];
+        if (dk.show !== 1 || !dk.dark || !(dk.next >= 20 && dk.next <= 35) || !/별똥별이 자주/.test(dk.line || '')) sBad.push('새달 밤 ' + JSON.stringify(dk));
+        if (dk.full[0] || dk.full[1] !== 70 || dk.full[2] !== 1) sBad.push('보름달 밤은 그대로 ' + JSON.stringify(dk.full));
+        // 수첩: 새달까지 n밤(보기만 하면 저장 그대로)
+        await P(() => { __dbg.MN1106.force = null; }); await closeAll(); await sleep(300); const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
+        const bx = await P(() => ({ t: document.querySelector('.mnBox1106 .mnD1108')?.textContent, k: __dbg.moonNextK1108() }));
+        const dn = (8 - bx.k) % 8;
+        if (!(dn === 0 ? /오늘이 새달/.test(bx.t || '') : new RegExp('새달까지 ' + dn + '밤').test(bx.t || ''))) sBad.push('수첩 ' + JSON.stringify(bx));
+        if ((await P(() => localStorage.getItem('summer-catch-v1'))) !== sv0) sBad.push('수첩 보기만 했는데 저장 바뀜');
+        await P(() => { __dbg.CN1104.force = false; }); await closeAll();
+        // 탐험 미션 🌙 달 관찰하기: 낮에 '🌙 달 보기' → 밤·달 쪽 → 관찰 1/1 → 🪙50
+        const K = await P(() => __dbg.QX182.map(m => m.k)); if (!K.includes('moon') || !K.includes('photo')) sBad.push('탐험 미션 목록 ' + K.join());
+        await P(() => { const D = __dbg, s = D.save; s.gear.own.bino = 1; s.q.day = 'x'; D.qEnsure(); s.q.list[2] = { k: 'moon', g: 1, n: 0, c: false }; if (D.isNight1106) D.toggleNight(); });
+        await sleep(400); await openQ(); await sleep(300);
+        const b1 = await P(() => { const b = document.querySelector('#qBody button[data-q182="2"]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { t: b.textContent, row: /달 관찰하기/.test(b.closest('.qi')?.innerText || ''), w: b.offsetWidth, h: b.offsetHeight, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+        sInfo.go = b1 && [b1.t, b1.w, b1.h];
+        if (!b1 || b1.t !== '🌙 달 보기' || !b1.row || b1.w < 48 || b1.h < 48) sBad.push('바로가기 ' + JSON.stringify(b1));
+        const nk0 = await P(() => __dbg.MN1106.nightId);
+        if (b1) { await sleep(200); await page.mouse.click(b1.x, b1.y); }
+        await page.waitForFunction(() => { const D = __dbg; D.MN1106.noRec = false; if (D.isNight1106 && D.MN1106.rec !== D.MN1106.nightId) D.moonAim1106(); return D.save.q.list[2].n >= 1; }, null, { timeout: 40000, polling: 400 }).catch(() => {});
+        const af = await P(() => ({ q: __dbg.save.q.list[2], quest: document.querySelector('#quest').classList.contains('on'), night: __dbg.isNight1106, nid: __dbg.MN1106.nightId, go: __dbg.DM1108.go }));
+        sInfo.after = [af.q && af.q.n, af.nid - nk0];
+        if (!af.q || af.q.n !== 1 || af.quest || !af.night || af.nid <= nk0 || af.go !== 1) sBad.push('달 보기 ' + JSON.stringify(af) + ' nk0 ' + nk0);
+        await closeAll(); await openQ(); await sleep(300);
+        const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c }; });
+        if (cl.no || cl.dc !== 50 || !cl.c) sBad.push('보상 ' + JSON.stringify(cl));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        const er = await P(() => __dbg.DM1108.err || __dbg.CM1107.err || __dbg.MN1106.err || __dbg.X182.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`새달 밤 별똥별·달 관찰 탐험 미션 (v1.108) ${tag}: 맑은 새달 밤 알림·별똥별 20~35초(보름달은 그대로)·친구 말, 수첩 새달까지 n밤, 탐험 미션 🌙 달 보기(밤·달 쪽) → 관찰 1/1 → 🪙50, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
 
   }
 
