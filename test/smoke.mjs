@@ -1950,12 +1950,13 @@ try {
         if (g.k !== 'rbw1109' || g.btn !== '무지개 보기') sBad.push('길잡이 ' + JSON.stringify(g));
         // 뒤돌아 보면 가장자리 안내
         await P(() => { const D = __dbg; D.rbAim1109(); D.player.yaw += Math.PI; D.player.pitch = 0.1; });
-        await page.waitForFunction(() => /뒤쪽/.test(document.querySelector('#rb1109')?.innerText || ''), null, { timeout: 8000, polling: 300 }).catch(() => {});
+        await page.waitForFunction(() => { if (/뒤쪽/.test(document.querySelector('#rb1109')?.innerText || '')) return true; const D = __dbg; D.rbAim1109(); D.player.yaw += Math.PI; D.player.pitch = 0.1; return false; }, null, { timeout: 15000, polling: 400 }).catch(() => {});
         const ed = await P(() => { const e = document.querySelector('#rb1109'); return { cls: e.className, t: e.innerText }; });
         if (!/edge/.test(ed.cls) || !/뒤쪽 하늘/.test(ed.t)) sBad.push('가장자리 안내 ' + JSON.stringify(ed));
         // 무지개 보기 → 바라보면 관찰
         const c0 = await P(() => { __dbg.goGo1109('rbw1109'); return __dbg.save.coins; });
-        await sleep(600);
+        // 카메라는 다음 화면에서 돌아가요(느린 CI는 한 화면이 600ms를 넘음) → 무지개가 가운데 올 때까지 기다려요
+        await page.waitForFunction(() => { const p = __dbg.rbScr1109(); return p.on && p.ang < 0.03; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
         const sc = await P(() => { const p = __dbg.rbScr1109(); return { on: p.on, ang: p.ang }; });
         if (!sc.on || !(sc.ang < 0.03)) sBad.push('무지개 보기 ' + JSON.stringify(sc));
         await P(() => { __dbg.RB1109.noRec = false; });
