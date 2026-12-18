@@ -205,7 +205,7 @@ try {
       info.coach = await page.evaluate(() => document.querySelector('#cText').innerText.split('\n')[0]);
       info.target = await page.evaluate(() => __dbg.FH.c.sp.id);
       // 친구 1.4m 앞으로 옮겨 바라보고 잡기 (느린 CI라 걷기 대신 순간 이동)
-      for (let k = 0; k < 8 && !(await page.isVisible('#catch.on')); k++) {
+      for (let k = 0; k < 12 && !(await page.isVisible('#catch.on')); k++) { // 느린 CI(스모크 #344): 8번으로 모자란 적 있어 12번
         // 같은 친구를 세 번 못 잡으면(나무줄기 뒤에 가리거나 느린 CI) 그 친구를 치워 도우미가 새 친구를 고르게 해요(v1.86)
         if (k && k % 3 === 0) { info.swap = (info.swap || 0) + 1; await page.evaluate(() => { const c = __dbg.FH.c; if (c && !c.gone) __dbg.removeCreature(c); }); await sleep(2000); }
         // 놓쳐서 친구가 사라졌으면 도우미가 새 친구를 고를 때까지 기다려요
@@ -217,7 +217,7 @@ try {
           if (f) break; await sleep(300);
         }
         await page.keyboard.press('Space');
-        await page.waitForSelector('#catch.on', { timeout: 9000 }).catch(() => {});
+        await page.waitForSelector('#catch.on', { timeout: 12000 }).catch(() => {});
         if (await page.isVisible('#mg.on')) { info.mg = 1; break; }
       }
       info.last = await page.evaluate(() => __dbg.FH.c && __dbg.FH.c.sp.id).catch(() => null);
