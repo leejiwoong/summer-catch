@@ -2075,9 +2075,9 @@ try {
         // 마르면 돌아감
         await P(() => { const D = __dbg; const p = D.pdTry1110({ dist: 20, r: 1.6, tries: 14 }); for (const q of D.PD1110.list) q.g = 1; D.pdFrame1110(0.016); if (p) D.pfSpawn1111({ p, quiet: true }); });
         await P(() => { const D = __dbg; D.setWx1109('clear', true); D.PD1110.wet = 0; });
-        await page.waitForFunction(() => __dbg.PD1110.list.length === 0 && __dbg.pfAlive1111().length === 0, null, { timeout: 20000, polling: 400 }).catch(() => {});
-        const dr = await P(() => ({ pd: __dbg.PD1110.list.length, pf: __dbg.pfAlive1111().length }));
-        if (dr.pd || dr.pf) sBad.push('마름 ' + JSON.stringify(dr));
+        await page.waitForFunction(() => __dbg.PD1110.list.length === 0 && __dbg.pfAlive1111().filter(c => c.dist > 9.5).length === 0 && __dbg.PF1111.n.leave >= 1, null, { timeout: 20000, polling: 400 }).catch(() => {});
+        const dr = await P(() => ({ pd: __dbg.PD1110.list.length, pf: __dbg.pfAlive1111().filter(c => c.dist > 9.5).length, leave: __dbg.PF1111.n.leave }));
+        if (dr.pd || dr.pf || dr.leave < 1) sBad.push('마름 ' + JSON.stringify(dr)); // 9m 안 손님은 기다려 줌(설계)
         const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.PF1111.err || __dbg.PD1110.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
