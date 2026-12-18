@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -1977,6 +1977,58 @@ try {
       check(`비 갠 뒤 무지개 (v1.109) ${tag}: 비 → 맑음이면 무지개·날씨 칸 🌈, 길잡이 맨 위, 뒤쪽 가장자리 안내, 무지개 보기 → 관찰 🪙30·친구 같이 보기, 밤·비면 사라짐, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
 
+  }
+
+  // ---------- 12부 (v1.110~): 비 온 뒤 물웅덩이. 11부가 로컬 10분 제한에 가까워(587초) 나눔 ----------
+  if (!QUICK && (!PART || PART === 12)) {
+    // v1.110 비 온 뒤 물웅덩이 첨벙: 비 오면 웅덩이가 저절로 생김, 길잡이 '물웅덩이 찾기', 밟으면 첨벙(오늘 n/5) → 5번이면 🪙30 ✨1·친구 같이 첨벙, 비 그치고 마르면 없어짐, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => { const D = __dbg, p = D.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; D.cmpSet198(p.uid); if (D.isNight1106) D.toggleNight(); });
+        // 비 → 웅덩이가 저절로 생김
+        await P(() => { __dbg.setWx1109('rain', true); __dbg.PD1110.wet = 0.5; });
+        await page.waitForFunction(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.PD1110.list.length >= 1; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        const au = await P(() => ({ n: __dbg.PD1110.list.length, wet: +__dbg.PD1110.wet.toFixed(2) }));
+        sInfo.auto = au.n;
+        if (au.n < 1) sBad.push('비 와도 웅덩이 ' + JSON.stringify(au));
+        // 바로 앞에 하나(점검용) → 길잡이
+        const mk = await P(() => { const D = __dbg, PD = D.PD1110; PD.noAuto = true; PD.wet = 1; const p = D.pdTry1110({ dist: 4, r: 1.5, tries: 14 }); for (const q of PD.list) q.g = 1; D.pdFrame1110(0.016); return p ? { id: p.id, s: p.s } : null; });
+        if (!mk) sBad.push('웅덩이 만들기 실패');
+        const g = await P(() => { const G = __dbg.goals1110(), it = G.find(x => x.k === 'pdl1110'); return it ? [it.t, it.btn] : null; });
+        if (!g || g[1] !== '물웅덩이 찾기' || !/0\/5/.test(g[0])) sBad.push('길잡이 ' + JSON.stringify(g));
+        // 첨벙 5번(들어갔다 나오기)
+        const c0 = await P(() => __dbg.save.coins);
+        for (let i = 0; i < 5 && mk; i++) {
+          await page.waitForFunction(id => { const D = __dbg, p = D.PD1110.list.find(q => q.id === id); if (!p) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+            D.player.x = p.x + p.r * 1.6 + 0.8; D.player.z = p.z; return !p.in; }, mk.id, { timeout: 30000, polling: 300 }).catch(() => {});
+          await page.waitForFunction(([id, k]) => { const D = __dbg, p = D.PD1110.list.find(q => q.id === id); if (!p) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+            if (!p.in) { p.cd = -9; D.player.x = p.x + 0.2; D.player.z = p.z + 0.1; } return D.pdN1110() >= k; }, [mk.id, i + 1], { timeout: 30000, polling: 300 }).catch(() => {});
+        }
+        const sp = await P(() => { const D = __dbg, r = D.save.trk.pdl1110 || {}; return { dc: D.save.coins, n: r.n, N: r.N, b: r.b, PD: D.save.trk.cmp198 && D.save.trk.cmp198.PD, toast: document.querySelector('#toast').textContent, bonus: D.PD1110.n.bonus }; });
+        sp.dc -= c0; sInfo.splash = [sp.N, sp.dc, sp.PD];
+        if (sp.n !== 5 || sp.N !== 5 || sp.dc !== 30 || sp.bonus !== 1 || sp.PD !== 1) sBad.push('첨벙 ' + JSON.stringify(sp));
+        // 비 그치고 마르면 없어짐 · 길잡이도 없음
+        await P(() => { const D = __dbg; D.setWx1109('clear', true); D.PD1110.wet = 0; });
+        await page.waitForFunction(() => __dbg.PD1110.list.length === 0, null, { timeout: 15000, polling: 300 }).catch(() => {});
+        const dr = await P(() => ({ n: __dbg.PD1110.list.length, goal: __dbg.goals1110().some(x => x.k === 'pdl1110') }));
+        if (dr.n || dr.goal) sBad.push('마름 ' + JSON.stringify(dr));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        const er = await P(() => __dbg.PD1110.err || __dbg.RB1109.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`비 온 뒤 물웅덩이 첨벙 (v1.110) ${tag}: 비 오면 웅덩이 생김, 길잡이 물웅덩이 찾기, 밟으면 첨벙 5번 → 🪙30 ✨1·친구 같이 첨벙, 마르면 없어짐, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
