@@ -2030,6 +2030,63 @@ try {
       await ctx.close();
       check(`비 온 뒤 물웅덩이 첨벙 (v1.110) ${tag}: 비 오면 웅덩이 생김, 길잡이 물웅덩이 찾기, 밟으면 첨벙 5번 → 🪙30 ✨1·친구 같이 첨벙, 마르면 없어짐, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
+    // v1.111 비 오는 날 물웅덩이 개구리 손님: 비 오고 웅덩이 있으면 그 지역 개구리가 놀러 옴(알림), 길잡이 '개구리 보기', 잡으면 오늘 첫 손님 🪙20 ✨1·팁, 마르면 돌아감, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && !document.querySelector('#flight.on'), null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await sleep(2000); await closeAll();
+        await P(() => { const D = __dbg, p = D.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; D.cmpSet198(p.uid); if (D.isNight1106) D.toggleNight(); });
+        const cands = await P(() => __dbg.pfCands1111());
+        if (!cands.includes('frog')) sBad.push('한국 개구리 후보 ' + JSON.stringify(cands));
+        // 비 → 웅덩이 → 손님이 저절로
+        await P(() => { __dbg.setWx1109('rain', true); __dbg.PD1110.wet = 0.6; });
+        await page.waitForFunction(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+          const D = __dbg; if (D.PF1111.n.spawn === 0) { D.PD1110.wet = Math.max(D.PD1110.wet, 0.9); for (const p of D.PD1110.list) p.g = 1; if (D.PD1110.list.some(p => p.s > 0.6)) D.PF1111.next = Math.min(D.PF1111.next, 0); } return D.PF1111.n.spawn >= 1; }, null, { timeout: 90000, polling: 500 }).catch(() => {});
+        const au = await P(() => { const D = __dbg; return { n: D.PF1111.n.spawn, live: D.pfAlive1111().length, toast: D.PF1111.n.toast, pd: D.PD1110.list.length }; });
+        sInfo.auto = au;
+        if (au.n < 1 || au.live < 1) sBad.push('비 와도 손님 없음 ' + JSON.stringify(au));
+        // 가까운 웅덩이에 손님(점검용) → 길잡이·첨벙
+        const mk = await P(() => { const D = __dbg, PD = D.PD1110; PD.noAuto = true; PD.wet = 1; const p = D.pdTry1110({ dist: 6, r: 1.6, tries: 14 }); for (const q of PD.list) q.g = 1; D.pdFrame1110(0.016); D.PF1111.next = 1e9; const c = p && D.pfSpawn1111({ p, quiet: true }); return c ? { pid: p.id, sp: c.sp.id } : null; });
+        if (!mk) sBad.push('손님 만들기 실패');
+        const g = await P(() => { const G = __dbg.goals1111(), i = G.findIndex(x => x.k === 'pf1111'); return i >= 0 ? { i, t: G[i].t, b: G[i].btn, pd: G.findIndex(x => x.k === 'pdl1110') } : null; });
+        if (!g || g.b !== '개구리 보기' || (g.pd >= 0 && g.i !== g.pd + 1)) sBad.push('길잡이 ' + JSON.stringify(g));
+        await P(() => __dbg.goGo1111('pf1111'));
+        await page.waitForFunction(pid => { const D = __dbg, c = D.pfAlive1111().find(q => q.pd1111 === pid); if (c) c.pfT1111 = 0; return D.PF1111.n.splash >= 1; }, mk && mk.pid, { timeout: 20000, polling: 400 }).catch(() => {});
+        if (!(await P(() => __dbg.PF1111.n.splash))) sBad.push('웅덩이 첨벙 0');
+        // 잡기 → 오늘 첫 손님 🪙20 ✨1
+        const c0 = await P(() => __dbg.save.coins + '/' + (__dbg.save.dust || 0));
+        const gk = await P(pid => { const D = __dbg, c = D.pfAlive1111().find(q => q.pd1111 === pid); if (!c) return false; c.rare = false; D.gotIt(c, 'swing'); return true; }, mk && mk.pid);
+        if (!gk) sBad.push('잡을 손님 없음');
+        await page.waitForFunction(() => { const cn = __dbg.cine; if (cn && cn.t > 0.3) cn.skip = true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.PF1111.n.catch >= 1 && !__dbg.PF1111.pend; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        const ct = await P(() => { const D = __dbg, r = D.save.trk.pdf1111 || {}; return { N: r.N, n: r.n, b: r.b === D.dstr ? undefined : !!r.b, bonus: D.PF1111.n.bonus, pend: !!D.PF1111.pend, last: D.PF1111.last }; });
+        sInfo.catch = [ct.N, ct.bonus];
+        if (ct.N !== 1 || ct.n !== 1 || ct.bonus !== 1 || ct.pend || !/🪙20/.test(ct.last || '')) sBad.push('잡기 ' + JSON.stringify(ct));
+        const g2 = await P(() => __dbg.goals1111().some(x => x.k === 'pf1111'));
+        if (g2) sBad.push('잡은 뒤에도 길잡이');
+        // 마르면 돌아감
+        await P(() => { const D = __dbg; const p = D.pdTry1110({ dist: 20, r: 1.6, tries: 14 }); for (const q of D.PD1110.list) q.g = 1; D.pdFrame1110(0.016); if (p) D.pfSpawn1111({ p, quiet: true }); });
+        await P(() => { const D = __dbg; D.setWx1109('clear', true); D.PD1110.wet = 0; });
+        await page.waitForFunction(() => __dbg.PD1110.list.length === 0 && __dbg.pfAlive1111().length === 0, null, { timeout: 20000, polling: 400 }).catch(() => {});
+        const dr = await P(() => ({ pd: __dbg.PD1110.list.length, pf: __dbg.pfAlive1111().length }));
+        if (dr.pd || dr.pf) sBad.push('마름 ' + JSON.stringify(dr));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        const er = await P(() => __dbg.PF1111.err || __dbg.PD1110.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`비 오는 날 물웅덩이 개구리 손님 (v1.111) ${tag}: 비 오면 웅덩이에 한국 개구리가 놀러 옴, 길잡이 개구리 보기·첨벙, 잡으면 오늘 첫 손님 🪙20 ✨1, 마르면 돌아감, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
