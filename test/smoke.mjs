@@ -2968,6 +2968,7 @@ try {
         await closeAll(); await sleep(1500); await closeAll(); await sleep(300);
         const st0 = await P(() => { const D = window.__dbg; return { noAuto: D.CS1126.noAuto, ok: D.csPlaceOk1126(), n: D.CS1126.list.length }; });
         sInfo.st0 = st0; if (!st0.noAuto || st0.n) sBad.push('자동 점검인데 저절로 나옴 ' + JSON.stringify(st0)); if (!st0.ok) sBad.push('아웃백인데 자리 안 됨');
+        sInfo.stand = await P(() => window.__dbg.csStand1126(9)); if (!sInfo.stand) sBad.push('나무 옆에 못 섬'); await sleep(300);
         // 저절로 나오기(낮)
         await P(() => { const D = window.__dbg; if (D.isNight1106 && D.isNight1106()) document.getElementById('bTime')?.click(); D.CS1126.noAuto = false; D.CS1126.next = 0; });
         const auto = await page.waitForFunction(() => window.__dbg.CS1126.list.length >= 1, null, { timeout: 25000 }).then(() => true).catch(() => false);
