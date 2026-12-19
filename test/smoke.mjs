@@ -2136,7 +2136,9 @@ try {
         await page.waitForFunction(() => __dbg.save.tips.msh1112, null, { timeout: 15000, polling: 400 }).catch(() => {});
         if (!(await P(() => __dbg.save.tips.msh1112))) sBad.push('눈으로만 팁 없음');
         // 관찰한 버섯 이름표: 이름 ✓ + 이야기
-        const lb2 = await page.waitForFunction(() => { const D = __dbg, s = D.MS1112.list.find(q => q.k.id === 'fly'); if (!s) return 'gone'; const a = Math.atan2(D.player.x - s.x, D.player.z - s.z); D.player.x = s.x + Math.sin(a) * 3; D.player.z = s.z + Math.cos(a) * 3; D.msAim1112(s);
+        const lb2 = await page.waitForFunction(() => { const D = __dbg, s = D.MS1112.list.find(q => q.k.id === 'fly'); if (!s) return 'gone'; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+          for (const q of D.MS1112.list) if (q !== s) q.w = 0.5; // 이름표는 가장 가까운 버섯을 보여 주므로(CI #283 390x844: 같은 6m에 둔 말불버섯이 더 가까움) 다른 버섯은 시드는 중으로 빼기
+          const a = Math.atan2(D.player.x - s.x, D.player.z - s.z); D.player.x = s.x + Math.sin(a) * 3; D.player.z = s.z + Math.cos(a) * 3; D.msAim1112(s);
           const el = document.querySelector('#ms1112'); return el.classList.contains('on') && D.MS1112.lab && D.MS1112.lab.id === s.id ? el.innerText : null; }, null, { timeout: 20000, polling: 400 }).then(h => h.jsonValue()).catch(() => null);
         if (!lb2 || !/광대버섯 ✓/.test(lb2) || !/독버섯/.test(lb2)) sBad.push('관찰한 이름표 ' + JSON.stringify(lb2));
         // 시들면 없어짐
