@@ -155,7 +155,8 @@
 | - | v1.122.0 (`tools/v11220.js`) | 세로 폰 다듬기 3: LR11220{err}, CSS #lr11220s(세로·높은 화면 #catch .cR .row2 sticky, #deco .card max-width calc(100vw - 24px), ≤560 #lcO 알 버튼 세로), lr11220()(잡았다 카드·사육장에 넣기 버튼 위치). __dbg.LR11220·lr11220. 저장 변경 없음 |
 | - | v1.123.0 (`tools/v11230.js`) | 세로 폰 다듬기 4: XU11230{n,hid,err,last}, CSS #lr11230s(.xu11230 visibility hidden, ≤480 #bugO .perfBtns .big 한 줄), xuRun11230(열린 .ov.on·#pc192.on의 ✕ 중 elementFromPoint가 다른 열린 창이면 .xu11230 — #pc192는 #pets 안이라 top.contains(b)로 판정), .ov·#pc192 class·.ov childList MutationObserver + body childList(새 창) → rAF+260ms 다시. __dbg.XU11230·xuRun11230. 저장 변경 없음 |
 | - | v1.124.0 (`tools/v11240.js`) | 세로 폰 다듬기 5: FT11240{n,tf,bf,sp,err,min 20,bmin 16}, CSS #lr11240s(.dh.dw11240 wrap, .big .ps11240 작은 둘째 줄, ≤480 #bugO .perfBtns .big 20px — v1.123 clamp 대체), ftRun11240(열린 .ov.on·#pc192.on: .dh>h2 두 줄이면 글자 줄이기 → 안 되면 .dw11240; 같은 부모·같은 줄 button.big 묶음이 꺾이면 16px까지 같이 줄이기 → 안 되면 글 하나인 버튼의 끝 괄호를 small.ps11240로, textContent 그대로), ftLines11240(텍스트 사각형 세로 겹침으로 줄 세기), setInterval 500 + .ov class 관찰 + resize, 요소별 _k11240 캐시. __dbg.FT11240·ftRun11240·ftLines11240. 저장 변경 없음 |
-| 18232 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| - | v1.125.0 (`tools/v11250.js`) | 세로 폰 다듬기 6: BS11250{n,st,un,err}, CSS #lr11250s(.bs11250 세로 쌓기, #settings .info14 button flex 1 1 auto — 글 길이에 맞춰 줄 나눔), bsRun11250(ftRun11240 먼저 부른 뒤, 버튼만 있는 부모의 같은 줄 button.big 묶음이 괄호 처리 없이 아직 두 줄이면 .bs11250), bsReset11250(resize로 화면 크기가 바뀌면 풀고 다시 판정), setInterval 500 + .ov class·#cardBody childList 관찰. __dbg.BS11250·bsRun11250·bsReset11250. 저장 변경 없음 |
+| 18275 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 

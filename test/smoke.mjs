@@ -2904,6 +2904,55 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.125 세로 폰 다듬기 6: 나란한 큰 버튼이 16px로도 두 줄이면 위아래로 쌓아 한 줄(도감 자랑 카드 저장·보내기),
+    // 화면이 넓어지면 다시 나란히. 설정 '☁️ 기록 백업·불러오기' 버튼 한 줄(모든 화면).
+    for (const vp of [{ width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll(); await sleep(300);
+        const cb = () => P(() => { const B = [...document.querySelectorAll('#cardBody .cardb button')]; return { st: !!document.querySelector('.cardb.bs11250'), b: B.map(b => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: b.textContent.trim(), L: window.__dbg.ftLines11240(b), f: parseFloat(getComputedStyle(b).fontSize), top: Math.round(r.top), hit: e === b || b.contains(e) }; }) }; });
+        // 도감 자랑 카드
+        await P(() => document.getElementById('bCard').click());
+        await page.waitForFunction(() => document.querySelectorAll('#cardBody .cardb button').length === 2, null, { timeout: 20000 });
+        await page.waitForFunction(() => [...document.querySelectorAll('#cardBody .cardb button')].every(b => window.__dbg.ftLines11240(b) === 1), null, { timeout: 8000 }).catch(() => {});
+        const c1 = await cb(); sInfo.card = { st: c1.st, f: c1.b.map(x => x.f + ':' + x.L) };
+        if (c1.b.length !== 2) sBad.push('카드 버튼 ' + c1.b.length);
+        else {
+          if (c1.b[0].t !== '📥 사진으로 저장' || c1.b[1].t !== '📤 친구에게 보내기') sBad.push('카드 버튼 글 바뀜 ' + c1.b.map(x => x.t));
+          if (c1.b.some(x => x.L !== 1)) sBad.push('카드 버튼 글 꺾임 ' + JSON.stringify(c1));
+          if (c1.b.some(x => !x.hit)) sBad.push('카드 버튼이 가려짐 ' + JSON.stringify(c1));
+          if (vp.width < 400 && (!c1.st || c1.b[0].f < 20 || c1.b[1].top <= c1.b[0].top)) sBad.push('세로 폰 쌓기 아님 ' + JSON.stringify(c1));
+          if (vp.width > 600 && (c1.st || c1.b[0].top !== c1.b[1].top)) sBad.push('폰 가로인데 쌓임 ' + JSON.stringify(c1));
+        }
+        if (vp.width < 400) { // 화면이 넓어지면 다시 나란히
+          await page.setViewportSize({ width: 800, height: 360 });
+          await page.waitForFunction(() => !document.querySelector('.cardb.bs11250'), null, { timeout: 8000 }).catch(() => {});
+          await sleep(700); const c2 = await cb(); sInfo.wide = { st: c2.st, f: c2.b.map(x => x.f + ':' + x.L) };
+          if (c2.st || c2.b.length !== 2 || c2.b[0].top !== c2.b[1].top || c2.b.some(x => x.L !== 1)) sBad.push('넓어진 뒤 나란히 아님 ' + JSON.stringify(c2));
+          await page.setViewportSize(vp); await sleep(400);
+        }
+        await closeAll(); await sleep(300);
+        // 설정 기록 백업 버튼
+        await P(() => { if (!document.getElementById('bSet').offsetParent) document.getElementById('bMenu').click(); document.getElementById('bSet').click(); });
+        await page.waitForFunction(() => !!document.querySelector('#settings.on'), null, { timeout: 8000 }); await sleep(500);
+        const sb = await P(() => [...document.querySelectorAll('#settings .info14 button')].map(b => ({ id: b.id, L: window.__dbg.ftLines11240(b), w: Math.round(b.getBoundingClientRect().width) })));
+        sInfo.set = sb.map(x => x.id.replace('bSet', '') + ':' + x.L);
+        if (sb.length !== 4 || sb.some(x => x.L !== 1)) sBad.push('설정 버튼 ' + JSON.stringify(sb));
+        const er = await P(() => window.__dbg.BS11250.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 다듬기 6 (v1.125) ${tag}: 도감 자랑 카드 저장·보내기 버튼 한 줄(세로 폰은 위아래로, 넓어지면 다시 나란히, 눌림 그대로), 설정 기록 버튼 4개 한 줄`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
