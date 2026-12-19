@@ -2088,6 +2088,73 @@ try {
       await ctx.close();
       check(`비 오는 날 물웅덩이 개구리 손님 (v1.111) ${tag}: 비 오면 웅덩이에 한국 개구리가 놀러 옴, 길잡이 개구리 보기·첨벙, 잡으면 오늘 첫 손님 🪙20 ✨1, 마르면 돌아감, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
+    // v1.112 비 갠 뒤 숲속 버섯 관찰: 비가 그치면 버섯이 저절로 올라옴, 이름표(모르면 '무슨 버섯일까?'), 길잡이 '버섯 찾기', 가까이 가면 관찰(새 버섯 🪙10, 오늘 3군데 🪙30 ✨1·눈으로만 팁), 말불버섯 밟으면 포자, 시들면 없어짐, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && !document.querySelector('#flight.on'), null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await sleep(2000); await closeAll();
+        await P(() => { const D = __dbg, p = D.save.pets[0]; p.nm = '구름이'; p.nmd = 1; p.aff = 20; D.cmpSet198(p.uid); if (D.isNight1106) D.toggleNight(); });
+        // 비 → 그침 → 버섯이 저절로
+        await P(() => { __dbg.setWx1109('rain', true); __dbg.MS1112.fast = true; });
+        await page.waitForFunction(() => __dbg.MS1112.wasRain, null, { timeout: 30000, polling: 300 }).catch(() => {}); // 느린 화면: 비를 한 화면이라도 본 뒤 그치기
+        await P(() => { __dbg.MS1112.rainDur = 20; __dbg.setWx1109('clear', true); });
+        await page.waitForFunction(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.MS1112.n.spawn >= 1; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        const au = await P(() => { const D = __dbg; return { wave: D.MS1112.wave, n: D.MS1112.n.spawn, live: D.MS1112.list.length }; });
+        sInfo.auto = au;
+        if (au.wave < 1 || au.n < 1 || au.live < 1) sBad.push('비 그쳐도 버섯 없음 ' + JSON.stringify(au));
+        // 점검용: 가까이 세 종류(말불버섯·광대버섯은 풀밭, 영지버섯은 나무 밑동)
+        const mk = await P(() => { const D = __dbg; D.msClear1112(); D.MS1112.noAuto = true; const r = {};
+          for (const k of ['puff', 'fly', 'reishi']) { const s = D.msSpawn1112(k === 'reishi' ? { kind: k, grown: true, quiet: true } : { kind: k, ground: true, dist: 6, grown: true, quiet: true }); r[k] = s ? +Math.hypot(s.x - D.player.x, s.z - D.player.z).toFixed(1) : null; } return r; });
+        sInfo.mk = mk;
+        if (!mk.puff || !mk.fly || !mk.reishi) sBad.push('버섯 만들기 ' + JSON.stringify(mk));
+        const g = await P(() => { const G = __dbg.goals1112(), it = G.find(x => x.k === 'msh1112'); return it ? [it.t, it.btn] : null; });
+        if (!g || g[1] !== '버섯 찾기' || !/0\/3/.test(g[0])) sBad.push('길잡이 ' + JSON.stringify(g));
+        // 길잡이 → 그쪽 보기 → 이름표 '무슨 버섯일까?'
+        await P(() => __dbg.goGo1112('msh1112'));
+        const lb = await page.waitForFunction(() => { const D = __dbg; D.msAim1112(); const el = document.querySelector('#ms1112'); return el && el.classList.contains('on') && D.MS1112.lab ? D.MS1112.lab : null; }, null, { timeout: 20000, polling: 400 }).then(h => h.jsonValue()).catch(() => null);
+        if (!lb || lb.obs || !/무슨 버섯일까/.test(lb.t)) sBad.push('이름표 ' + JSON.stringify(lb));
+        // 가까이 가서 관찰 3군데 → 새 버섯 🪙10 ×3 + 오늘 3군데 🪙30 ✨1
+        const c0 = await P(() => ({ c: __dbg.save.coins, s: __dbg.save.dust }));
+        for (const k of ['fly', 'puff', 'reishi']) {
+          await page.waitForFunction(k => { const D = __dbg, s = D.MS1112.list.find(q => q.k.id === k); if (!s) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+            const a = Math.atan2(D.player.x - s.x, D.player.z - s.z) + 0.3; D.player.x = s.x + Math.sin(a) * 1.4; D.player.z = s.z + Math.cos(a) * 1.4; return s.obs; }, k, { timeout: 30000, polling: 400 }).catch(() => {});
+        }
+        // 말불버섯 밟기 → 포자
+        await page.waitForFunction(() => { const D = __dbg, s = D.MS1112.list.find(q => q.k.id === 'puff'); if (!s) return true; D.player.x = s.x + 0.3; D.player.z = s.z + 0.2; return D.MS1112.n.puff >= 1; }, null, { timeout: 20000, polling: 400 }).catch(() => {});
+        const ob = await P(() => { const D = __dbg, r = D.save.trk.msh1112 || {}; return { dc: D.save.coins, ds: D.save.dust, N: r.N, n: r.n, k: Object.keys(r.k || {}).sort().join(','), b: !!r.b, bonus: D.MS1112.n.bonus, puff: D.MS1112.n.puff, tip: D.save.tips.msh1112 || 0, goal: D.goals1112().some(x => x.k === 'msh1112') }; });
+        ob.dc -= c0.c; ob.ds -= c0.s; sInfo.obs = [ob.N, ob.dc, ob.ds, ob.puff];
+        if (ob.N !== 3 || ob.n !== 3 || ob.k !== 'fly,puff,reishi' || ob.dc !== 60 || ob.ds !== 1 || ob.bonus !== 1 || ob.puff < 1 || ob.goal) sBad.push('관찰 ' + JSON.stringify(ob));
+        await page.waitForFunction(() => __dbg.save.tips.msh1112, null, { timeout: 15000, polling: 400 }).catch(() => {});
+        if (!(await P(() => __dbg.save.tips.msh1112))) sBad.push('눈으로만 팁 없음');
+        // 관찰한 버섯 이름표: 이름 ✓ + 이야기
+        const lb2 = await page.waitForFunction(() => { const D = __dbg, s = D.MS1112.list.find(q => q.k.id === 'fly'); if (!s) return 'gone'; const a = Math.atan2(D.player.x - s.x, D.player.z - s.z); D.player.x = s.x + Math.sin(a) * 3; D.player.z = s.z + Math.cos(a) * 3; D.msAim1112(s);
+          const el = document.querySelector('#ms1112'); return el.classList.contains('on') && D.MS1112.lab && D.MS1112.lab.id === s.id ? el.innerText : null; }, null, { timeout: 20000, polling: 400 }).then(h => h.jsonValue()).catch(() => null);
+        if (!lb2 || !/광대버섯 ✓/.test(lb2) || !/독버섯/.test(lb2)) sBad.push('관찰한 이름표 ' + JSON.stringify(lb2));
+        // 시들면 없어짐
+        await P(() => { for (const s of __dbg.MS1112.list) { s.life = 0; s.w = 0.9; } }); // 느린 화면은 게임 시간 5초가 오래 걸려 마지막만
+        await page.waitForFunction(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.MS1112.list.length === 0; }, null, { timeout: 30000, polling: 400 }).catch(() => {});
+        const wl = await P(() => ({ n: __dbg.MS1112.list.length, lab: document.querySelector('#ms1112').classList.contains('on') }));
+        if (wl.n) sBad.push('시듦 ' + JSON.stringify(Object.assign(wl, await P(() => ({ p: __dbg.paused ? __dbg.paused() : '?', ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), w: __dbg.MS1112.list.map(s => +s.w.toFixed(2)).join(',') })))));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sj = JSON.parse(sv1 || '{}');
+        if (sj.v !== 13) sBad.push('저장 v ' + sj.v);
+        if (!sj.trk || !sj.trk.msh1112 || sj.trk.msh1112.N !== 3) sBad.push('저장 기록 ' + JSON.stringify(sj.trk && sj.trk.msh1112));
+        const er = await P(() => __dbg.MS1112.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`비 갠 뒤 숲속 버섯 관찰 (v1.112) ${tag}: 비 그치면 버섯이 올라옴, 길잡이 버섯 찾기·이름표, 가까이 가면 관찰(새 버섯 🪙10, 오늘 3군데 🪙30 ✨1·눈으로만 팁), 말불버섯 포자, 시들면 없어짐, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
