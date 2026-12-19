@@ -2788,6 +2788,56 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.123 세로 폰 다듬기 4: 창 위에 창이 열리면 뒤 창 ✕(앞 창에 가려 눌리지 않는 것)는 숨겨서 ✕가 하나만 보이게,
+    // 앞 창을 닫으면 뒤 창 ✕가 다시 보이고 눌림. 문제 알리기 버튼 글이 세로 폰에서 한 줄.
+    for (const vp of [{ width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll(); await sleep(300);
+        const xs = () => P(() => [...document.querySelectorAll('.ov.on button, #pc192.on button')].filter(b => /^\s*✕\s*$/.test(b.textContent || '') && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return (b.id || b.className) + (h && (h === b || b.contains(h)) ? ':hit' : ':under'); }));
+        const vis = id => P(id => { const b = document.getElementById(id); if (!b) return 'none'; const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return getComputedStyle(b).visibility + (h && (h === b || b.contains(h)) ? ':hit' : ':under'); }, id);
+        // 사육장 → 친구 카드
+        await P(() => { const d = window.__dbg, p = d.save.pets[0]; if (p && !p.nm) d.nmSet190(p, '콩이'); d.openPets(); const u = d.pcList192()[0]; d.pcOpen192(u && (u.uid ?? u)); });
+        await page.waitForFunction(() => !!document.querySelector('#pc192.on') && getComputedStyle(document.getElementById('bPetX')).visibility === 'hidden', null, { timeout: 8000 }).catch(() => {});
+        const a1 = await xs(); sInfo.card = a1;
+        if (a1.length !== 1 || !/:hit$/.test(a1[0])) sBad.push('카드 위 ✕ ' + JSON.stringify(a1));
+        await P(() => document.querySelector('#pc192 button.x').click());
+        await page.waitForFunction(() => !document.querySelector('#pc192.on') && getComputedStyle(document.getElementById('bPetX')).visibility === 'visible', null, { timeout: 8000 }).catch(() => {});
+        const p1 = await vis('bPetX'); sInfo.petX = p1; if (p1 !== 'visible:hit') sBad.push('카드 닫은 뒤 사육장 ✕ ' + p1);
+        await page.click('#bPetX'); await sleep(600);
+        if (await P(() => !!document.querySelector('#pets.on'))) sBad.push('사육장 ✕로 안 닫힘');
+        await closeAll(); await sleep(300);
+        // 설정 → 보호자 확인
+        await P(() => { document.querySelector('#bSet')?.click(); window.__dbg.guardOpen1250(); });
+        await page.waitForFunction(() => !!document.querySelector('#guardO.on') && !!document.querySelector('#settings.on') && getComputedStyle(document.getElementById('bSetX')).visibility === 'hidden', null, { timeout: 8000 }).catch(() => {});
+        const a2 = await xs(); sInfo.guard = a2;
+        if (a2.length !== 1 || !/bGuardX:hit/.test(a2[0])) sBad.push('보호자 확인 위 ✕ ' + JSON.stringify(a2));
+        await P(() => document.getElementById('bGuardNo').click());
+        await page.waitForFunction(() => !document.querySelector('#guardO.on') && getComputedStyle(document.getElementById('bSetX')).visibility === 'visible', null, { timeout: 8000 }).catch(() => {});
+        const p2 = await vis('bSetX'); sInfo.setX = p2; if (p2 !== 'visible:hit') sBad.push('보호자 닫은 뒤 설정 ✕ ' + p2);
+        await closeAll(); await sleep(300);
+        // 문제 알리기 버튼 한 줄
+        await P(() => window.__dbg.bugOpen());
+        await page.waitForFunction(() => !!document.querySelector('#bugO.on'), null, { timeout: 8000 });
+        await sleep(400);
+        const bb = await P(() => [...document.querySelectorAll('#bugO .perfBtns button')].filter(b => b.offsetParent).map(b => { const r = document.createRange(); r.selectNodeContents(b); const T = [...r.getClientRects()].filter(q => q.width > 2).map(q => q.top); const f = parseFloat(getComputedStyle(b).fontSize); return { t: (b.textContent || '').trim(), one: T.length > 0 && Math.max(...T) - Math.min(...T) < f * 0.8, fit: b.scrollWidth <= b.clientWidth + 1 }; }));
+        sInfo.bug = bb.map(x => x.t + (x.one ? ':1' : ':2+'));
+        if (bb.length < 2 || bb.some(x => !x.one || !x.fit)) sBad.push('문제 알리기 버튼 ' + JSON.stringify(bb));
+        const er = await P(() => window.__dbg.XU11230.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 다듬기 4 (v1.123) ${tag}: 친구 카드·보호자 확인처럼 창 위에 창이 열리면 ✕가 하나만 보이고 눌림, 앞 창을 닫으면 뒤 창 ✕가 다시 보이고 눌려 닫힘, 문제 알리기 버튼 글 한 줄`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
