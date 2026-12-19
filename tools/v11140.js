@@ -228,7 +228,7 @@ function rodCtx1120(){const act=$('#act'),lb=$('#tlabel'),cr=$('#cross');ROD1120
 const SL1120={aim:false,id:null,t0:0,fov:72,fix:0,y0:0,p0:0};
 function slGive1120(){try{const g=save.home&&save.home.gad;if(!g)return;let ch=0;
     if(!g.own.sling){g.own.sling=1;g.lv.sling=g.lv.sling||1;ch=1;V1120.gave=1;}
-    if(!g.eq){g.eq='sling';ch=1;}
+    /* 장착 칸(eq)이 비어 있으면 저장은 그대로 두고 새총을 쓰는 것으로 봐요(기록 그대로) */
     for(const k of['bird15','skyaim'])if(!save.tips[k]){save.tips[k]=1;ch=1;}
     if(ch){persist();try{updBag111();}catch(e){}}
     if(V1120.gave===1&&started){V1120.gave=2;setTimeout(()=>toast('🪨 새총을 받았어요! 새는 새총으로 맞혀서 어질어질할 때 잡아요. 도구 버튼을 꾹 누르면 확대해서 조준해요',4.2),1800);}}catch(e){err1120(e);}}
@@ -242,7 +242,9 @@ const birdOK1120=c=>c&&c.sp&&c.sp.mode==='bird'&&!c.tut&&c.stun>0;
 {const _ua=updAim;updAim=function(dt){_ua(dt);if(b15Lock){b15Lock=null;b15Ret.visible=false;arcLine.visible=false;$('#netLbl').textContent='그물';tip('bird1120n','🐦 새는 그물로 안 잡혀요. 도구 버튼(새총)을 꾹 눌러 확대해서 맞혀요!');}};}
 {const _to=toolOf;toolOf=function(sp){if(sp&&sp.mode==='bird')return {i:'🪨',t:'새총'};return _to(sp);};}
 /* 새총 확대 조준: 도구 버튼을 꾹 누르면 확대, 손을 떼면 발사 */
-function slCan1120(){const g=save.home&&save.home.gad;return g&&g.eq==='sling'&&g.own.sling&&!paused()&&!fainted&&!cine&&!MG.on&&!(typeof B134!=='undefined'&&B134.on)&&!SW.under;}
+const slEq1120=()=>{const g=save.home&&save.home.gad;return g?(g.eq||(g.own.sling?'sling':'')):'';};
+{const _ub=updBag111;updBag111=function(){_ub.apply(this,arguments);try{const g=save.home.gad;if(!g.eq&&g.own.sling){const b=$('#bGad');b.classList.add('on');$('#gadI').textContent=GAD.sling.i;$('#gadL').textContent=GAD.sling.n;b.classList.toggle('cd',G111.cd>0);}}catch(e){err1120(e);}};}
+function slCan1120(){const g=save.home&&save.home.gad;return g&&slEq1120()==='sling'&&g.own.sling&&!paused()&&!fainted&&!cine&&!MG.on&&!(typeof B134!=='undefined'&&B134.on)&&!SW.under;}
 function slStart1120(id){SL1120.aim=true;SL1120.id=id;SL1120.t0=performance.now();V1120.stat.slAim++;document.body.classList.add('slAim1120');
   if(ROD1120.on)rodEnd1120(null);try{resetInput();}catch(e){}V135.sl.t=0.6;}
 function slEnd1120(fire){if(!SL1120.aim)return;const held=performance.now()-SL1120.t0;SL1120.aim=false;SL1120.id=null;document.body.classList.remove('slAim1120');SL1120.fix=0.6;
@@ -266,7 +268,7 @@ function slTick1120(dt){
     if(V135.sl.m){V135.sl.m.position.set(0.3,-0.3,-0.6);V135.sl.m.scale.setScalar(1);V135.sl.m.rotation.set(0.1,0,0);const band=V135.sl.m.getObjectByName('band');if(band)band.position.z=0.02;}if(SL1120.fix<=0&&!cine&&!ROD1120.on){try{netRoot.visible=true;gun.visible=true;}catch(e){}}}}
 /* 새 이름표: 새총 안내 */
 function birdLabel1120(){const lb=$('#tlabel');if(!lb)return;const g=save.home&&save.home.gad,eq=g&&g.eq==='sling';
-  const hint=c=>c.stun>0?'어질어질! 가까이 가서 잡기':eq?'새총 버튼을 꾹! 확대해서 맞혀요':'가방에서 새총을 장착해요';
+  const hint=c=>c.stun>0?'어질어질! 가까이 가서 잡기':(eq||slEq1120()==='sling')?'새총 버튼을 꾹! 확대해서 맞혀요':'가방에서 새총을 장착해요';
   if(focus&&focus.sp.mode==='bird'){lb.innerHTML=nm(focus.sp)+'<small>'+hint(focus)+'</small>';return;}
   if(focus||ctxMode==='plane'||ctxMode==='rod')return;camera.getWorldDirection(camDir);
   let best=null,bd=1e9;for(const c of creatures){if(c.sp.mode!=='bird'||c.gone||!c.mesh.visible)continue;_v.copy(c.pos).sub(camera.position);const d=_v.length();if(d>46)continue;if(_v.dot(camDir)/d<0.93)continue;if(d<bd){bd=d;best=c;}}
@@ -289,7 +291,7 @@ body.slAim1120 #slO1120{display:block}
 #slT1120{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);white-space:nowrap;font:15px/1.2 'Jua',sans-serif;color:#fff;background:#0007;padding:5px 12px;border-radius:14px}
 body.slAim1120 #act,body.slAim1120 #shoot,body.slAim1120 #bRide,body.slAim1120 #bBag,body.slAim1120 #tlabel,body.slAim1120 #cross{visibility:hidden}
 body.slAim1120 #bGad{background:#ffcf5a}
-body.digAct1120 #bGad{display:none!important}
+body.digAct1120 #bGad,body.wish1120 #bGad{display:none!important}
 </style>`);
 document.body.insertAdjacentHTML('beforeend','<div id="slO1120"><div class="ring"></div><div id="slT1120">놓으면 발사!</div></div>');
 
@@ -299,7 +301,8 @@ document.body.insertAdjacentHTML('beforeend','<div id="slO1120"><div class="ring
 {const _d=doAction;doAction=function(){try{if(SL1120.aim)return;if(ctxMode==='rod'||ROD1120.on){if(paused()||fainted||netAnim)return;rodPress1120();return;}
     if(ctxMode==='uw'&&!SW.ctx&&!netAnim){const c=fsFront1120(2.9);if(c)SW.ctx=c;}}catch(e){err1120(e);}return _d.apply(this,arguments);};}
 {const _rr=renderer.render.bind(renderer);let t0=performance.now();renderer.render=function(s,c){if(s===scene&&c===camera){const t=performance.now(),dt=Math.min(0.1,(t-t0)/1000);t0=t;
-    try{if(started&&V1120.gave<2)slGive1120();document.body.classList.toggle('digAct1120',typeof UND!=='undefined'&&!!(UND.act||UND.view));}catch(e){err1120(e);}
+    try{if(started&&V1120.gave<2)slGive1120();document.body.classList.toggle('digAct1120',typeof UND!=='undefined'&&!!(UND.act||UND.view));
+      V1120.wt=(V1120.wt||0)-dt;if(V1120.wt<0){V1120.wt=0.25;const w=document.getElementById('wish1101');document.body.classList.toggle('wish1120',!!(w&&w.getClientRects().length&&getComputedStyle(w).visibility!=='hidden'&&getComputedStyle(w).display!=='none'));}}catch(e){err1120(e);}
     try{fsTick1120(dt);}catch(e){err1120(e);}try{rodTick1120(dt);}catch(e){err1120(e);try{rodEnd1120(null);}catch(_){}}try{slTick1120(dt);}catch(e){err1120(e);}}return _rr(s,c);};}
 
 if(window.__dbg)Object.assign(window.__dbg,{V1120,FS1120,ROD1120,SL1120,HARD1120,NEWF1120,fishPool1120,schoolPool1120,fsFill1120,fsDetach1120,rodCast1120,rodPress1120,rodPick1120,rodCtx1120,slStart1120,slEnd1120,slGive1120,

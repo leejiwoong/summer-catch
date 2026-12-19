@@ -1539,9 +1539,9 @@ try {
         const P = (f, a) => page.evaluate(f, a);
         const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
         await closeAll(); await sleep(800); await closeAll();
-        const g0 = await P(() => ({ c: __dbg.save.coins, n: __dbg.OCEAN_IDS().length, reg: Object.keys(__dbg.REGIONS || {}).length, goal: __dbg.goals1300().some(g => g.k === 'ocean') }));
+        const g0 = await P(() => ({ c: __dbg.save.coins, n: __dbg.OCEAN_IDS().filter(id => !__dbg.SPI[id].f1120).length, reg: Object.keys(__dbg.REGIONS || {}).length, goal: __dbg.goals1300().some(g => g.k === 'ocean') }));
         sInfo.start = g0;
-        if (g0.n !== 24 || !g0.goal) sBad.push('시작 ' + JSON.stringify(g0));
+        if (g0.n !== 24 || !g0.goal) sBad.push('시작 ' + JSON.stringify(g0)); // v1.114 새 물고기(f1120)는 그림 대신 입체 모델이라 24종 점검에서 빼요
         await P(() => __dbg.travel('ocean')); await sleep(4500); await closeAll();
         const r = await P(() => { const D = __dbg, R = D.reg(), Pl = D.player, s = new Set(), dup = [];
           for (const sp of D.SPECIES) { if (s.has(sp.id)) dup.push(sp.id); s.add(sp.id); }
@@ -1551,7 +1551,7 @@ try {
         if (r.id !== 'ocean' || r.terr !== 'galapagos' || r.err.length || r.dup.length) sBad.push('지역 ' + JSON.stringify(r));
         if (!(r.palms >= 20) || !(r.pines >= 40) || r.waves !== 4 || !(r.clam >= 14) || r.gold !== 2 || !(r.pools >= 20) || r.npc !== 2 || r.ocv !== 1) sBad.push('바닷가 ' + JSON.stringify(r));
         if (r.dep > 0 || !(r.sea > 3) || !(r.ankle > 0.02 && r.ankle < 0.3) || !(r.zones && r.zones.bank > 200 && r.zones.pond > 100 && r.zones.ocfar > 80)) sBad.push('깊이·구역 ' + JSON.stringify(r));
-        sInfo.art = await P(() => Promise.all(__dbg.OCEAN_IDS().flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/ocean/' + k + '/' + id + '.webp'; })))
+        sInfo.art = await P(() => Promise.all(__dbg.OCEAN_IDS().filter(id => !__dbg.SPI[id].f1120).flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(Math.max(im.naturalWidth, im.naturalHeight) >= 128 ? 1 : 0); im.onerror = () => res(0); im.src = 'art/ocean/' + k + '/' + id + '.webp'; })))
           .concat(['key_main', 'tree_a', 'tree_c', 'sky_day', 'tex_grass', 'flower_a', 'flower_b'].map(k => new Promise(res => { const im = new Image(); im.onload = () => res(1); im.onerror = () => res(0); im.src = 'art/ocean/env/' + k + '.webp'; })))).then(a => a.reduce((x, y) => x + y, 0)));
         if (sInfo.art !== 24 * 2 + 7) sBad.push('그림 ' + sInfo.art + '/55');
         await page.waitForFunction(() => { const L = __dbg.crs().filter(c => !c.gone && c.sp.reg === 'ocean'); return L.length >= 6 && new Set(L.map(c => c.sp.id)).size >= 3; }, null, { timeout: 45000, polling: 500 }).catch(() => {});
@@ -1995,8 +1995,8 @@ try {
         const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
         await closeAll(); await P(() => __dbg.travel('korea')); await sleep(3000); await closeAll(); await P(() => __dbg.setWx('clear', true));
         // 새총은 모두에게 기본
-        const gad = await P(() => ({ own: !!__dbg.save.home.gad.own.sling, eq: __dbg.save.home.gad.eq }));
-        if (!gad.own || !gad.eq) fBad.push('새총 기본 지급 ' + JSON.stringify(gad));
+        const gad = await P(() => ({ own: !!__dbg.save.home.gad.own.sling, eq: __dbg.save.home.gad.eq, btn: document.querySelector('#bGad').classList.contains('on') }));
+        if (!gad.own || !gad.btn) fBad.push('새총 기본 지급 ' + JSON.stringify(gad));
         // 물고기 떼
         await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.FS1120.list.length >= 3; }, null, { timeout: 60000, polling: 400 }).catch(() => {});
         fInfo.sch = await P(() => __dbg.FS1120.list.map(s => s.sp.id + ':' + s.alive));
