@@ -2838,6 +2838,72 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.124 세로 폰 다듬기 5: 창 제목이 두 줄이 되면 글자를 줄여 한 줄로(기록 백업·한살이 상자·채집통 꾸미기),
+    // 나란히 있는 큰 버튼은 줄여서 한 줄이 되면 같은 크기로, 안 되면 괄호 설명을 작은 둘째 줄로(먹이 주기 (귀뚜라미)).
+    for (const vp of [{ width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll(); await sleep(300);
+        const tl = sel => page.waitForFunction(sel => { const h = document.querySelector(sel); if (!h || !h.offsetParent) return false; const L = window.__dbg.ftLines11240(h); return L === 1 ? { L, f: getComputedStyle(h).fontSize, st: h.style.fontSize } : false; }, sel, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => P(sel => { const h = document.querySelector(sel); return h ? { L: window.__dbg.ftLines11240(h), f: getComputedStyle(h).fontSize, st: h.style.fontSize } : null; }, sel));
+        // 기록 백업
+        await P(() => document.getElementById('bCloud').click());
+        await page.waitForFunction(() => !!document.querySelector('#cloudO.on'), null, { timeout: 8000 });
+        const t1 = await tl('#cloudO .dh>h2'); sInfo.cloud = t1;
+        if (!t1 || t1.L !== 1) sBad.push('기록 백업 제목 ' + JSON.stringify(t1));
+        if (vp.width > 600 && t1 && t1.st) sBad.push('폰 가로에서 기록 백업 제목이 바뀜 ' + JSON.stringify(t1));
+        if (t1 && parseFloat(t1.f) < 20) sBad.push('제목 너무 작음 ' + t1.f);
+        await closeAll(); await sleep(300);
+        // 한살이 상자
+        await P(() => window.__dbg.openLc());
+        await page.waitForFunction(() => !!document.querySelector('#lcO.on'), null, { timeout: 8000 });
+        const t2 = await tl('#lcO .dh>h2'); sInfo.lc = t2;
+        if (!t2 || t2.L !== 1 || parseFloat(t2.f) < 20) sBad.push('한살이 제목 ' + JSON.stringify(t2));
+        await closeAll(); await sleep(300);
+        // 채집통 꾸미기
+        await P(() => { window.__dbg.openPets(); document.querySelector('#bDeco')?.click(); });
+        await page.waitForFunction(() => !!document.querySelector('#deco.on'), null, { timeout: 8000 });
+        const t3 = await tl('#deco .dh>h2'); sInfo.deco = t3;
+        if (!t3 || t3.L !== 1 || parseFloat(t3.f) < 20) sBad.push('꾸미기 제목 ' + JSON.stringify(t3));
+        await closeAll(); await sleep(300);
+        // 사육장 먹이 주기 버튼
+        await P(() => window.__dbg.openPets());
+        await page.waitForFunction(() => { const b = [...document.querySelectorAll('#pets button.big')].find(b => b.offsetParent && /먹이 주기/.test(b.textContent)); return b && (b.querySelector('.ps11240') || window.__dbg.ftLines11240(b) === 1); }, null, { timeout: 8000 }).catch(() => {});
+        const fb = await P(() => { const b = [...document.querySelectorAll('#pets button.big')].find(b => b.offsetParent && /먹이 주기/.test(b.textContent)); if (!b) return null; const sm = b.querySelector('.ps11240'); return { t: b.textContent, sp: !!sm, L: window.__dbg.ftLines11240(b), f: getComputedStyle(b).fontSize }; });
+        sInfo.feed = fb && { sp: fb.sp, L: fb.L, f: fb.f };
+        if (!fb) sBad.push('먹이 주기 버튼 없음');
+        else {
+          if (!/^먹이 주기 \(.+\)$/.test(fb.t)) sBad.push('먹이 주기 글이 바뀜 ' + fb.t);
+          if (!fb.sp && fb.L !== 1) sBad.push('먹이 주기 버튼 글 꺾임 ' + JSON.stringify(fb));
+          if (vp.width < 400 && !fb.sp) sBad.push('세로 폰 괄호 둘째 줄 아님 ' + JSON.stringify(fb));
+        }
+        // 클릭해도 동작 그대로(먹이 주기)
+        const c0 = await P(() => [...document.querySelectorAll('#pets button.big')].map(b => b.textContent).join('|'));
+        await P(() => [...document.querySelectorAll('#pets button.big')].find(b => b.offsetParent && /먹이 주기/.test(b.textContent))?.click()); await sleep(800);
+        const c1 = await P(() => [...document.querySelectorAll('#pets button.big')].map(b => b.textContent).join('|'));
+        sInfo.fedChanged = c0 !== c1;
+        await closeAll(); await sleep(300);
+        // 문제 알리기 버튼: 한 줄·같은 크기
+        await P(() => window.__dbg.bugOpen());
+        await page.waitForFunction(() => !!document.querySelector('#bugO.on'), null, { timeout: 8000 }); await sleep(900);
+        const bb = await P(() => [...document.querySelectorAll('#bugO .perfBtns button')].filter(b => b.offsetParent).map(b => ({ t: b.textContent.trim(), L: window.__dbg.ftLines11240(b), f: parseFloat(getComputedStyle(b).fontSize) })));
+        sInfo.bug = bb.map(x => x.f + ':' + x.L);
+        if (bb.length < 2 || bb.some(x => x.L !== 1) || bb[0].f !== bb[1].f || bb[0].f < 15) sBad.push('문제 알리기 버튼 ' + JSON.stringify(bb));
+        if (vp.width < 400 && bb[0] && bb[0].f < 16) sBad.push('세로 폰 문제 알리기 글자 작음 ' + bb[0].f);
+        const er = await P(() => window.__dbg.FT11240.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 다듬기 5 (v1.124) ${tag}: 창 제목(기록 백업·한살이 상자·채집통 꾸미기) 한 줄, 먹이 주기 버튼은 한 줄이거나 괄호 설명이 작은 둘째 줄(글 내용 그대로), 문제 알리기 버튼 한 줄·같은 크기`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
