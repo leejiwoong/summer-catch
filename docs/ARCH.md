@@ -151,7 +151,8 @@
 | - | v1.118.0 (`tools/v11180.js`) | 물의 주인 수첩: BM1118{opened,big,force,err,n}, bmRegs1118·bmSpFor1118·bmState1118(읽기만), renderDex 감싸 renderBm1118(dexReg 'bm1118', body.bm1118on), bsGot1117 감싸 처음 낚은 날 f, A13 bs8, goals1300 'bmbook1118'·goGo1300 'dex:bm1118'. __dbg.BM1118·bmState1118·bmSpFor1118·openBm1118·bsGot1118·goGo1118·goals1118·closeDex1118. 저장 save.trk.bs1117.r[지역].f만 |
 | - | v1.119.0 (`tools/v11190.js`) | 힘겨루기 난이도: MGL1119{n,last,K 0.7,err}, mgLandP1119(tier)(tier≤3이면 null), startMG 감싸 땅 tier>3이면 MG.spd·MG.zw·MG.miss=-1(하트 4). __dbg.MGL1119·MG1119(MG getter)·mgLandP1119·startMG1119·mgTap1119·endMG1119. 저장 변경 없음 |
 | - | v1.120.0 (`tools/v11200.js`) | 세로 폰 줄 정리: LR11200{bag,qi,err}, bagWrap11200(#bagP .bi 버튼 2개+ → .gb11200·.bw11200), renderBag 감싸기+#bagP childList MutationObserver, qiWrap11200(#quest .qi 자식이 .qt·.rw·button 셋이면 .qw11200; CSS @media max-width 560 grid), #quest subtree 관찰. __dbg.LR11200·bagWrap11200·qiWrap11200. 저장 변경 없음 |
-| 17621 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| - | v1.121.0 (`tools/v11210.js`) | 세로 폰 다듬기 2: LR11210{ach,veh,err}, CSS #lr11210s(.achsum ≤560 wrap, #sBody .gi>.vst.vs11210 grid-column, .srow:has(>.seg) ≤560 글 위·버튼 아래), vehWrap11210(#sBody childList 관찰 — 탈것 .tx>.vst를 .gi 자식으로), achMark11210(#achTop 관찰, .as11210). __dbg.LR11210·vehWrap11210·achMark11210. 저장 변경 없음 |
+| 18082 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
