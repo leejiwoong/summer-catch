@@ -2157,6 +2157,68 @@ try {
       await ctx.close();
       check(`비 갠 뒤 숲속 버섯 관찰 (v1.112) ${tag}: 비 그치면 버섯이 올라옴, 길잡이 버섯 찾기·이름표, 가까이 가면 관찰(새 버섯 🪙10, 오늘 3군데 🪙30 ✨1·눈으로만 팁), 말불버섯 포자, 시들면 없어짐, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
+    // v1.113 버섯 노트: 버섯을 본 적 없으면 탭 없음, 관찰하면 도감 '🍄 버섯' 탭(본 버섯 그림·독버섯 배지·못 본 버섯 힌트), 크게 보기(처음 본 날), 길잡이 '📖 버섯 노트', 버섯 찾기 버튼, 탭을 열어도 저장 그대로, 저장 v13
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200); await closeAll();
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && !document.querySelector('#flight.on'), null, { timeout: 60000, polling: 500 }).catch(() => {});
+        await sleep(2000); await closeAll();
+        // 도감 열기(느린 CI: 멈춤 중이면 openDex가 조용히 안 열려서 다른 창 닫으며 다시)
+        const openTo = go => page.waitForFunction(go => { if (document.querySelector('#dex.on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click();
+          document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'dex') o.classList.remove('on'); }); __dbg.goGo1113(go); return !!document.querySelector('#dex.on'); }, go, { timeout: 60000, polling: 700 }).then(() => true).catch(() => false);
+        // 본 적 없으면 탭 없음
+        if (!(await openTo('dex:under'))) sBad.push('도감 안 열림(처음)');
+        const t0 = await P(() => ({ tab: !!document.querySelector('#dTabs [data-r="msh1113"]'), goal: __dbg.goals1113().some(g => g.k === 'msbook1113') }));
+        if (t0.tab || t0.goal) sBad.push('본 적 없는데 탭·길잡이 ' + JSON.stringify(t0));
+        await P(() => __dbg.closeDex1113()); await closeAll();
+        // 버섯 3가지 세우고 2가지(광대버섯·영지버섯) 관찰
+        const ob = await P(() => { const D = __dbg; D.MS1112.noAuto = true; D.msClear1112();
+          for (const k of ['fly', 'reishi', 'chan']) D.msSpawn1112(k === 'reishi' ? { kind: k, grown: true, quiet: true, force: true } : { kind: k, ground: true, dist: 6, grown: true, quiet: true, force: true });
+          for (const s of D.MS1112.list) if (s.k.id !== 'chan') D.msObserve1113(s);
+          const r = D.save.trk.msh1112 || {}; return { list: D.MS1112.list.map(s => s.k.id).sort().join(','), k: Object.keys(r.k || {}).sort().join(','), f: !!(r.f && /^\d{4}-\d{2}-\d{2}$/.test(r.f.fly || '') && /^\d{4}-\d{2}-\d{2}$/.test(r.f.reishi || '')) }; });
+        sInfo.ob = ob;
+        if (ob.list !== 'chan,fly,reishi' || ob.k !== 'fly,reishi' || !ob.f) sBad.push('관찰·처음 본 날 ' + JSON.stringify(ob));
+        const g = await P(() => { const G = __dbg.goals1113().map(x => x.k), it = __dbg.goals1113().find(x => x.k === 'msbook1113'); return { i: G.indexOf('msbook1113'), j: G.indexOf('msh1112'), t: it && it.t, go: it && it.go }; });
+        if (g.i < 0 || (g.j >= 0 && g.i !== g.j + 1) || !/2\/6/.test(g.t || '') || g.go !== 'dex:msh1113') sBad.push('길잡이 ' + JSON.stringify(g));
+        await sleep(2500); await closeAll();
+        const sv0 = await P(() => JSON.stringify(__dbg.save.trk.msh1112) + '|' + __dbg.save.coins + '|' + __dbg.save.dust);
+        // 길잡이 → 버섯 노트
+        if (!(await openTo('dex:msh1113'))) sBad.push('버섯 노트 안 열림');
+        await page.waitForFunction(() => document.querySelector('.mnG1113'), null, { timeout: 15000, polling: 300 }).catch(() => {});
+        const d = await P(() => ({ cards: document.querySelectorAll('.mnC1113').length, ok: document.querySelectorAll('.mnC1113.ok').length, no: document.querySelectorAll('.mnC1113.no').length, po: document.querySelectorAll('.mnC1113.po').length,
+          go: !!document.querySelector('[data-mn1113go]'), on: document.querySelector('#dTabs button.on')?.dataset.r, tab: document.querySelector('#dTabs [data-r="msh1113"]')?.textContent || '', intro: document.querySelector('.mnIntro')?.textContent || '' }));
+        sInfo.dex = [d.cards, d.ok, d.no, d.po];
+        if (d.cards !== 6 || d.ok !== 2 || d.no !== 4 || d.po !== 1 || !d.go || d.on !== 'msh1113' || !/2\/6/.test(d.tab) || !/본 버섯 2\/6/.test(d.intro) || !/눈으로만/.test(d.intro)) sBad.push('버섯 노트 ' + JSON.stringify(d).slice(0, 300));
+        // 광대버섯 카드 → 크게 보기(독버섯·처음 본 날), 못 본 버섯 → 힌트
+        await page.locator('.mnC1113[data-mn1113="1"]').click();
+        const big = await page.waitForFunction(() => document.querySelector('.mnBig1113')?.innerText || null, null, { timeout: 10000, polling: 300 }).then(h => h.jsonValue()).catch(() => null);
+        if (!big || !/광대버섯/.test(big) || !/독버섯/.test(big) || !/처음 본 날/.test(big)) sBad.push('크게 보기 ' + JSON.stringify(big));
+        await page.locator('.mnC1113[data-mn1113="5"]').click();
+        const big2 = await page.waitForFunction(() => { const t = document.querySelector('.mnBig1113')?.innerText || ''; return /힌트/.test(t) ? t : null; }, null, { timeout: 10000, polling: 300 }).then(h => h.jsonValue()).catch(() => null);
+        if (!big2 || /망태버섯/.test(big2)) sBad.push('못 본 버섯 ' + JSON.stringify(big2));
+        const sv1 = await P(() => JSON.stringify(__dbg.save.trk.msh1112) + '|' + __dbg.save.coins + '|' + __dbg.save.dust);
+        if (sv0 !== sv1) sBad.push('탭만 봤는데 저장 바뀜');
+        // 버섯 찾기 → 도감 닫고 안 본 버섯 쪽
+        await page.locator('[data-mn1113go]').click();
+        const gg = await page.waitForFunction(() => !document.querySelector('#dex.on') && __dbg.MS1112.n.go >= 1 ? { go: __dbg.MN1113.n.go, ms: __dbg.MS1112.n.go } : null, null, { timeout: 10000, polling: 300 }).then(h => h.jsonValue()).catch(() => null);
+        if (!gg || gg.go < 1) sBad.push('버섯 찾기 ' + JSON.stringify(gg));
+        const sj = JSON.parse((await P(() => localStorage.getItem('summer-catch-v1'))) || '{}');
+        if (sj.v !== 13) sBad.push('저장 v ' + sj.v);
+        const er = await P(() => __dbg.MN1113.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0);
+        if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`버섯 노트 (v1.113) ${tag}: 관찰하면 도감 버섯 탭(본 버섯 그림·독버섯 배지·못 본 버섯 힌트), 크게 보기·처음 본 날, 길잡이 버섯 노트, 버섯 찾기, 탭만 보면 저장 그대로, 저장 v13`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
