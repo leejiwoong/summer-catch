@@ -2295,6 +2295,50 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 12)) {
+    // v1.115 무지개 이름표가 가운데 친구 이름표(#tlabel)와 안 겹침: 하늘 방향 안내는 동그라미 위로, 따라가는 이름표는 친구 이름표 아래로(화면 안·동그라미 안 가림)
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const rBad = [], rInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll(); await P(() => __dbg.travel('korea')); await sleep(3000); await closeAll();
+        await P(() => { const D = __dbg; D.setWx1109('rain', true); D.setWx1109('clear'); D.RB1109.noRec = true; D.RB1109.t0 -= 6; });
+        await page.waitForFunction(() => __dbg.RB1109.amp >= 0.3, null, { timeout: 30000, polling: 300 }).catch(() => {});
+        const probe = yawOrAim => P(async a => {
+          const D = __dbg; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); });
+          const turn = () => { if (a === 'aim') { D.rbAim1109(); D.player.pitch -= 0.33; } else { D.player.yaw = a; D.player.pitch = -0.25; } D.camera.rotation.set(D.player.pitch, D.player.yaw, 0); D.camera.updateMatrixWorld(); };
+          // 느린 CI에서는 한 화면이 600ms+라 카메라를 직접 돌려 두고 재요(다음 화면을 기다리지 않음)
+          turn(); await new Promise(r => setTimeout(r, 300)); turn();
+          const tl = document.querySelector('#tlabel'); tl.innerHTML = '처음 보는 친구!<small>살금살금 다가가 봐요</small>';
+          D.rbTick1109(); await Promise.resolve(); await Promise.resolve();
+          const el = document.querySelector('#rb1109'), q = el.getBoundingClientRect(), b = tl.getBoundingClientRect(), c = document.querySelector('#cross').getBoundingClientRect();
+          const ov = (x, y) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2;
+          return { on: el.classList.contains('on'), edge: el.classList.contains('edge'), t: el.querySelector('small').textContent, r: [q.left, q.top, q.right, q.bottom].map(Math.round), ovT: ov(q, b), ovC: ov(q, c), off: q.top < 0 || q.bottom > innerHeight || q.left < 0 || q.right > innerWidth };
+        }, yawOrAim);
+        rInfo.p = [];
+        for (const a of [0, 1.57, 3.14, 4.71, 'aim']) {
+          // 시험 중에 게임이 친구 이름표를 다시 그려 글이 바뀔 수 있어 두 번까지 봐요
+          let r = await probe(a); if (r.on && (r.ovT || r.ovC)) r = await probe(a);
+          rInfo.p.push((r.edge ? 'E' : 'T') + ':' + r.r.join(','));
+          if (r.on && (r.ovT || r.ovC || r.off)) rBad.push('겹침 ' + a + ' ' + JSON.stringify(r));
+        }
+        const fin = await P(() => ({ n: __dbg.RB1115.n, err: __dbg.RB1115.err, mode: [...new Set([...document.querySelectorAll('#rb1109')].map(e => e.className))] }));
+        rInfo.n = fin.n;
+        if (fin.err) rBad.push('오류 ' + fin.err);
+        if (!(fin.n >= 1)) rBad.push('옮긴 적 없음 ' + JSON.stringify(rInfo));
+        if (!rInfo.p.some(x => x[0] === 'T') || !rInfo.p.some(x => x[0] === 'E')) rBad.push('두 가지 이름표 모두 못 봄 ' + JSON.stringify(rInfo.p));
+        const e = errDelta(errs, 0); if (e.length) rBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { rBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`무지개 이름표 자리 (v1.115) ${tag}: 친구 이름표가 있으면 하늘 안내는 동그라미 위·따라가는 이름표는 그 아래로(안 겹침·동그라미 안 가림·화면 안)`, !rBad.length, rBad.length ? rBad.slice(0, 4).join(' / ') : JSON.stringify(rInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
