@@ -2566,6 +2566,62 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.119 힘겨루기 난이도: 땅 친구 ★4·★5(희귀 변이 포함)는 바늘 속도·초록 칸을 ★3+(★-3)×0.7 기준으로, 하트 4개(빗나감 3번은 계속, 4번째에 놓침), 안내 '하트를 하나 더'.
+    // ★1~3은 그대로(★3 속도 1.46·칸 0.215·하트 3), 3번 맞히면 이김. 물속 릴 감기(v1.117 ★4 → 3.35·12초)는 그대로. 하트 줄이 카드 안(800×360·360×640).
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        const r = await P(() => {
+          const D = __dbg, M = D.MG1119, H = () => document.querySelector('#mgHits').textContent, msg = () => document.querySelector('#mgMsg').textContent, hearts = () => (H().match(/❤️/g) || []).length;
+          const off = () => { M.on = false; document.querySelector('#mg').classList.remove('on', 'bs1117'); };
+          const rc = s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+          const o = {};
+          const S5 = D.SPECIES.find(s => s.mode !== 'swim' && s.tier === 5);
+          D.startMG1119({ sp: S5, rare: false, gone: true }, 'swing');
+          o.t5 = { water: M.water, spd: +M.spd.toFixed(3), zw: +M.zw.toFixed(3), hearts: hearts(), msg: /하트를 하나 더/.test(msg()), card: rc('#mg .card'), hits: rc('#mgHits'), vw: innerWidth, vh: innerHeight };
+          const ms = [];
+          for (let i = 0; i < 4; i++) { M.lock = 0; M.x = M.zc > 0.5 ? 0.02 : 0.98; D.mgTap1119(); ms.push(M.on); }
+          o.miss = ms; off();
+          const S3 = D.SPECIES.find(s => s.mode !== 'swim' && s.tier === 3);
+          D.startMG1119({ sp: S3, rare: false, gone: true }, 'swing');
+          o.t3 = { spd: +M.spd.toFixed(3), zw: +M.zw.toFixed(3), hearts: hearts(), msg: /하트를 하나 더/.test(msg()) };
+          const m3 = []; for (let i = 0; i < 3; i++) { M.lock = 0; M.x = M.zc > 0.5 ? 0.02 : 0.98; D.mgTap1119(); m3.push(M.on); } o.miss3 = m3; off();
+          const S1 = D.SPECIES.find(s => s.mode !== 'swim' && s.tier === 1);
+          D.startMG1119({ sp: S1, rare: true, gone: true }, 'swing');
+          o.r1 = Object.assign({ hearts: hearts() }, D.MGL1119.last);
+          for (let i = 0; i < 3; i++) { M.lock = 0; M.x = M.zc; D.mgTap1119(); }
+          o.win = { on: M.on, hits: M.hits }; off();
+          const SW = D.SPECIES.find(s => s.mode === 'swim' && s.model === 'fish' && s.tier === 4);
+          D.startMG1119({ sp: SW, rare: false, gone: true }, 'scoop');
+          o.w4 = { water: M.water, t: +M.tier.toFixed(2), time: M.time, miss: M.miss }; off();
+          o.err = D.MGL1119.err || null;
+          return o;
+        });
+        sInfo.t5 = { spd: r.t5.spd, zw: r.t5.zw, hearts: r.t5.hearts }; sInfo.t3 = r.t3; sInfo.r1 = r.r1; sInfo.w4 = r.w4;
+        if (r.t5.water || Math.abs(r.t5.spd - 1.768) > 0.005 || Math.abs(r.t5.zw - 0.166) > 0.005 || r.t5.hearts !== 4 || !r.t5.msg) sBad.push('★5 ' + JSON.stringify(r.t5));
+        const c = r.t5.card, h = r.t5.hits;
+        if (h[0] < c[0] || h[2] > c[2] || c[0] < 0 || c[2] > r.t5.vw || c[1] < 0 || c[3] > r.t5.vh) sBad.push('하트 줄·카드 화면 밖 ' + JSON.stringify(r.t5));
+        if (r.miss.join() !== 'true,true,true,false') sBad.push('★5 빗나감 ' + r.miss.join());
+        if (Math.abs(r.t3.spd - 1.46) > 0.005 || Math.abs(r.t3.zw - 0.215) > 0.005 || r.t3.hearts !== 3 || r.t3.msg) sBad.push('★3 바뀜 ' + JSON.stringify(r.t3));
+        if (r.miss3.join() !== 'true,true,false') sBad.push('★3 빗나감 ' + r.miss3.join());
+        if (r.r1.t0 !== 4 || r.r1.te !== 3.7 || r.r1.lives !== 4 || r.r1.hearts !== 4) sBad.push('희귀 변이 ' + JSON.stringify(r.r1));
+        if (r.win.on || r.win.hits !== 3) sBad.push('3번 맞혀도 안 끝남 ' + JSON.stringify(r.win));
+        if (!r.w4.water || Math.abs(r.w4.t - 3.35) > 0.01 || r.w4.time !== 12 || r.w4.miss !== 0) sBad.push('물속 릴 감기 ' + JSON.stringify(r.w4));
+        if (r.err) sBad.push('오류 ' + r.err);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`힘겨루기 난이도 (v1.119) ${tag}: ★4·★5 바늘·칸 완화·하트 4개(빗나감 3번 계속·4번째 놓침)·안내, ★1~3 그대로, 희귀 변이 ★4 기준, 3번 맞히면 이김, 물속 릴 감기 그대로, 하트 줄 카드 안`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
