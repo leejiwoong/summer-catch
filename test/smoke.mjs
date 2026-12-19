@@ -3082,7 +3082,70 @@ try {
       check(`허물 상자 (v1.127) ${tag}: 모은 뒤 도감 탭·4칸·처음 모은 날·모은 수(옛 기록은 비움)·길잡이, ${vp.width > vp.height ? '근처 허물 있으면 허물 찾기 → 도감 닫고 그쪽 보기' : '크게 보기(크기·모은 수·처음 날)·화면 안·가로 넘침 없음·닫기·탭 열어도 저장 그대로'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
     }
   }
-  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
+  if (!QUICK && (!PART || PART === 14)) {
+    // v1.128 매미 소리 따라 허물 찾기: 자동 점검에선 저절로 안 울고(noAuto), 멀리(12~45m) 허물 쪽에서 울면 말풍선(앞이면 나무 위·옆이면 화면 옆 ◀/▶·뒤면 '뒤에서'),
+    // 버튼과 안 겹침, 가까운(12m 안) 허물·날개돋이는 안 울음, 소리를 들은 허물을 주우면 sf+1(처음 🪙20), 저절로 울기(force), 허물 상자 한 줄
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll();
+        await P(() => window.__dbg.csStand1126(9)); await sleep(300);
+        await P(() => { const D = window.__dbg; if (D.isNight1106 && D.isNight1106()) document.getElementById('bTime')?.click(); D.CS1126.noAuto = true; D.csClear1126(); });
+        const sp = await P(() => { const D = window.__dbg; const s = D.csSpawn1126({ kind: 'cham', dist: 25, face: 1, force: 1, min: 14 }); if (!s) return null; D.player.yaw = Math.atan2(-(s.x - D.player.x), -(s.z - D.player.z)); D.player.pitch = 0.05; D.SG1128.next = 0; return Math.round(Math.hypot(s.x - D.player.x, s.z - D.player.z)); });
+        sInfo.d = sp; if (!sp || sp < 12) sBad.push('허물이 멀리 안 붙음 ' + sp);
+        await sleep(2500);
+        if (await P(() => window.__dbg.SG1128.n.song)) sBad.push('자동 점검인데 저절로 울음');
+        const vis = () => P(() => { const el = document.querySelector('#sg1128'), r = el.getBoundingClientRect(), v = window.__dbg.SG1128.vis; if (!v || !el.classList.contains('on')) return null;
+          let hit = null; for (const b of document.querySelectorAll('button,[role=button]')) { if (b.closest('.ov')) continue; const br = b.getBoundingClientRect(); if (br.width < 2 || br.height < 2) continue; const cs = getComputedStyle(b); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none' || cs.pointerEvents === 'none') continue; if (r.left < br.right && br.left < r.right && r.top < br.bottom && br.top < r.bottom) hit = b.id || b.className; }
+          return { mode: v.mode, t: v.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), hit, inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
+        // 앞쪽: 나무 위 말풍선
+        const c1 = await P(() => window.__dbg.sgCue1128({ quiet: 1 })); sInfo.c1 = c1 && c1.k;
+        const v1 = await page.waitForFunction(() => window.__dbg.SG1128.vis, null, { timeout: 4000 }).then(() => vis()).catch(() => null); sInfo.v1 = v1 && v1.mode;
+        if (!c1 || c1.k !== 'cham' || !v1 || v1.mode !== 'in' || !/맴맴맴/.test(v1.t) || v1.hit || !v1.inV) sBad.push('앞쪽 말풍선 ' + JSON.stringify({ c1, v1, why: await P(() => window.__dbg.SG1128.hidWhy) }));
+        // 오른쪽으로 돌면(나무가 왼쪽) 화면 왼쪽 ◀
+        await P(() => { window.__dbg.SG1128.cue = null; window.__dbg.player.yaw -= 1.4; });
+        await page.waitForFunction(() => Math.abs(window.__dbg.sgDir1128(window.__dbg.CS1126.list[0]).pan) > 0.5, null, { timeout: 4000 }).catch(() => {});
+        await P(() => window.__dbg.sgCue1128({ quiet: 1 }));
+        const v2 = await page.waitForFunction(() => window.__dbg.SG1128.vis && window.__dbg.SG1128.vis.mode !== 'in', null, { timeout: 5000 }).then(() => vis()).catch(() => vis()); sInfo.v2 = v2 && v2.t;
+        if (!v2 || v2.mode !== 'edge' || !/^◀/.test(v2.t) || v2.hit || !v2.inV || v2.r[0] > vp.width / 2) sBad.push('옆 말풍선 ' + JSON.stringify(v2));
+        // 가까운 허물·날개돋이는 안 울음
+        const near = await P(() => { const D = window.__dbg, keep = D.CS1126.list.slice(); D.CS1126.list.length = 0; D.csSpawn1126({ kind: 'mal', dist: 7, force: 1, max: 9 }); D.csSpawn1126({ kind: 'emerge', dist: 25, force: 1, min: 14 }); const pk = D.sgPick1128(); const extra = D.CS1126.list.slice(); D.csClear1126(); keep.forEach(s => D.CS1126.list.push(s)); return { pk: pk && pk.s.k.id, n: extra.length }; });
+        sInfo.near = near; if (near.pk || near.n < 1) sBad.push('가까운·날개돋이 ' + JSON.stringify(near));
+        // 걸어가서 줍기 → 소리 따라 찾기
+        const c0 = await P(() => window.__dbg.save.coins);
+        await P(() => { const D = window.__dbg, s = D.CS1126.list[0], p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 1.2; p.z = s.z + dz / d * 1.2; });
+        const r1 = await page.waitForFunction(() => { const r = window.__dbg.save.trk.cs1126; return r && r.sf === 1 ? JSON.parse(JSON.stringify(r)) : null; }, null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => null);
+        const c1b = await P(() => window.__dbg.save.coins); sInfo.coin = c1b - c0;
+        if (!r1 || !r1.k.cham) sBad.push('소리 따라 찾기 기록 ' + JSON.stringify(await P(() => ({ r: window.__dbg.save.trk.cs1126, n: window.__dbg.SG1128.n }))));
+        if (c1b - c0 < 30) sBad.push('코인 ' + (c1b - c0));
+        if (!/소리를 따라 찾았어요/.test(await P(() => window.__dbg.SG1128.last || ''))) sBad.push('알림 ' + await P(() => window.__dbg.SG1128.last));
+        // 두 번째: 소리 안 들은 허물은 안 셈, 들은 허물은 2번째
+        await P(() => { const D = window.__dbg, s = D.csSpawn1126({ kind: 'ae', dist: 7, face: 1, force: 1 }), p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 1.2; p.z = s.z + dz / d * 1.2; });
+        await page.waitForFunction(() => window.__dbg.save.trk.cs1126.k.ae, null, { timeout: 10000 }).catch(() => {});
+        if ((await P(() => window.__dbg.save.trk.cs1126.sf)) !== 1) sBad.push('소리 안 들은 허물도 셈');
+        if (vp.width > vp.height) { // 저절로 울기(force)
+          await P(() => { const D = window.__dbg; D.csSpawn1126({ kind: 'mal', dist: 22, force: 1, min: 14 }); D.SG1128.cue = null; D.SG1128.force = true; D.SG1128.next = 0; });
+          const au = await page.waitForFunction(() => window.__dbg.SG1128.lastK === 'mal', null, { timeout: 8000 }).then(() => true).catch(() => false);
+          if (!au) sBad.push('저절로 안 울음 ' + JSON.stringify(await P(() => window.__dbg.SG1128.n)));
+          await P(() => { window.__dbg.SG1128.force = false; });
+        } else { // 허물 상자 한 줄
+          await closeAll(); await P(() => window.__dbg.goGo1127('dex:cs1127'));
+          const ln = await page.waitForFunction(() => document.querySelector('#dex.on .sgLine1128')?.textContent, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
+          sInfo.line = ln; if (!ln || !/소리 따라 찾은 허물 1번/.test(ln)) sBad.push('허물 상자 줄 ' + ln);
+        }
+        const er = await P(() => window.__dbg.SG1128.err || window.__dbg.CS1126.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`매미 소리 따라 허물 찾기 (v1.128) ${tag}: 자동 점검에선 안 울고, 멀리 허물 쪽에서 울면 말풍선(앞이면 나무 위·옆이면 ◀ 화면 옆, 버튼과 안 겹침), 가까운 허물·날개돋이는 안 울음, 들은 허물을 주우면 소리 따라 찾기 기록·🪙20, ${vp.width > vp.height ? '저절로 울기' : '허물 상자 한 줄'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
   if (!QUICK && (!PART || PART === 4)) {
