@@ -2339,6 +2339,79 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 12)) {
+    // v1.116 낚시 찌가 잘 보이게: 찌 화면 지름 10px 이상(가까이·멀리), 상태 고리(기다림 흰·톡톡 노랑·쑥 빨강+글), 낚시 중 가운데 동그라미 숨김, 거두면 원래대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const bBad = [], bInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll(); await P(() => __dbg.travel('korea')); await sleep(3000); await closeAll(); await P(() => __dbg.setWx('clear', true));
+        const at = await P(() => { const R = __dbg.REG, p = R.pond, Pl = __dbg.player; for (const r1 of [1.5, 3, 5, 8]) for (let a = 0; a < 6.28; a += 0.3) { const x = p.x + Math.sin(a) * (p.r + r1), z = p.z + Math.cos(a) * (p.r + r1); if (!__dbg.isWater(x, z)) { Pl.x = x; Pl.z = z; Pl.yaw = Math.atan2(x - p.x, z - p.z); Pl.pitch = -0.2; return [Math.round(x), Math.round(z)]; } } return null; });
+        const c0 = await P(() => +getComputedStyle(document.querySelector('#cross')).opacity);
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return /낚싯대/.test(document.querySelector('#act').innerText); }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        const a0 = await P(() => document.querySelector('#act').innerText.replace(/\n/g, ' '));
+        if (!/낚싯대/.test(a0)) bBad.push('낚싯대 버튼 ' + a0 + ' @' + JSON.stringify(at));
+        else {
+          await page.click('#act', { force: true });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'wait', null, { timeout: 15000 }).catch(() => {});
+          await P(() => { const R = __dbg.ROD1120; R.nibs = []; R.bt = R.t + 600; });
+          await page.waitForFunction(() => /wait/.test(__dbg.bobInfo1116().cls), null, { timeout: 10000, polling: 200 }).catch(() => {});
+          const w = await P(() => __dbg.bobInfo1116()); bInfo.w = { d: w.d, px: w.px, s: w.s, cls: w.cls, cross: w.crossOp };
+          if (w.cls !== 'on wait') bBad.push('기다림 고리 ' + JSON.stringify(w));
+          if (!(w.px >= 10)) bBad.push('찌 작음 ' + JSON.stringify(w));
+          if (!(w.crossOp === 0)) bBad.push('동그라미 안 숨김 ' + JSON.stringify(w));
+          if (w.ring) { const cx = (w.ring[0] + w.ring[2]) / 2, cy = (w.ring[1] + w.ring[3]) / 2; if (Math.hypot(cx - w.bx, cy - w.by) > 12 + (w.ring[3] - w.ring[1]) / 2) bBad.push('고리가 찌에서 벗어남 ' + JSON.stringify(w)); }
+          // 가까이·멀리 둬도 찌가 10px 이상
+          bInfo.far = [];
+          for (const dd of [4, 10, 16]) {
+            const r = await P(async dd => { const D = __dbg, R = D.ROD1120, Pl = D.player; R.pos.x = Pl.x - Math.sin(Pl.yaw) * dd; R.pos.z = Pl.z - Math.cos(Pl.yaw) * dd;
+              await new Promise(res => setTimeout(res, 250)); await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); return D.bobInfo1116(); }, dd);
+            bInfo.far.push(dd + 'm:' + r.px);
+            if (!(r.px >= 10)) bBad.push('찌 작음 ' + dd + 'm ' + JSON.stringify(r));
+          }
+          // 톡톡
+          await P(() => { const R = __dbg.ROD1120; R.st = 'wait'; R.nibs = [R.t + 0.05]; R.bt = R.t + 600; });
+          await page.waitForFunction(() => { const R = __dbg.ROD1120; if (R.st === 'nib') R.n0 = R.t + 60; return /nib/.test(__dbg.bobInfo1116().cls); }, null, { timeout: 10000, polling: 100 }).catch(() => {});
+          const n = await P(() => __dbg.bobInfo1116()); bInfo.n = n.tag;
+          if (n.cls !== 'on nib' || !(n.near || /톡톡/.test(n.tag))) bBad.push('톡톡 고리 ' + JSON.stringify(n));
+          // 쑥: 빨간 고리 + '쑥! 당겨요', 찌가 물속으로 눈에 띄게 들어감
+          await P(() => { const R = __dbg.ROD1120; R.st = 'wait'; R.nibs = []; R.bt = R.t + 0.2; });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'bite', null, { timeout: 15000, polling: 100 }).catch(() => {});
+          await P(() => { __dbg.ROD1120.win = 99; });
+          await page.waitForFunction(() => /bite/.test(__dbg.bobInfo1116().cls), null, { timeout: 10000, polling: 100 }).catch(() => {});
+          // 쑥으로 바뀐 그 화면에는 찌가 아직 기다림 자리라 다음 화면들을 기다려요(느린 화면 대비)
+          await page.waitForFunction(() => __dbg.bobInfo1116().dy < -0.06, null, { timeout: 10000, polling: 100 }).catch(() => {});
+          const b = await P(() => __dbg.bobInfo1116()); bInfo.b = { tag: b.tag, near: b.near, dy: b.dy, s: b.s };
+          if (b.cls !== 'on bite' || !(b.near || /쑥/.test(b.tag))) bBad.push('쑥 고리 ' + JSON.stringify(b));
+          if (!(b.dy < -0.06)) bBad.push('쑥 들어감이 작음 ' + JSON.stringify(b));
+          if (b.ring && (b.ring[1] < 0 || b.ring[3] > vp.height)) bBad.push('고리 화면 밖 ' + JSON.stringify(b));
+          // 둘러봐서 찌가 가운데 이름표에서 멀어지면 고리 글('쑥! 당겨요')이 찌를 따라다녀요(가운데 이름표 바로 위면 같은 말이라 뺌)
+          await P(() => { __dbg.player.pitch -= 0.25; });
+          await page.waitForFunction(() => { const r = __dbg.bobInfo1116(); return !r.near && /쑥/.test(r.tag); }, null, { timeout: 8000, polling: 100 }).catch(() => {});
+          const b2 = await P(() => __dbg.bobInfo1116()); bInfo.b2 = { near: b2.near, tag: b2.tag, ring: b2.ring };
+          if (b2.near || !/쑥/.test(b2.tag) || b2.cls !== 'on bite') bBad.push('둘러본 뒤 고리 글 ' + JSON.stringify(b2));
+          if (b2.ring && (b2.ring[1] < 0 || b2.ring[3] > vp.height || b2.ring[0] < 0 || b2.ring[2] > vp.width)) bBad.push('둘러본 뒤 고리 화면 밖 ' + JSON.stringify(b2));
+          // 거두면 고리·숨김 원래대로
+          await P(() => { const R = __dbg.ROD1120; R.st = 'wait'; R.cool = 0; __dbg.rodPress1120(); });
+          await page.waitForFunction(() => !__dbg.ROD1120.on, null, { timeout: 5000 }).catch(() => {});
+          // 창이 떠서 게임 화면을 안 그리는 동안에도 고리가 지워지는지(0.25초 확인) — 고정 대기 대신 지워질 때까지
+          await page.waitForFunction(() => { const r = __dbg.bobInfo1116(); return !r.cls && !r.body; }, null, { timeout: 5000, polling: 100 }).catch(() => {});
+          const e1 = await P(() => __dbg.bobInfo1116()); bInfo.end = { cls: e1.cls, cross: e1.crossOp, s: e1.s };
+          if (e1.rod || e1.cls || e1.body || e1.crossOp !== c0) bBad.push('거둔 뒤 ' + JSON.stringify(e1) + ' c0 ' + c0);
+          if (e1.err) bBad.push('오류 ' + e1.err);
+        }
+        const e = errDelta(errs, 0); if (e.length) bBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { bBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`낚시 찌가 잘 보이게 (v1.116) ${tag}: 찌 화면 지름 10px 이상(4·10·16m), 상태 고리(기다림·톡톡·쑥+글), 낚시 중 가운데 동그라미 숨김, 거두면 원래대로`, !bBad.length, bBad.length ? bBad.slice(0, 4).join(' / ') : JSON.stringify(bInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
