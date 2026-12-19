@@ -148,6 +148,7 @@
 | - | v1.115.0 (`tools/v11150.js`) | 무지개 이름표 자리: RB1115{n,err,last}, rbAvoid1115(#tlabel 글·겹침이면 #rb1109 top 옮김), MutationObserver로 rbTick1109 뒤 바로 고침. __dbg.RB1115·rbAvoid1115. 저장 변경 없음 |
 | - | v1.116.0 (`tools/v11160.js`) | 낚시 찌가 잘 보이게: BOB1116{minPx 12,maxS 4,s,on,cls,near,n,err,last}, rodTick1120 감싸 bobFix1116(찌 배율·높이·줄 끝, #bob1116 고리 위치·상태, body.rod1116 → #cross 숨김). __dbg.BOB1116·bobFix1116·bobInfo1116. 저장 변경 없음 |
 | - | v1.117.0 (`tools/v11170.js`) | 물의 주인 낚시: BS1117{on,reg,sp,mesh,x,z,rr,fade,c,hook,inHook,done,back,n,err,last}, updFx 감싸 bsFrame1117, buildRegion 감싸 그림자 정리, rodPick1120·rodHook1120·rodTick1120·makeCreature·startMG·endMG·startCine·openCatch 감싸기, MGB1117(물속 릴 감기 tier>3 조정), #bs1117 이름표(setInterval 200 bsLabel1117), A13 bs3, goals1300/goGo1300 'bs1117'. __dbg.BS1117·bsInfo1117·bsSpawn1117·bsPickSp1117·bsAim1117·startMG1117·endMG1117·MGB1117. 저장 save.trk.bs1117만 |
+| - | v1.118.0 (`tools/v11180.js`) | 물의 주인 수첩: BM1118{opened,big,force,err,n}, bmRegs1118·bmSpFor1118·bmState1118(읽기만), renderDex 감싸 renderBm1118(dexReg 'bm1118', body.bm1118on), bsGot1117 감싸 처음 낚은 날 f, A13 bs8, goals1300 'bmbook1118'·goGo1300 'dex:bm1118'. __dbg.BM1118·bmState1118·bmSpFor1118·openBm1118·bsGot1118·goGo1118·goals1118·closeDex1118. 저장 save.trk.bs1117.r[지역].f만 |
 | 17621 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인

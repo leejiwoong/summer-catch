@@ -60,7 +60,7 @@ if (!flag('no-smoke')) {
   // 스모크가 도구 시간 제한(10분)보다 길 때: node smoke.mjs --part=1 / --part=2 / --part=3 / --part=4 / --part=5 / --part=6 / --part=7 / --part=8 / --part=9 / --part=10 / --part=11 을 따로 돌려 통과 표시를 남긴 뒤 다시 실행하면 같은 index.html은 건너뜀
   const hh = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8')).digest('hex');
   const okm = k => { try { return JSON.parse(fs.readFileSync(path.join(T, 'out', `smoke-pass-${k}.json`), 'utf8')).hash === hh; } catch (e) { return false; } };
-  if (okm('all') || (okm('1') && okm('2') && okm('3') && okm('4') && okm('5') && okm('6') && okm('7') && okm('8') && okm('9') && okm('10') && okm('11') && okm('12'))) console.log('스모크 ✓ (같은 index.html로 이미 통과: test/out/smoke-pass-*.json)');
+  if (okm('all') || (okm('1') && okm('2') && okm('3') && okm('4') && okm('5') && okm('6') && okm('7') && okm('8') && okm('9') && okm('10') && okm('11') && okm('12') && okm('13'))) console.log('스모크 ✓ (같은 index.html로 이미 통과: test/out/smoke-pass-*.json)');
   else { run('node', ['smoke.mjs'], { cwd: T }); console.log('스모크 ✓'); }
 } else console.log('\n(스모크 건너뜀 --no-smoke)');
 

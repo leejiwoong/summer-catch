@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -2339,7 +2339,8 @@ try {
     }
   }
 
-  if (!QUICK && (!PART || PART === 12)) {
+  // ---------- 13부 (v1.116~): 12부가 로컬 10분 제한에 가까워(586초) 나눔 ----------
+  if (!QUICK && (!PART || PART === 13)) {
     // v1.116 낚시 찌가 잘 보이게: 찌 화면 지름 10px 이상(가까이·멀리), 상태 고리(기다림 흰·톡톡 노랑·쑥 빨강+글), 낚시 중 가운데 동그라미 숨김, 거두면 원래대로
     for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
       const bBad = [], bInfo = {}, tag = vp.width + 'x' + vp.height;
@@ -2411,7 +2412,7 @@ try {
       check(`낚시 찌가 잘 보이게 (v1.116) ${tag}: 찌 화면 지름 10px 이상(4·10·16m), 상태 고리(기다림·톡톡·쑥+글), 낚시 중 가운데 동그라미 숨김, 거두면 원래대로`, !bBad.length, bBad.length ? bBad.slice(0, 4).join(' / ') : JSON.stringify(bInfo));
     }
   }
-  if (!QUICK && (!PART || PART === 12)) {
+  if (!QUICK && (!PART || PART === 13)) {
     // v1.117 물의 주인(대물) 낚시: 연못 그림자·이름표(가운데 동그라미·친구 이름표와 안 겹침)·길잡이, 그림자 근처 찌 → 물의 주인(최대 1.2배+, 릴 감기 3.5·14초),
     // 낚으면 카드 '물의 주인'·기록·오늘 다시 안 나옴(800×360), 놓치면 물고기 사라지고 그림자 다시(360×640). 물속 릴 감기 tier 4 → 3.35·12초.
     for (const vp of [{ width: 800, height: 360, win: true }, { width: 360, height: 640, win: false }]) {
@@ -2489,6 +2490,79 @@ try {
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`물의 주인 낚시 (v1.117) ${tag}: 연못 그림자·이름표(안 겹침)·길잡이, 그림자 근처 찌 → 물의 주인(크기 1.2배+, 릴 감기 3.5·14초), ${vp.win ? '낚으면 카드·기록·보상·오늘 다시 안 나옴, 물속 릴 감기 tier4 3.35·12초' : '놓치면 물고기 사라지고 그림자 다시'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.118 물의 주인 수첩: 낚은 뒤 도감 '🏆 물의 주인' 탭(24곳 카드, 낚은 곳 그림·최고 기록·횟수, 못 낚은 곳 그림자·힌트), 처음 낚은 날 f(다시 낚아도 그대로),
+    // 지금 연못 그림자가 있으면 '그림자 보기' → 도감 닫고 그림자 쪽으로(800×360), 카드 누르면 크게 보기·화면 안·가로 넘침 없음(390×844), 길잡이 '물의 주인 수첩', 탭 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll(); await P(() => __dbg.travel('korea')); await sleep(3000); await closeAll(); await P(() => __dbg.setWx('clear', true));
+        await P(() => __dbg.goGo1118('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => ({ dex: !!document.querySelector('#dex.on'), tab: !!document.querySelector('#dTabs [data-r="bm1118"]'), M: __dbg.bmState1118().M, sp: __dbg.bmSpFor1118('korea') && __dbg.bmSpFor1118('korea').id }));
+        await P(() => __dbg.closeDex1118()); await closeAll();
+        sInfo.t0 = t0;
+        if (!t0.dex || t0.tab || t0.M !== 24 || t0.sp !== 'carp') sBad.push('처음 ' + JSON.stringify(t0));
+        // 정글 옛 기록(처음 날 없음) + 한국에서 낚기 두 번 → 처음 날 그대로
+        const g = await P(() => { const D = __dbg; D.save.trk.bs1117 = { r: { jungle: { id: 'arapaima', cm: 330.5, d: '2026-12-18', n: 2 } }, N: 2 };
+          D.bsGot1118({ sp: D.SPI.carp, size: 102.3 }); const f1 = D.save.trk.bs1117.r.korea.f; D.save.trk.bs1117.r.korea.f = '2026-12-01'; D.bsGot1118({ sp: D.SPI.carp, size: 95 });
+          const k = D.save.trk.bs1117.r.korea; return { f1, f2: k.f, cm: k.cm, n: k.n, N: D.save.trk.bs1117.N, jf: D.save.trk.bs1117.r.jungle.f || null, goal: D.goals1118().some(x => x.k === 'bmbook1118'), err: D.BM1118.err }; });
+        sInfo.g = g;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(g.f1 || '') || g.f2 !== '2026-12-01' || g.cm !== 102.3 || g.n !== 2 || g.N !== 4 || g.jf || !g.goal) sBad.push('기록 ' + JSON.stringify(g));
+        if (vp.width > vp.height) {
+          // 오늘 한국은 낚았으니 기록에서 빼고 그림자 기다림 → 그림자 보기 버튼
+          await P(() => { delete __dbg.save.trk.bs1117.r.korea; const B = __dbg.BS1117; B.done = false; if (!B.on) __dbg.bsSpawn1117({ force: true }); });
+          await page.waitForFunction(() => __dbg.BS1117.on && __dbg.BS1117.reg === 'korea', null, { timeout: 30000, polling: 300 }).catch(() => {});
+          await closeAll();
+          await P(() => { __dbg.BS1117.fade = 1; __dbg.goGo1118('dex:bm1118'); });
+          await page.waitForFunction(() => !!document.querySelector('#dex.on .bmIntro'), null, { timeout: 15000 }).catch(() => {});
+          const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+          const a = await P(() => { const rc = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, b = document.querySelector('[data-bm1118go]');
+            return { st: __dbg.bmState1118().st, cards: document.querySelectorAll('.bmC1118').length, ok: document.querySelectorAll('.bmC1118.ok').length, btn: b ? rc(b) : null, tab: !!document.querySelector('#dTabs [data-r="bm1118"].on'), stat: document.querySelector('#dStat').textContent }; });
+          sInfo.a = a;
+          if (a.st !== 'shadow' || a.cards !== 24 || a.ok !== 1 || !a.btn || !a.tab || !/물의 주인 1\/24/.test(a.stat)) sBad.push('수첩 ' + JSON.stringify(a));
+          else if (a.btn[3] > vp.height || a.btn[3] - a.btn[1] < 44) sBad.push('그림자 보기 버튼 ' + JSON.stringify(a.btn));
+          const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+          if (sv0 && sv1) { const j0 = JSON.parse(sv0), j1 = JSON.parse(sv1); if (JSON.stringify(j0.trk && j0.trk.bs1117) !== JSON.stringify(j1.trk && j1.trk.bs1117) || j0.coins !== j1.coins) sBad.push('탭 열었는데 저장 바뀜'); }
+          if (a.btn) {
+            await page.click('[data-bm1118go]');
+            await page.waitForFunction(() => !document.querySelector('#dex.on'), null, { timeout: 8000 }).catch(() => {});
+            const b = await P(() => ({ dex: !!document.querySelector('#dex.on'), go: __dbg.BM1118.n.go, bgo: __dbg.BS1117.n.go }));
+            sInfo.b = b;
+            if (b.dex || b.go !== 1 || b.bgo < 1) sBad.push('그림자 보기 ' + JSON.stringify(b));
+          }
+        } else {
+          await closeAll(); await P(() => __dbg.openBm1118());
+          await page.waitForFunction(() => !!document.querySelector('#dex.on .bmIntro'), null, { timeout: 15000 }).catch(() => {});
+          const a = await P(() => ({ st: __dbg.bmState1118().st, cards: document.querySelectorAll('.bmC1118').length, ok: document.querySelectorAll('.bmC1118.ok').length, td: document.querySelectorAll('.bmC1118.td').length, btn: !!document.querySelector('[data-bm1118go]'), sw: document.querySelector('#dGrid').scrollWidth, cw: document.querySelector('#dGrid').clientWidth }));
+          sInfo.a = a;
+          if (a.st !== 'done' || a.cards !== 24 || a.ok !== 2 || a.td !== 1 || a.btn || a.sw > a.cw + 1) sBad.push('수첩 ' + JSON.stringify(a));
+          await page.click('.bmC1118[data-bm1118="0"]');
+          await page.waitForFunction(() => { const b = document.querySelector('.bmBig1118'); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+          const c = await P(() => { const b = document.querySelector('.bmBig1118'), r = b && b.getBoundingClientRect(); return { t: b && b.innerText.replace(/\n/g, ' '), r: r && [r.left, r.top, r.right, r.bottom].map(Math.round) }; });
+          sInfo.c = c.r;
+          if (!c.t || !/잉어/.test(c.t) || !/1\.02m/.test(c.t) || !/2번 낚음/.test(c.t) || !/처음 12월 1일/.test(c.t)) sBad.push('크게 보기 ' + JSON.stringify(c));
+          else if (c.r[1] < 0 || c.r[3] > vp.height + 1 || c.r[0] < 0 || c.r[2] > vp.width) sBad.push('크게 보기 화면 밖 ' + JSON.stringify(c.r));
+          await page.click('.bmC1118[data-bm1118="1"]');
+          const d = await P(() => { const b = document.querySelector('.bmBig1118'); return b && b.innerText.replace(/\n/g, ' '); });
+          if (!d || !/피라루쿠/.test(d) || /처음/.test(d)) sBad.push('옛 기록 크게 보기 ' + d);
+          await page.click('.bmBig1118 [data-bmx1118]');
+          const e2 = await P(() => !!document.querySelector('.bmBig1118'));
+          if (e2) sBad.push('닫기 안 됨');
+        }
+        const er = await P(() => __dbg.BM1118.err || __dbg.BS1117.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물의 주인 수첩 (v1.118) ${tag}: 낚은 뒤 도감 탭·24곳 카드·처음 낚은 날 유지·길잡이, ${vp.width > vp.height ? '그림자 있으면 그림자 보기 → 도감 닫고 그림자 쪽·탭 열어도 저장 그대로' : '크게 보기(기록·처음 날)·화면 안·가로 넘침 없음·닫기'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
     }
   }
 
