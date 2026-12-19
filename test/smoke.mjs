@@ -2672,6 +2672,62 @@ try {
       check(`세로 폰 줄 정리 (v1.120) ${tag}: 가방 도구 줄 버튼은 이름 아래 한 줄(이름 칸 150px 이상·버튼이 가방 칸 안·다시 열어도 한 번만), 장착 동작, 미션 줄 보상 글은 좁은 화면에서 제목 아래·넓은 화면은 그대로, 버튼 동작`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.121 세로 폰 다듬기 2: 업적 창 머리 줄(좁은 화면에서 자랑 카드 버튼을 다음 줄로 — 가운데 글이 44px로 눌려 다섯 줄로 쌓이던 것),
+    // 장비점 탈것 강화 버튼 줄을 탈것 줄 아래 전체 폭으로(이름 칸 안에 갇혀 버튼 글이 삐져나오던 것), 설정 버튼 묶음 줄은 좁은 화면에서 글 위·버튼 아래(쉬는 시간 알림 글이 25px).
+    for (const vp of [{ width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll();
+        const narrow = vp.width <= 560;
+        // 업적 머리 줄
+        await P(() => { document.querySelector('#bMenu')?.click(); document.querySelector('#bAch')?.click(); });
+        await page.waitForFunction(() => !!document.querySelector('#achO.on #achTop .achsum'), null, { timeout: 8000 });
+        const ach = await P(() => { const s = document.querySelector('#achTop .achsum'), sp = s.querySelector('span'), bt = s.querySelector('button'); const a = sp.getBoundingClientRect(), b = bt.getBoundingClientRect(), r = s.getBoundingClientRect();
+          return { mk: s.classList.contains('as11210'), sw: Math.round(a.width), sh: Math.round(a.height), bRight: Math.round(b.right), sRight: Math.round(r.right), bBelow: b.top >= a.bottom - 2 }; });
+        sInfo.ach = ach;
+        if (!ach.mk || ach.sw < 110 || ach.sh > 48 || ach.bRight > ach.sRight + 1 || (narrow && !ach.bBelow) || (!narrow && ach.bBelow)) sBad.push('업적 머리 ' + JSON.stringify(ach));
+        await P(() => document.querySelector('#bCard2')?.click()); await sleep(800);
+        const card = await P(() => !!document.querySelector('#cardO.on')); if (!card) sBad.push('자랑 카드 버튼 동작 안 함');
+        await closeAll(); await sleep(300);
+        // 장비점 탈것
+        await P(() => { window.__dbg.save.coins = Math.max(window.__dbg.save.coins, 5000); document.querySelector('#bMenu')?.click(); document.querySelector('#bShop')?.click(); }); await sleep(800);
+        await P(() => document.querySelector('#sTabs button[data-t=veh]')?.click());
+        await page.waitForFunction(() => document.querySelectorAll('#sBody .gi>.vst.vs11210').length > 0, null, { timeout: 8000 }).catch(() => {});
+        const veh = await P(() => { const o = { n: 0, inTx: document.querySelectorAll('#sBody .tx>.vst').length, bad: [] };
+          for (const gi of document.querySelectorAll('#sBody .gi')) { const v = gi.querySelector(':scope>.vst'); if (!v) continue; o.n++; const G = gi.getBoundingClientRect(), t = gi.querySelector('.tx').getBoundingClientRect();
+            for (const b of v.querySelectorAll('button')) { const x = b.getBoundingClientRect(); if (x.left < G.left - 1 || x.right > G.right + 1 || b.scrollWidth > b.clientWidth + 1 || x.height < 40 || x.top < t.bottom - 2) o.bad.push((b.innerText || '').slice(0, 10) + ' ' + [x.left, x.right, x.top, b.scrollWidth, b.clientWidth].map(Math.round).join(':') + ' g' + Math.round(G.left) + ':' + Math.round(G.right)); } }
+          return o; });
+        sInfo.veh = { n: veh.n, inTx: veh.inTx };
+        if (!veh.n || veh.inTx || veh.bad.length) sBad.push('탈것 줄 ' + veh.n + ' ' + veh.inTx + ' ' + veh.bad.slice(0, 2).join(', '));
+        const up = await P(() => { const b = document.querySelector('#sBody .gi>.vst button[data-vup]:not([disabled])'); if (!b) return { none: 1 }; const [id, k] = b.dataset.vup.split(':'); const s = window.__dbg.save, l0 = s.veh.own[id][k]; b.click(); return { l0, l1: s.veh.own[id][k], again: document.querySelectorAll('#sBody .gi .vst').length === document.querySelectorAll('#sBody .gi>.vst.vs11210').length }; });
+        await sleep(300);
+        const up2 = await P(() => ({ inTx: document.querySelectorAll('#sBody .tx>.vst').length, wrapped: document.querySelectorAll('#sBody .gi>.vst.vs11210').length }));
+        sInfo.up = up; if (up.none || up.l1 !== up.l0 + 1 || up2.inTx || !up2.wrapped) sBad.push('강화 버튼 ' + JSON.stringify(up) + JSON.stringify(up2));
+        await closeAll(); await sleep(300);
+        // 설정 버튼 묶음 줄
+        await P(() => { document.querySelector('#bMenu')?.click(); document.querySelector('#bSet')?.click(); }); await sleep(800);
+        const set = await P(() => [...document.querySelectorAll('.srow')].filter(r => r.querySelector(':scope>.seg') && r.offsetParent).map(r => { const s = r.querySelector(':scope>span'), g = r.querySelector(':scope>.seg'); const a = s.getBoundingClientRect(), b = g.getBoundingClientRect(), R = r.getBoundingClientRect();
+          return { t: (s.innerText || '').split('\n')[0], sw: Math.round(a.width), below: b.top >= a.bottom - 2, in: b.right <= R.right + 1, bmin: Math.min(...[...g.children].map(x => Math.round(x.getBoundingClientRect().width))) }; }));
+        sInfo.set = set.map(s => s.t + ':' + s.sw);
+        const rest = set.find(s => /쉬는 시간/.test(s.t));
+        if (!rest) sBad.push('쉬는 시간 알림 줄 없음');
+        for (const s of set) { if (s.sw < 70 || !s.in || s.bmin < 40 || (narrow && !s.below)) sBad.push('설정 줄 ' + JSON.stringify(s)); }
+        const rb = await P(() => { const g = document.querySelector('#rest118'), b = g.querySelector('button[data-v="30"]'); b.click(); return g.querySelector('button.on')?.dataset.v; });
+        if (rb !== '30') sBad.push('쉬는 시간 버튼 ' + rb);
+        const er = await P(() => window.__dbg.LR11210.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 다듬기 2 (v1.121) ${tag}: 업적 머리 글 칸 110px+·좁은 화면은 자랑 카드 버튼 아래 줄, 탈것 강화 버튼은 탈것 줄 아래(버튼 글 안 잘림·누르면 Lv+1·다시 그려도 그대로), 설정 버튼 묶음 줄은 좁은 화면에서 글 위·버튼 아래(쉬는 시간 30분 누르기)`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
