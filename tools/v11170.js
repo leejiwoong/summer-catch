@@ -94,13 +94,16 @@ function bsScr1117(){const v=_bsV1117.set(BS1117.x,WATER_Y+0.05,BS1117.z).projec
 const _bsV1117=new T.Vector3();
 function bsOv1117(a,b){return Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;}
 function bsLabel1117(){let el=document.getElementById('bs1117');if(!el){el=document.createElement('div');el.id='bs1117';el.innerHTML='<b></b><small></small>';document.body.appendChild(el);}
-  try{if(!started||paused()||!BS1117.on||BS1117.fade<0.5||BS1117.c||ROD1120.on||!bsPlaceOk1117()){el.classList.remove('on');BS1117.lab=null;return;}
+  try{const swim=(typeof SW!=='undefined'&&(SW.on||SW.under))||player.inWater||(typeof RIDE!=='undefined'&&RIDE.on);
+    if(!started||paused()||swim||!BS1117.on||BS1117.fade<0.5||BS1117.c||ROD1120.on||!bsPlaceOk1117()){el.classList.remove('on');BS1117.lab=null;return;}
     const d=Math.hypot(BS1117.x-player.x,BS1117.z-player.z);if(d>40){el.classList.remove('on');BS1117.lab=null;return;}const p=bsScr1117();if(!p){el.classList.remove('on');BS1117.lab=null;return;}
     el.querySelector('b').textContent='🐟 커다란 그림자!';el.querySelector('small').textContent=d>14?`물의 주인일지도… ${Math.round(d)}m`:'근처에 찌를 던져 봐요';
     el.classList.add('on');let top=p.y-14;el.style.left=Math.round(clamp(p.x,70,innerWidth-70))+'px';el.style.top=Math.round(top)+'px';
     const r=el.getBoundingClientRect(),h=r.height;const cr=$('#cross').getBoundingClientRect(),tl=$('#tlabel');let avoid=[cr];
     if(tl&&tl.textContent.trim()){const tr=tl.getBoundingClientRect();if(tr.width>2)avoid.push(tr);}
     let moved=false;for(const a of avoid){const rr=el.getBoundingClientRect();if(bsOv1117(rr,a)){const mt=Math.min(...avoid.map(z=>z.top));top=mt-6;el.style.top=Math.round(Math.max(h+4,top))+'px';moved=true;break;}}
+    /* 보이는 버튼(헤엄 위로·가방 등, HUD 배치 점검과 같은 기준)과 겹치면 이름표는 숨겨요(v1.117.1, HUD 배치 점검 '폰 가로 물 위' #swU 겹침) */
+    const lr=el.getBoundingClientRect();for(const b of document.querySelectorAll('button,[role=button]')){if(b.closest('.ov'))continue;const br=b.getBoundingClientRect();if(br.width<2||br.height<2)continue;const cs=getComputedStyle(b);if(cs.visibility==='hidden'||+cs.opacity===0||cs.display==='none'||cs.pointerEvents==='none')continue;if(bsOv1117(lr,br)){el.classList.remove('on');BS1117.lab=null;BS1117.hudHide=(BS1117.hudHide||0)+1;return;}}
     BS1117.lab={x:Math.round(p.x),y:Math.round(p.y),moved,d:Math.round(d)};}catch(e){el.classList.remove('on');bsErr1117(e);}}
 setInterval(bsLabel1117,200);
 document.head.insertAdjacentHTML('beforeend',`<style id="bs1117s">
