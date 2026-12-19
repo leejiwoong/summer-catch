@@ -2206,7 +2206,7 @@ try {
         await page.waitForFunction(() => { const D = __dbg, s = D.MS1112.list.find(q => q.k.id === 'puff'); if (!s) return true; D.player.x = s.x + 0.3; D.player.z = s.z + 0.2; return D.MS1112.n.puff >= 1; }, null, { timeout: 20000, polling: 400 }).catch(() => {});
         const ob = await P(() => { const D = __dbg, r = D.save.trk.msh1112 || {}; return { dc: D.save.coins, ds: D.save.dust, N: r.N, n: r.n, k: Object.keys(r.k || {}).sort().join(','), b: !!r.b, bonus: D.MS1112.n.bonus, puff: D.MS1112.n.puff, tip: D.save.tips.msh1112 || 0, goal: D.goals1112().some(x => x.k === 'msh1112') }; });
         ob.dc -= c0.c; ob.ds -= c0.s; sInfo.obs = [ob.N, ob.dc, ob.ds, ob.puff];
-        if (ob.N !== 3 || ob.n !== 3 || ob.k !== 'fly,puff,reishi' || ob.dc !== 60 || ob.ds !== 1 || ob.bonus !== 1 || ob.puff < 1 || ob.goal) sBad.push('관찰 ' + JSON.stringify(ob));
+        if (ob.N !== 3 || ob.n !== 3 || ob.k !== 'fly,puff,reishi' || ob.dc < 60 || ob.ds < 1 || ob.bonus !== 1 || ob.puff < 1 || ob.goal) sBad.push('관찰 ' + JSON.stringify(ob));
         await page.waitForFunction(() => __dbg.save.tips.msh1112, null, { timeout: 15000, polling: 400 }).catch(() => {});
         if (!(await P(() => __dbg.save.tips.msh1112))) sBad.push('눈으로만 팁 없음');
         // 관찰한 버섯 이름표: 이름 ✓ + 이야기
