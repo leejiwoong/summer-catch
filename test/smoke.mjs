@@ -2953,6 +2953,68 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.126 나무 줄기 매미 허물 찾기: 자동 점검에선 저절로 안 나옴(noAuto) → 켜면 나무에 붙음, 가까이 가면 줍기(기록·코인),
+    // 날개돋이는 보기만(허물 수에 안 셈), 오늘 5개면 보너스, 길잡이·허물 찾기, 다른 지역(알프스)으로 가면 정리.
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll(); await sleep(300);
+        const st0 = await P(() => { const D = window.__dbg; return { noAuto: D.CS1126.noAuto, ok: D.csPlaceOk1126(), n: D.CS1126.list.length }; });
+        sInfo.st0 = st0; if (!st0.noAuto || st0.n) sBad.push('자동 점검인데 저절로 나옴 ' + JSON.stringify(st0)); if (!st0.ok) sBad.push('아웃백인데 자리 안 됨');
+        // 저절로 나오기(낮)
+        await P(() => { const D = window.__dbg; if (D.isNight1106 && D.isNight1106()) document.getElementById('bTime')?.click(); D.CS1126.noAuto = false; D.CS1126.next = 0; });
+        const auto = await page.waitForFunction(() => window.__dbg.CS1126.list.length >= 1, null, { timeout: 25000 }).then(() => true).catch(() => false);
+        sInfo.auto = await P(() => window.__dbg.CS1126.list.map(s => s.k.id + ':' + s.t.kind + ':' + Math.round(Math.hypot(s.x - window.__dbg.player.x, s.z - window.__dbg.player.z))));
+        if (!auto) sBad.push('저절로 안 나옴 ' + JSON.stringify(await P(() => ({ n: window.__dbg.CS1126.n, err: window.__dbg.CS1126.err }))));
+        const c0 = await P(() => window.__dbg.save.coins);
+        // 줍기
+        const sp = await P(() => { const D = window.__dbg; D.CS1126.noAuto = true; D.csClear1126(); const s = D.csSpawn1126({ kind: 'cham', dist: 7, face: 1, h: 1.05 }); if (!s) return null; const p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 2.3; p.z = s.z + dz / d * 2.3; D.csAim1126(s); return { k: s.t.kind, y: +(s.y - s.t.y).toFixed(2) }; });
+        if (!sp) sBad.push('허물 안 붙음');
+        else {
+          sInfo.sp = sp;
+          const lab = await page.waitForFunction(() => window.__dbg.CS1126.lab, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+          sInfo.lab = lab && lab.t; if (!lab || !/나무 줄기에 뭔가/.test(lab.t)) sBad.push('이름표 ' + JSON.stringify(lab));
+          const sc = await P(() => { const s = window.__dbg.CS1126.list[0]; return window.__dbg.csScr1126(s); }); if (!sc || sc.y < vp.height * 0.4 || sc.y > vp.height * 0.95) sBad.push('허물이 화면 가운데 아래에 안 보임 ' + JSON.stringify(sc));
+          await P(() => { const D = window.__dbg, s = D.CS1126.list[0], p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 1.2; p.z = s.z + dz / d * 1.2; });
+          const got = await page.waitForFunction(() => { const r = window.__dbg.save.trk.cs1126; return r && r.N === 1 && r.k.cham ? r : null; }, null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => null);
+          if (!got) sBad.push('줍기 안 됨 ' + JSON.stringify(await P(() => ({ r: window.__dbg.save.trk.cs1126, n: window.__dbg.CS1126.n }))));
+          const c1 = await P(() => window.__dbg.save.coins); sInfo.coin = c1 - c0; if (c1 - c0 < 10) sBad.push('새 허물 코인 ' + (c1 - c0));
+          if (await P(() => window.__dbg.CS1126.list.length)) sBad.push('주운 허물이 남음');
+          // 날개돋이: 보기만, 허물 수에 안 셈
+          await P(() => { const D = window.__dbg, s = D.csSpawn1126({ kind: 'emerge', dist: 6, face: 1, h: 1.1, force: 1 }); const p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 2.0; p.z = s.z + dz / d * 2.0; D.csAim1126(s); });
+          const em = await page.waitForFunction(() => { const r = window.__dbg.save.trk.cs1126; return r && r.k.emerge ? r : null; }, null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => null);
+          if (!em || em.N !== 1 || em.n !== 1) sBad.push('날개돋이 ' + JSON.stringify(em));
+          if ((await P(() => window.__dbg.CS1126.list.filter(s => s.k.rare).length)) !== 1) sBad.push('날개돋이가 떼어짐');
+          // 오늘 5개 보너스
+          await P(() => { const D = window.__dbg; D.save.trk.cs1126.n = 4; D.csClear1126(); const s = D.csSpawn1126({ kind: 'ae', dist: 7, face: 1, force: 1 }); const p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 1.2; p.z = s.z + dz / d * 1.2; });
+          const bo = await page.waitForFunction(() => { const r = window.__dbg.save.trk.cs1126; return r && r.b ? { r, last: window.__dbg.CS1126.last } : null; }, null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => null);
+          sInfo.bonus = bo && bo.last; if (!bo || !/완료/.test(bo.last) || bo.r.n !== 5 || Object.keys(bo.r.k).length !== 3) sBad.push('오늘 보너스 ' + JSON.stringify(bo));
+          // 길잡이(보너스 받은 날은 안 나옴 → 날짜 지우고)
+          await P(() => { const D = window.__dbg; D.save.trk.cs1126.b = ''; D.csSpawn1126({ kind: 'mal', dist: 14, force: 1 }); });
+          const g = await P(() => window.__dbg.goals1126().filter(x => x.k === 'cs1126').map(x => x.t + '|' + x.btn)); sInfo.goal = g;
+          if (g.length !== 1 || !/허물 찾기/.test(g[0])) sBad.push('길잡이 ' + JSON.stringify(g));
+          const yaw = await P(() => { const D = window.__dbg; D.player.yaw += 2; const y0 = D.player.yaw; D.goGo1126('cs1126'); return Math.abs(D.player.yaw - y0); }); if (yaw < 0.01) sBad.push('허물 찾기가 방향을 안 바꿈');
+        }
+        if (vp.width > 600) { // 다른 지역(알프스)으로 가면 정리
+          await P(() => window.__dbg.travel('alps'));
+          const cl = await page.waitForFunction(() => !window.__dbg.csPlaceOk1126() && window.__dbg.CS1126.list.length === 0, null, { timeout: 40000 }).then(() => true).catch(() => false);
+          if (!cl) sBad.push('알프스로 갔는데 남음 ' + JSON.stringify(await P(() => ({ ok: window.__dbg.csPlaceOk1126(), n: window.__dbg.CS1126.list.length }))));
+        }
+        const er = await P(() => window.__dbg.CS1126.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`매미 허물 찾기 (v1.126) ${tag}: 자동 점검에선 안 나오고 켜면 나무 줄기에 붙음, 이름표·가까이 가면 줍기(기록·🪙10), 날개돋이는 보기만, 오늘 5개 보너스, 길잡이 허물 찾기, 알프스에선 정리`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
