@@ -2622,6 +2622,57 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.120 세로 폰 줄 정리: 가방 '채집 도구'에서 버튼 두 개(장착·강화) 줄은 버튼을 이름 아래 한 줄로(이름 칸이 7px로 눌려 한 글자씩 세로로 쌓이던 것),
+    // 미션 '다음 목표'·오늘의 미션 줄은 좁은 화면(≤560)에서 보상 글을 제목 아래로(제목 칸이 71px로 눌리던 것). 버튼 누르면 그대로 동작, 다시 그려도 두 번 감싸지 않음.
+    for (const vp of [{ width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll();
+        const bagAudit = () => P(() => {
+          const p = document.querySelector('#bagP'), pr = p.getBoundingClientRect(), o = { rows: [] };
+          for (const r of p.querySelectorAll('.bi')) { const bs = [...r.querySelectorAll('button')]; if (bs.length < 2) continue;
+            const t = r.querySelector('.tx').getBoundingClientRect();
+            o.rows.push({ tw: Math.round(t.width), wrap: !!r.querySelector(':scope>.gb11200'), nW: r.querySelectorAll('.gb11200').length, direct: [...r.children].filter(c => c.tagName === 'BUTTON').length,
+              bIn: bs.every(b => { const x = b.getBoundingClientRect(); return x.left >= pr.left - 1 && x.right <= pr.right + 1 && x.height >= 34; }), br: bs.map(b => { const x = b.getBoundingClientRect(); return [x.left, x.right, x.height].map(Math.round).join(':'); }).join(' ') + ' p' + Math.round(pr.left) + ':' + Math.round(pr.right), below: bs.every(b => b.getBoundingClientRect().top >= t.top + 18) }); }
+          o.geq = !!p.querySelector('.gb11200 [data-geq]'); return o; });
+        await P(() => document.querySelector('#bBag').click()); await sleep(700);
+        const b1 = await bagAudit();
+        await P(() => { document.querySelector('#bagP').classList.remove('open'); document.querySelector('#bBag').click(); }); await sleep(700);
+        const b2 = await bagAudit(); sInfo.bag = b2.rows;
+        if (!b1.rows.length) sBad.push('버튼 두 개 줄 없음(새총이 없나?)');
+        for (const r of [...b1.rows, ...b2.rows]) { if (!r.wrap || r.nW !== 1 || r.direct || !r.bIn || !r.below || r.tw < 150) sBad.push('가방 줄 ' + JSON.stringify(r)); }
+        const eq = await P(() => { const b = document.querySelector('#bagP .gb11200 [data-geq]:not([disabled])'); if (!b) return { skip: 1 }; const k = b.dataset.geq; b.click(); return { k, eq: window.__dbg.save.home.gad.eq }; });
+        sInfo.eq = eq; if (!eq.skip && eq.eq !== eq.k) sBad.push('장착 버튼 동작 안 함 ' + JSON.stringify(eq));
+        await closeAll(); await sleep(300);
+        await P(() => document.querySelector('#bQuest').click()); await sleep(900);
+        const q = await P(() => { const narrow = innerWidth <= 560, o = { n: 0, bad: [] };
+          for (const r of document.querySelectorAll('#quest .qi')) { const ch = [...r.children]; const qt = ch.find(c => c.classList.contains('qt')), rw = ch.find(c => c.classList.contains('rw')), bt = ch.find(c => c.tagName === 'BUTTON');
+            if (!qt || !rw || !bt || ch.length !== 3) continue; o.n++;
+            const a = qt.getBoundingClientRect(), w = rw.getBoundingClientRect(), b = bt.getBoundingClientRect(), R = r.getBoundingClientRect();
+            if (!r.classList.contains('qw11200')) o.bad.push('표시 없음');
+            if (narrow && (w.top < a.bottom - 2 || a.width < 180)) o.bad.push('좁은 화면 보상 위치 ' + Math.round(a.width) + ' ' + (qt.innerText || '').slice(0, 10));
+            if (!narrow && Math.abs((w.top + w.bottom) / 2 - (b.top + b.bottom) / 2) > 24) o.bad.push('넓은 화면 배치 바뀜');
+            if (b.right > R.right + 1 || b.height < 40) o.bad.push('버튼 ' + Math.round(b.right) + '/' + Math.round(R.right)); }
+          return o; });
+        sInfo.qi = q.n; if (!q.n || q.bad.length) sBad.push('미션 줄 ' + q.n + ' ' + q.bad.slice(0, 3).join(', '));
+        const go = await P(() => { const b = document.querySelector('#quest .qi.g1300-quiz.qw11200>button'); if (!b) return 'none'; b.click(); return 'ok'; }); await sleep(900);
+        const on = await P(() => [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','));
+        sInfo.go = on; if (go !== 'ok' || !/dex/.test(on)) sBad.push('미션 퀴즈 버튼 ' + go + ' ' + on);
+        const er = await P(() => window.__dbg.LR11200.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 줄 정리 (v1.120) ${tag}: 가방 도구 줄 버튼은 이름 아래 한 줄(이름 칸 150px 이상·버튼이 가방 칸 안·다시 열어도 한 번만), 장착 동작, 미션 줄 보상 글은 좁은 화면에서 제목 아래·넓은 화면은 그대로, 버튼 동작`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
