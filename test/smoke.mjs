@@ -2411,6 +2411,86 @@ try {
       check(`낚시 찌가 잘 보이게 (v1.116) ${tag}: 찌 화면 지름 10px 이상(4·10·16m), 상태 고리(기다림·톡톡·쑥+글), 낚시 중 가운데 동그라미 숨김, 거두면 원래대로`, !bBad.length, bBad.length ? bBad.slice(0, 4).join(' / ') : JSON.stringify(bInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 12)) {
+    // v1.117 물의 주인(대물) 낚시: 연못 그림자·이름표(가운데 동그라미·친구 이름표와 안 겹침)·길잡이, 그림자 근처 찌 → 물의 주인(최대 1.2배+, 릴 감기 3.5·14초),
+    // 낚으면 카드 '물의 주인'·기록·오늘 다시 안 나옴(800×360), 놓치면 물고기 사라지고 그림자 다시(360×640). 물속 릴 감기 tier 4 → 3.35·12초.
+    for (const vp of [{ width: 800, height: 360, win: true }, { width: 360, height: 640, win: false }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll(); await P(() => __dbg.travel('korea')); await sleep(3000); await closeAll(); await P(() => __dbg.setWx('clear', true));
+        if (vp.win) {
+          // 물속 릴 감기 난이도: tier 4(희귀 변이) → 3.35·12초
+          const mg = await P(() => { const S = __dbg.SPECIES.find(s => s.mode === 'swim' && s.model === 'fish' && s.tier === 4); __dbg.startMG1117({ sp: S, rare: false, gone: false }, 'scoop'); const r = Object.assign({}, __dbg.MGB1117.last, { msg: document.querySelector('#mgMsg').textContent });
+            __dbg.MG.on = false; document.querySelector('#mg').classList.remove('on', 'bs1117'); return r; });
+          sInfo.mg4 = mg;
+          if (!(mg.t0 === 4 && Math.abs(mg.t - 3.35) < 0.01 && mg.time === 12 && /쉬었다/.test(mg.msg))) sBad.push('tier4 릴 감기 ' + JSON.stringify(mg));
+        }
+        await page.waitForFunction(() => __dbg.BS1117.on && __dbg.BS1117.reg === 'korea', null, { timeout: 30000, polling: 300 }).catch(() => {});
+        const s0 = await P(() => { const B = __dbg.BS1117; B.fade = 1; return { on: B.on, sp: B.sp && B.sp.id, w: __dbg.isWater(B.x, B.z), pick: __dbg.bsPickSp1117() && __dbg.bsPickSp1117().id }; });
+        sInfo.s0 = s0;
+        if (!s0.on || s0.sp !== 'carp' || !s0.w) sBad.push('그림자 ' + JSON.stringify(s0));
+        // 물가에서 그림자 바라보기 → 이름표
+        await P(() => { const D = __dbg, B = D.BS1117, p = D.REG.pond, Pl = D.player; let best = null; for (let a = 0; a < 6.28; a += 0.15) for (const r1 of [1.2, 2.5, 4]) { const x = p.x + Math.sin(a) * (p.r + r1), z = p.z + Math.cos(a) * (p.r + r1); if (!D.isWater(x, z)) { const d = Math.hypot(x - B.x, z - B.z); if (!best || d < best.d) best = { x, z, d }; break; } } Pl.x = best.x; Pl.z = best.z; D.bsAim1117(); });
+        await page.waitForFunction(() => { __dbg.BS1117.fade = 1; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.bsAim1117(); return !!__dbg.bsInfo1117().lab; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        const lb = await P(() => { const i = __dbg.bsInfo1117(), ov = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2, rc = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+          const cr = rc(document.querySelector('#cross')), tl = document.querySelector('#tlabel'), tr = tl.textContent.trim() ? rc(tl) : null;
+          return { lab: i.lab, cross: cr, tl: tr, ovC: i.lab ? ov(i.lab.r, cr) : null, ovT: i.lab && tr ? ov(i.lab.r, tr) : null, goal: __dbg.goals1117().some(g => g.k === 'bs1117') }; });
+        sInfo.lab = lb.lab && lb.lab.r;
+        if (!lb.lab || !/커다란 그림자/.test(lb.lab.t)) sBad.push('이름표 ' + JSON.stringify(lb));
+        else { const r = lb.lab.r; if (r[0] < 0 || r[1] < 0 || r[2] > vp.width || r[3] > vp.height) sBad.push('이름표 화면 밖 ' + JSON.stringify(lb)); if (lb.ovC || lb.ovT) sBad.push('이름표 겹침 ' + JSON.stringify(lb)); }
+        if (!lb.goal) sBad.push('길잡이 없음');
+        // 그림자 근처에 찌 → 물의 주인
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.bsAim1117(); return /낚싯대/.test(document.querySelector('#act').innerText); }, null, { timeout: 20000, polling: 300 }).catch(() => {});
+        const a0 = await P(() => document.querySelector('#act').innerText.replace(/\n/g, ' '));
+        if (!/낚싯대/.test(a0)) sBad.push('낚싯대 버튼 ' + a0);
+        else {
+          const coin0 = await P(() => __dbg.save.coins);
+          await page.click('#act', { force: true });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'wait', null, { timeout: 15000 }).catch(() => {});
+          await P(() => { const R = __dbg.ROD1120, B = __dbg.BS1117; B.x = R.pos.x + 1; B.z = R.pos.z; B.fade = 1; R.st = 'wait'; R.nibs = []; R.bt = R.t + 0.2; });
+          await page.waitForFunction(() => { const R = __dbg.ROD1120, B = __dbg.BS1117; if (R.st === 'wait') { B.x = R.pos.x + 1; B.z = R.pos.z; } return R.st === 'bite'; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+          await P(() => { __dbg.ROD1120.win = 99; __dbg.rodPress1120(); });
+          await page.waitForFunction(() => __dbg.MG.on, null, { timeout: 8000 }).catch(() => {});
+          const h = await P(() => { const M = __dbg.MG, c = M.c; return { mg: M.on, boss: !!(c && c.boss1117), size: c && c.size, t: M.tier, time: M.time, head: document.querySelector('#mgHead').textContent, bsC: __dbg.BS1117.c === c }; });
+          sInfo.hook = { size: h.size, t: h.t, time: h.time };
+          if (!h.mg || !h.boss || !(h.size >= 80 * 1.19) || !(h.t >= 3.5) || !(h.time >= 13.5) || !/물의 주인/.test(h.head) || !h.bsC) sBad.push('걸기 ' + JSON.stringify(h));
+          if (vp.win) {
+            await P(() => { __dbg.endMG1117(true); });
+            await page.waitForFunction(() => { if (__dbg.cine) __dbg.cine.skip = true; return !!document.querySelector('#catch.on'); }, null, { timeout: 60000, polling: 300 }).catch(() => {});
+            const g = await P(() => ({ luck: document.querySelector('#cLuck').innerText, size: document.querySelector('#cSize').innerText, rec: __dbg.save.trk.bs1117, coins: __dbg.save.coins, td: (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })() }));
+            sInfo.got = { size: g.size, rec: g.rec, dc: g.coins - coin0 };
+            if (!/물의 주인/.test(g.luck)) sBad.push('카드 ' + g.luck.replace(/\n/g, ' '));
+            if (!g.rec || !g.rec.r || !g.rec.r.korea || !(g.rec.r.korea.cm >= 80 * 1.19) || g.rec.r.korea.d !== g.td || g.rec.N !== 1) sBad.push('기록 ' + JSON.stringify(g.rec));
+            if (!(g.coins - coin0 >= 120)) sBad.push('보상 ' + (g.coins - coin0));
+            await P(() => document.querySelector('#bKeep').click());
+            await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return !__dbg.BS1117.on; }, null, { timeout: 30000, polling: 300 }).catch(() => {});
+            const e = await P(() => ({ on: __dbg.BS1117.on, again: !!__dbg.bsSpawn1117(), goal: __dbg.goals1117().some(g => g.k === 'bs1117'), regs: __dbg.bsRegs1117() }));
+            sInfo.end = e;
+            if (e.on || e.again || e.goal || e.regs !== 1) sBad.push('낚은 뒤 ' + JSON.stringify(e));
+          } else {
+            await P(() => { __dbg.endMG1117(false); });
+            const e = await P(() => { const B = __dbg.BS1117; return { c: !!B.c, esc: B.n.esc, gone: !!__dbg.MG.c.gone, vis: !!(B.mesh && B.mesh.visible) }; });
+            sInfo.esc = e;
+            if (e.c || e.esc !== 1 || !e.gone) sBad.push('놓친 뒤 ' + JSON.stringify(e));
+            await P(() => { __dbg.BS1117.back = 0; });
+            await page.waitForFunction(() => __dbg.BS1117.fade > 0.3 && __dbg.BS1117.mesh && __dbg.BS1117.mesh.visible, null, { timeout: 30000, polling: 200 }).catch(() => {});
+            const e2 = await P(() => ({ on: __dbg.BS1117.on, fade: __dbg.BS1117.fade, rec: __dbg.save.trk.bs1117 || null }));
+            if (!e2.on || !(e2.fade > 0.3) || e2.rec) sBad.push('그림자 다시 ' + JSON.stringify(e2));
+          }
+        }
+        const er = await P(() => __dbg.BS1117.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물의 주인 낚시 (v1.117) ${tag}: 연못 그림자·이름표(안 겹침)·길잡이, 그림자 근처 찌 → 물의 주인(크기 1.2배+, 릴 감기 3.5·14초), ${vp.win ? '낚으면 카드·기록·보상·오늘 다시 안 나옴, 물속 릴 감기 tier4 3.35·12초' : '놓치면 물고기 사라지고 그림자 다시'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
