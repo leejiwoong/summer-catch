@@ -2729,6 +2729,65 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.122 세로 폰 다듬기 3: 잡았다 카드 버튼 줄을 세로 화면에서 카드 아래에 붙여 항상 보이게(360×640에서 반쯤·전부 가려지던 것),
+    // 채집통 꾸미기 창 폭이 화면 양쪽 여백 안으로(오른쪽 끝이 화면에 붙던 것), 한살이 알 고르기 이름이 낱말 중간에서 안 꺾이게.
+    for (const vp of [{ width: 360, height: 640 }, { width: 800, height: 360 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll();
+        const narrow = vp.width <= 560;
+        // 잡았다 카드(처음 발견·희귀한 색·대물 — 글이 가장 긴 경우)
+        const sp = await P(() => { const S = window.__dbg.SPECIES; const s = S.find(x => x.rare && x.rare.name && x.tier <= 3) || window.__dbg.SPI.strider; delete window.__dbg.save.dex[s.id]; window.__dbg.openCatch({ sp: s, size: s.max, rare: !!s.rare }); return s.id; });
+        await page.waitForFunction(() => document.querySelector('#catch.on') && document.querySelector('#catch .card').scrollHeight > 0, null, { timeout: 8000 });
+        await sleep(600);
+        const cat = await P(() => { const c = document.querySelector('#catch .card'), k = document.getElementById('bKeep'), row = k.closest('.row2'), A = c.getBoundingClientRect(), B = k.getBoundingClientRect();
+          const x = (B.left + B.right) / 2, y = (B.top + B.bottom) / 2, h = document.elementFromPoint(x, y);
+          return { pos: getComputedStyle(row).position, seen: B.top >= A.top - 1 && B.bottom <= A.bottom + 1, hit: !!h && (h === k || k.contains(h)), scroll: c.scrollHeight > c.clientHeight + 2 }; });
+        sInfo.cat = Object.assign({ sp }, cat);
+        if (!cat.seen || !cat.hit || (narrow && cat.pos !== 'sticky') || (!narrow && cat.pos === 'sticky')) sBad.push('잡았다 카드 버튼 ' + JSON.stringify(cat));
+        if (narrow) {
+          const end = await P(() => { const c = document.querySelector('#catch .card'); c.scrollTop = c.scrollHeight; return 1; });
+          await sleep(300);
+          const e2 = await P(() => { const c = document.querySelector('#catch .card'), k = document.getElementById('bKeep'), row = k.closest('.row2'), t = document.getElementById('cTags'), f = document.getElementById('cFact'), A = c.getBoundingClientRect(), B = k.getBoundingClientRect(), R = row.getBoundingClientRect();
+            const last = [t, f].filter(e => e && e.offsetParent && e.getBoundingClientRect().height > 0).map(e => Math.round(e.getBoundingClientRect().bottom));
+            return { seen: B.bottom <= A.bottom + 1, rowTop: Math.round(R.top), last }; });
+          sInfo.end = e2; if (!e2.seen || e2.last.some(b => b > e2.rowTop + 1)) sBad.push('끝까지 밀었을 때 ' + JSON.stringify(e2));
+          await P(() => { document.querySelector('#catch .card').scrollTop = 0; });
+        }
+        await P(() => document.getElementById('bFree').click()); await sleep(900);
+        const closed = await P(() => !document.querySelector('#catch.on')); if (!closed) sBad.push('놓아주기 눌러도 안 닫힘');
+        await closeAll(); await sleep(300);
+        // 채집통 꾸미기 창 폭
+        await P(() => { window.__dbg.openPets(); document.querySelector('#bDeco').click(); });
+        await page.waitForFunction(() => !!document.querySelector('#deco.on'), null, { timeout: 8000 });
+        await sleep(400);
+        const dc = await P(() => { const b = document.querySelector('#deco .card').getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(innerWidth - b.right) }; });
+        sInfo.deco = dc; if (dc.l < 10 || dc.r < 10 || Math.abs(dc.l - dc.r) > 2) sBad.push('꾸미기 창 여백 ' + JSON.stringify(dc));
+        await closeAll(); await sleep(300);
+        // 한살이 알 고르기
+        await P(() => window.__dbg.openLc());
+        await page.waitForFunction(() => document.querySelectorAll('#lcO.on button[data-lc]').length > 0, null, { timeout: 8000 });
+        await sleep(400);
+        const lc = await P(() => [...document.querySelectorAll('#lcO button[data-lc]')].filter(b => b.offsetParent).map(b => { const s = b.querySelector('span'), tn = s && [...s.childNodes].find(n => n.nodeType === 3); if (!tn) return { id: b.dataset.lc, none: 1 }; const r = document.createRange(); r.selectNodeContents(tn); const tops = new Set([...r.getClientRects()].map(q => Math.round(q.top)));
+          const B = b.getBoundingClientRect(); return { id: b.dataset.lc, t: tn.textContent.trim(), lines: tops.size, sw: Math.round(s.getBoundingClientRect().width), col: getComputedStyle(b).flexDirection, inside: s.scrollWidth <= s.clientWidth + 1 && B.width > 0 }; }));
+        sInfo.lc = lc.map(x => x.t + ':' + x.lines);
+        if (!lc.length) sBad.push('알 고르기 버튼 없음');
+        for (const x of lc) { if (x.none || !x.inside || (narrow && (x.col !== 'column' || x.lines > (x.t.length > 7 ? 2 : 1))) || (!narrow && x.col === 'column')) sBad.push('알 이름 ' + JSON.stringify(x)); }
+        const er = await P(() => window.__dbg.LR11220.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`세로 폰 다듬기 3 (v1.122) ${tag}: 잡았다 카드 '사육장에 넣기' 버튼이 처음부터 보이고 눌림(세로 화면은 카드 아래에 붙음·끝까지 밀어도 글을 안 가림, 폰 가로는 예전 배치), 놓아주기로 닫힘, 채집통 꾸미기 창 양쪽 여백 같음, 한살이 알 이름이 낱말 중간에서 안 꺾임`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
