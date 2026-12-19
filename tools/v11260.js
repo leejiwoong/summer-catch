@@ -51,14 +51,14 @@ function csModel1126(K){const g=new T.Group(),L=0.06*K.len,em=K.id==='emerge',bo
 function csPickK1126(o){if(o&&o.kind&&CSI1126[o.kind])return CSI1126[o.kind];
   const rareP=csKnown1126('emerge')?0.06:csN1126()>=10?0.2:0.09;if(!CS1126.list.some(s=>s.k.rare)&&Math.random()<rareP)return CSI1126.emerge;
   let tot=0;for(const k of CSK1126)tot+=k.w;let r=Math.random()*tot;for(const k of CSK1126){if(!k.w)continue;r-=k.w;if(r<=0)return k;}return CSK1126[0];}
-/* 나무 고르기: 6~35m, 앞쪽을 더, 야자 빼고, 이미 허물이 붙은 나무 빼고 */
+/* 나무 고르기: 6~35m(나무가 드문 곳은 60m까지), 앞쪽을 더, 야자 빼고, 이미 허물이 붙은 나무 빼고 */
 function csTrees1126(o){o=o||{};const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),A=[];
   for(const t of (W.trees||[])){if(t.kind==='palm')continue;const dx=t.x-player.x,dz=t.z-player.z,d=Math.hypot(dx,dz);if(d<(o.min||6)||d>(o.max||35))continue;
     if(CS1126.list.some(s=>s.t===t))continue;if(isWater(t.x,t.z))continue;const cs=d>0.01?(dx*fx+dz*fz)/d:1;
     A.push({t,d,sc:(o.dist!=null?-Math.abs(d-o.dist)*2:0)+cs*5+Math.random()*3});}
   A.sort((a,b)=>b.sc-a.sc);return A;}
-function csSpawn1126(o){o=o||{};try{if(!csPlaceOk1126()&&!o.force)return null;if(CS1126.list.length>=(o.max||CS_MAX1126)&&!o.force)return null;
-  const c=csTrees1126(o)[0];if(!c){CS1126.n.fail++;return null;}const t=c.t,K=csPickK1126(o);
+function csSpawn1126(o){o=o||{};try{if(!csPlaceOk1126()&&!o.force)return null;if(CS1126.list.length>=(o.cap||CS_MAX1126)&&!o.force)return null;
+  const c=csTrees1126(o)[0]||(o.max?null:csTrees1126(Object.assign({},o,{max:60}))[0]);if(!c){CS1126.n.fail++;return null;}const t=c.t,K=csPickK1126(o);
   const dx=player.x-t.x,dz=player.z-t.z,a0=Math.atan2(dz,dx),a=a0+(o.face?R(-0.5,0.5):R(-1.6,1.6)),h=o.h!=null?o.h:R(0.75,1.3),r=lerp(t.rb,t.rt,h/t.H)+0.012;
   const x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r,y=t.y+h,grp=csModel1126(K);
   grp.position.set(x,y,z);grp.rotation.order='YXZ';grp.rotation.y=Math.atan2(Math.cos(a),Math.sin(a));grp.rotation.z=R(-0.15,0.15);scene.add(grp);
@@ -134,8 +134,11 @@ function csAim1126(s){const nr=s?{s,d:Math.hypot(s.x-player.x,s.z-player.z)}:csN
   if(csPlaceOk1126()&&!csBonusToday1126()&&!G.some(g=>g.k==='cs1126')){const nr=csNear1126({unseen:true});if(nr&&nr.d<45){const n=csToday1126();
     const it={k:'cs1126',t:`🐛 매미 허물 ${n}/${CS_GOAL1126}`,sub:`낮에 나무 줄기를 살펴봐요 · 허물 상자 ${csKinds1126()}/${CSK1126.length}`,r:Math.min(0.99,n/CS_GOAL1126),rw:`🪙${CS_RW1126} ✨1`,btn:'허물 찾기',go:'cs1126'};
     let i=-1;for(const k of ['msh1112','pf1111','pdl1110','rbw1109']){const j=G.findIndex(g=>g.k===k);if(j>i)i=j;}G.splice(i+1,0,it);G1300.last=G;}}}catch(e){csErr1126(e);}return G;};}
+/* 점검용: 가장 가까운 나무(야자 빼고)에서 d m 떨어진 땅에 서기 */
+function csStand1126(d){d=d||9;let b=null,bd=1e9;for(const t of (W.trees||[])){if(t.kind==='palm'||isWater(t.x,t.z))continue;const q=Math.hypot(t.x-player.x,t.z-player.z);if(q<bd){bd=q;b=t;}}if(!b)return null;
+  for(let i=0;i<16;i++){const a=Math.atan2(player.z-b.z,player.x-b.x)+i*0.39*(i%2?1:-1),x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;if(Math.abs(x)>84||Math.abs(z)>84||isWater(x,z)||nearWater(x,z)<1.5)continue;player.x=x;player.z=z;return {x,z,t:b.kind,from:Math.round(bd)};}return null;}
 if(window.__dbg){try{Object.defineProperties(window.__dbg,{CS1126:{get:()=>CS1126,configurable:true},csSpawn1126:{value:csSpawn1126,configurable:true},csClear1126:{value:csClear1126,configurable:true},
   csFrame1126:{value:csFrame1126,configurable:true},csN1126:{value:csN1126,configurable:true},csKinds1126:{value:csKinds1126,configurable:true},csToday1126:{value:csToday1126,configurable:true},
   csNear1126:{value:csNear1126,configurable:true},csAim1126:{value:csAim1126,configurable:true},csLabel1126:{value:csLabel1126,configurable:true},csScr1126:{value:csScr1126,configurable:true},
-  csPlaceOk1126:{value:csPlaceOk1126,configurable:true},csFriend1126:{value:csFriendTick1126,configurable:true},CSK1126:{value:CSK1126,configurable:true},
+  csPlaceOk1126:{value:csPlaceOk1126,configurable:true},csStand1126:{value:csStand1126,configurable:true},csFriend1126:{value:csFriendTick1126,configurable:true},CSK1126:{value:CSK1126,configurable:true},
   goals1126:{value:()=>goals1300(),configurable:true},goGo1126:{value:g=>goGo1300(g),configurable:true}});}catch(e){}}
