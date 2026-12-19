@@ -143,7 +143,8 @@
 | 16827 | v1.110.0 (`tools/v11100.js`) | 비 온 뒤 물웅덩이 첨벙: PD1110{list,wet,max 8,nextT,rainId,said,fsaid,noAuto,n}. updFx 감싸 pdFrame1110(웅덩이 크기 s = min(g, 마름 정도), 들어감 판정 p.in·p.cd, 첨벙 pdSplash1110 → save.trk.pdl1110 {d,n,N,b}), pdTry1110/pdSpotOk1110/pdMake1110(땅 따라 굽힌 판 + pdMat1110 onBeforeCompile, customProgramCacheKey 'pd1110'), buildRegion 감싸 pdClear1110. setInterval 700 pdFriendTick1110, 첫 첨벙 친구 pdFriendSplash1110(cmp198.PD·cmpAff199), A13 pdl30, goals1300 'pdl1110'(무지개 다음) → goGo1300 pdAim1110. __dbg.PD1110·pdTry1110·pdClear1110·pdFrame1110·pdN1110·pdToday1110·pdNear1110·pdAim1110·goals1110·goGo1110·pdFriend1110·camY1110 |
 | 16947 | v1.111.0 (`tools/v11110.js`) | 비 오는 날 물웅덩이 개구리 손님: PF1111{list,next,rainId,toastRain,sayRain,pend,force,n}. setInterval 500 pfTick1111(손님 만들기·첨벙·돌아가기), pfCands1111/pfPickPuddle1111/pfSpawn1111(c.pd1111), startCine 감싸 pfCatch1111 → save.trk.pdf1111 {d,n,N,b} 🪙20 ✨1, goals1300 pf1111 → pfAim1111, 업적 pdf5. __dbg.PF1111·pfSpawn1111·pfAlive1111·pfCands1111·goals1111·goGo1111 |
 | 17027 | v1.112.0 (`tools/v11120.js`) | 비 갠 뒤 숲속 버섯 관찰: MS1112{list,pend,wave,rainDur,fast,noAuto,n}, MSK1112 6종, updFx 감싸 msFrame1112(비 그침 감지·자라기·시듦·관찰·포자), msSpawn1112(나무 밑/풀밭)·msMake1112, msObserve1112 → save.trk.msh1112 {k,N,d,n,b}, setInterval 200 msLabel1112(#ms1112), 900 msFriendTick1112, goals1300 msh1112 → msAim1112, 업적 msh6, buildRegion 감싸 msClear1112 |
-| 17189 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| 17189 | v1.113.0 (`tools/v11130.js`) | 버섯 노트: MN1113{opened,big,force,err,n}, msObserve1112 감싸 save.trk.msh1112.f(처음 본 날), mnState1113(읽기만), mnTab1113(#dTabs data-r=msh1113), mnSvg1113(종류별 SVG·못 본 버섯 그림자), renderDex 감싸 renderMn1113(.mnIntro·.mnG1113 카드·.mnBig1113 크게 보기), #dGrid click data-mn1113/mnx1113/mn1113go, goGo1300 'dex:msh1113' → openMn1113, goals1300 msbook1113 |
+| 17314 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
