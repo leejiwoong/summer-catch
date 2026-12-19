@@ -3145,6 +3145,85 @@ try {
       await ctx.close();
       check(`매미 소리 따라 허물 찾기 (v1.128) ${tag}: 자동 점검에선 안 울고, 멀리 허물 쪽에서 울면 말풍선(앞이면 나무 위·옆이면 ◀ 화면 옆, 버튼과 안 겹침), 가까운 허물·날개돋이는 안 울음, 들은 허물을 주우면 소리 따라 찾기 기록·🪙20, ${vp.width > vp.height ? '저절로 울기' : '허물 상자 한 줄'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
     }
+  }
+  if (!QUICK && (!PART || PART === 14)) {
+    // v1.129 반딧불이 빛 신호: 자동 점검에선 저절로 안 뜨고(noAuto), 밤에 10m 안 반딧불이 위 '빛으로 인사' 버튼(화면 안·버튼과 안 겹침) → 깜빡임(show) → 내 차례(wait),
+    // 틀리면 갸웃(기록 없음), 맞히면 대답(ok)·코앞으로 날아옴·기록 N·처음 🪙30, 길잡이(가로)·오늘 두 번째(세로)
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const fBad = [], fInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => window.__dbg.setNight(true)); await sleep(800); await closeAll();
+        const box = () => P(() => { const el = document.querySelector('#ff1129'), r = el.getBoundingClientRect(), F = window.__dbg.FF1129; if (!el.classList.contains('on')) return { st: F.st, on: false };
+          let hit = null; for (const b of document.querySelectorAll('button,[role=button]')) { if (b === el || b.closest('.ov')) continue; const br = b.getBoundingClientRect(); if (br.width < 2 || br.height < 2) continue; const cs = getComputedStyle(b); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none' || cs.pointerEvents === 'none') continue;
+            if (r.left < br.right && br.left < r.right && r.top < br.bottom && br.top < r.bottom) { hit = b.id || b.className; break; } }
+          return { st: F.st, on: true, t: el.textContent, hit, r: [r.left, r.top, r.right, r.bottom].map(Math.round), inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, h: Math.round(r.height), cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; });
+        const press = async () => { const b = await box(); if (!b.on) return false; await page.mouse.click(b.cx, b.cy); return true; };
+        const mk = () => P(() => { const D = window.__dbg; D.player.pitch = 0; const c = D.ffSpawn1129(5); window.__ffc = c; return !!c; });
+        if (!(await mk())) fBad.push('반딧불이 못 만듦');
+        await sleep(1200);
+        if (await P(() => !!window.__dbg.FF1129.vis)) fBad.push('자동 점검인데 저절로 뜸');
+        if (vp.width > vp.height) { // 길잡이
+          await P(() => { window.__dbg.FF1129.force = true; });
+          const g = await P(() => window.__dbg.goals1129().map(x => x.k)); fInfo.g = g.slice(0, 2);
+          if (!g.includes('ff1129')) fBad.push('길잡이 없음 ' + JSON.stringify(g.slice(0, 4)));
+          await P(() => { window.__dbg.player.yaw += 1.2; window.__dbg.goGo1129('ff1129'); });
+          const tt = await P(() => document.querySelector('#toast').textContent); if (!/반딧불이/.test(tt)) fBad.push('길잡이 이동 알림 ' + tt);
+          await page.waitForFunction(() => { const D = window.__dbg, c = window.__ffc; return c && Math.abs(Math.atan2(Math.sin(D.player.yaw - Math.atan2(-(c.pos.x - D.player.x), -(c.pos.z - D.player.z))), 1)) < 0.2; }, null, { timeout: 3000 }).catch(() => fBad.push('길잡이가 반딧불이 쪽을 안 봄'));
+          await P(() => { window.__dbg.player.pitch = 0; });
+        }
+        await P(() => { window.__dbg.FF1129.force = true; });
+        const b1 = await page.waitForFunction(() => window.__dbg.FF1129.vis?.mode === 'idle', null, { timeout: 6000 }).then(() => box()).catch(() => box()); fInfo.b1 = b1.r;
+        if (!b1.on || b1.st !== 'idle' || !/빛으로 인사/.test(b1.t) || b1.hit || !b1.inV || b1.h < 44) fBad.push('인사 버튼 ' + JSON.stringify({ b1, why: await P(() => window.__dbg.FF1129.hidWhy) }));
+        // 1차: 틀리게
+        await sleep(700); await press();
+        const s1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'show', null, { timeout: 3000 }).then(() => P(() => ({ pat: window.__dbg.FF1129.pat, hold: !!window.__ffc.ffHold1129 }))).catch(() => null); fInfo.pat = s1 && s1.pat;
+        if (!s1 || !(s1.pat >= 2 && s1.pat <= 4) || !s1.hold) fBad.push('깜빡임 시작 ' + JSON.stringify(s1));
+        const w1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'wait', null, { timeout: 8000 }).then(() => box()).catch(() => box());
+        if (!w1.on || w1.st !== 'wait' || !/내 차례/.test(w1.t) || w1.hit || !w1.inV) fBad.push('내 차례 ' + JSON.stringify(w1));
+        for (let i = 0; i <= (s1 ? s1.pat : 2); i++) { await press(); await sleep(150); }
+        const n1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'no', null, { timeout: 5000 }).then(() => box()).catch(() => box());
+        if (n1.st !== 'no' || !/갸웃/.test(n1.t)) fBad.push('틀렸을 때 ' + JSON.stringify({ n1, log: await P(() => window.__dbg.FF1129.log) }));
+        if (await P(() => !!window.__dbg.save.trk.ff1129)) fBad.push('틀렸는데 기록');
+        // 2차: 맞게
+        const c0 = await P(() => window.__dbg.save.coins);
+        await page.waitForFunction(() => window.__dbg.FF1129.vis?.mode === 'idle', null, { timeout: 9000 }).catch(() => {}); await sleep(300); await press();
+        await page.waitForFunction(() => window.__dbg.FF1129.st === 'wait', null, { timeout: 9000 }).catch(() => {});
+        const pat2 = await P(() => window.__dbg.FF1129.pat);
+        for (let i = 0; i < pat2; i++) { await press(); await sleep(150); }
+        const ok = await page.waitForFunction(() => window.__dbg.FF1129.st === 'ok', null, { timeout: 5000 }).then(() => true).catch(() => false);
+        if (!ok) fBad.push('맞혔을 때 ' + JSON.stringify({ st: await P(() => window.__dbg.FF1129.st), pat2, log: await P(() => window.__dbg.FF1129.log), n: await P(() => window.__dbg.FF1129.n) }));
+        const rec = await P(() => window.__dbg.save.trk.ff1129 ? JSON.parse(JSON.stringify(window.__dbg.save.trk.ff1129)) : null); fInfo.rec = rec && rec.N;
+        if (!rec || rec.N !== 1 || rec.n !== 1 || rec.b !== pat2 || !rec.f) fBad.push('기록 ' + JSON.stringify(rec));
+        const dc = (await P(() => window.__dbg.save.coins)) - c0; fInfo.coin = dc; if (dc < 30) fBad.push('코인 ' + dc);
+        const near = await page.waitForFunction(() => { const f = window.__dbg.ffFriend1129(window.__ffc); return f && f.on && f.tgt < 1.7 && f.min < f.d0 - 0.3; }, null, { timeout: 14000 }).then(() => true).catch(() => false);
+        if (!near) fBad.push('코앞으로 안 옴 ' + JSON.stringify(await P(() => window.__dbg.ffFriend1129(window.__ffc))));
+        if (vp.width < vp.height) { // 오늘 두 번째: 다른 반딧불이, 코인 없음, 모두 2번
+          await page.waitForFunction(() => window.__dbg.FF1129.st === 'idle', null, { timeout: 8000 }).catch(() => {});
+          await P(() => { const D = window.__dbg; D.player.yaw += 2.2; D.player.pitch = 0; window.__ffc = D.ffSpawn1129(5); D.FF1129.cool = 0; });
+          const c2 = await P(() => window.__dbg.save.coins);
+          const r2 = await P(() => window.__dbg.ffStart1129(window.__ffc, 3));
+          await page.waitForFunction(() => window.__dbg.FF1129.st === 'wait', null, { timeout: 8000 }).catch(() => {});
+          for (let i = 0; i < 3; i++) { await press(); await sleep(150); }
+          await page.waitForFunction(() => window.__dbg.FF1129.st === 'ok', null, { timeout: 5000 }).catch(() => {});
+          await sleep(2900);
+          const rr = await P(() => ({ N: window.__dbg.save.trk.ff1129.N, n: window.__dbg.save.trk.ff1129.n, b: window.__dbg.save.trk.ff1129.b, last: window.__dbg.FF1129.last })); fInfo.r2 = rr.N;
+          if (!r2 || rr.N !== 2 || rr.n !== 2 || rr.b !== Math.max(3, pat2) || !/모두 2번/.test(rr.last || '')) fBad.push('두 번째 ' + JSON.stringify(rr));
+          if ((await P(() => window.__dbg.save.coins)) - c2 !== 0) fBad.push('두 번째 코인');
+        }
+        const er = await P(() => window.__dbg.FF1129.err); if (er) fBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { fBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`반딧불이 빛 신호 (v1.129) ${tag}: 자동 점검에선 안 뜨고, 밤 10m 안 반딧불이에 '빛으로 인사'(화면 안·버튼과 안 겹침), 깜빡임 → 내 차례, 틀리면 갸웃(기록 없음), 맞히면 대답·코앞으로 옴·기록·처음 🪙30, ${vp.width > vp.height ? '길잡이' : '오늘 두 번째(코인 없음)'}`, !fBad.length, fBad.length ? fBad.slice(0, 4).join(' / ') : JSON.stringify(fInfo));
+    }
   }  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
