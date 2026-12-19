@@ -3016,6 +3016,72 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 13)) {
+    // v1.127 허물 상자: 허물을 모은 뒤 도감 '🐛 허물' 탭(4칸: 허물 3가지 + 날개돋이), 처음 모은 날 f·모은 수 c는 새로 모을 때만(옛 기록은 칸만 비움),
+    // 근처 안 주운 허물이 있으면 '허물 찾기' → 도감 닫고 그쪽 보기(800×360), 카드 누르면 크게 보기(크기·모은 수·처음 날)·화면 안·가로 넘침 없음(360×640), 길잡이 '허물 상자', 탭 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1500); await closeAll();
+        await P(() => window.__dbg.csStand1126(9)); await sleep(300);
+        await P(() => { const D = window.__dbg; if (D.isNight1106 && D.isNight1106()) document.getElementById('bTime')?.click(); D.CS1126.noAuto = true; D.csClear1126(); });
+        await P(() => window.__dbg.goGo1127('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => ({ dex: !!document.querySelector('#dex.on'), tab: !!document.querySelector('#dTabs [data-r="cs1127"]') })); await P(() => window.__dbg.closeDex1127()); await closeAll();
+        if (!t0.dex || t0.tab) sBad.push('처음 ' + JSON.stringify(t0));
+        // 옛 기록(참매미, 날짜·수 없음) + 말매미 줍기
+        const sp = await P(() => { const D = window.__dbg; D.save.trk.cs1126 = { k: { cham: 1 }, N: 3, d: '2026-12-01', n: 3 }; const s = D.csSpawn1126({ kind: 'mal', dist: 7, face: 1, h: 1.05 }); if (!s) return null; const p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 1.2; p.z = s.z + dz / d * 1.2; return 1; });
+        if (!sp) sBad.push('허물 안 붙음');
+        const r1 = await page.waitForFunction(() => { const r = window.__dbg.save.trk.cs1126; return r && r.k.mal ? JSON.parse(JSON.stringify(r)) : null; }, null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => null);
+        sInfo.r1 = r1;
+        if (!r1 || !/^\d{4}-\d{2}-\d{2}$/.test((r1.f || {}).mal || '') || (r1.c || {}).mal !== 1 || (r1.f || {}).cham || (r1.c || {}).cham || r1.N !== 4) sBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'csbox1127').map(x => x.t + '|' + x.go)); sInfo.goal = goal;
+        if (goal.length !== 1 || !/허물 상자 2\/4/.test(goal[0])) sBad.push('길잡이 ' + JSON.stringify(goal));
+        if (vp.width > vp.height) await P(() => { window.__dbg.csSpawn1126({ kind: 'ae', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1127('dex:cs1127'));
+        await page.waitForFunction(() => !!document.querySelector('#dex.on .cbIntro'), null, { timeout: 15000 }).catch(() => {});
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const a = await P(() => { const rc = e => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+          return { cards: document.querySelectorAll('.cbC1127').length, ok: document.querySelectorAll('.cbC1127.ok').length, btn: rc(document.querySelector('[data-cb1127go]')), tab: !!document.querySelector('#dTabs [data-r="cs1127"].on'), stat: document.querySelector('#dStat').textContent, sw: document.querySelector('#dGrid').scrollWidth, cw: document.querySelector('#dGrid').clientWidth }; });
+        sInfo.a = a;
+        if (a.cards !== 4 || a.ok !== 2 || !a.tab || !/허물 2\/4/.test(a.stat) || a.sw > a.cw + 1) sBad.push('상자 ' + JSON.stringify(a));
+        if (vp.width > vp.height) {
+          if (!a.btn || a.btn[3] > vp.height || a.btn[3] - a.btn[1] < 44) sBad.push('허물 찾기 버튼 ' + JSON.stringify(a.btn));
+          else {
+            const y0 = await P(() => { window.__dbg.player.yaw += 2; return window.__dbg.player.yaw; });
+            await page.click('[data-cb1127go]');
+            await page.waitForFunction(() => !document.querySelector('#dex.on'), null, { timeout: 8000 }).catch(() => {});
+            const b = await P(y0 => ({ dex: !!document.querySelector('#dex.on'), go: window.__dbg.CB1127.n.go, dy: Math.abs(window.__dbg.player.yaw - y0) }), y0);
+            sInfo.b = b; if (b.dex || b.go !== 1 || b.dy < 0.01) sBad.push('허물 찾기 ' + JSON.stringify(b));
+          }
+        } else {
+          if (a.btn) sBad.push('근처 허물 없는데 버튼');
+          await page.click('.cbC1127[data-cb1127="1"]');
+          await page.waitForFunction(() => { const b = document.querySelector('.cbBig1127'); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+          const c = await P(() => { const b = document.querySelector('.cbBig1127'), r = b && b.getBoundingClientRect(); return { t: b && b.innerText.replace(/\n/g, ' '), r: r && [r.left, r.top, r.right, r.bottom].map(Math.round) }; });
+          sInfo.c = c.r;
+          if (!c.t || !/말매미 허물/.test(c.t) || !/모은 수 1개/.test(c.t) || !/처음 모은 날/.test(c.t) || !/가장 커요/.test(c.t)) sBad.push('크게 보기 ' + JSON.stringify(c));
+          else if (c.r[1] < 0 || c.r[3] > vp.height + 1 || c.r[0] < 0 || c.r[2] > vp.width) sBad.push('크게 보기 화면 밖 ' + JSON.stringify(c.r));
+          await page.click('.cbC1127[data-cb1127="0"]');
+          const d = await P(() => { const b = document.querySelector('.cbBig1127'); return b && b.innerText.replace(/\n/g, ' '); });
+          if (!d || !/참매미 허물/.test(d) || /처음|모은 수/.test(d)) sBad.push('옛 기록 크게 보기 ' + d);
+          await page.click('.cbBig1127 [data-cbx1127]');
+          if (await P(() => !!document.querySelector('.cbBig1127'))) sBad.push('닫기 안 됨');
+          const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+          if (sv0 && sv1) { const j0 = JSON.parse(sv0), j1 = JSON.parse(sv1); if (JSON.stringify(j0.trk && j0.trk.cs1126) !== JSON.stringify(j1.trk && j1.trk.cs1126) || j0.coins !== j1.coins) sBad.push('탭 열었는데 저장 바뀜'); }
+        }
+        const er = await P(() => window.__dbg.CB1127.err || window.__dbg.CS1126.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`허물 상자 (v1.127) ${tag}: 모은 뒤 도감 탭·4칸·처음 모은 날·모은 수(옛 기록은 비움)·길잡이, ${vp.width > vp.height ? '근처 허물 있으면 허물 찾기 → 도감 닫고 그쪽 보기' : '크게 보기(크기·모은 수·처음 날)·화면 안·가로 넘침 없음·닫기·탭 열어도 저장 그대로'}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
