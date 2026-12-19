@@ -1983,6 +1983,80 @@ try {
 
   // ---------- 12부 (v1.110~): 비 온 뒤 물웅덩이. 11부가 로컬 10분 제한에 가까워(587초) 나눔 ----------
   if (!QUICK && (!PART || PART === 12)) {
+    // v1.114 물고기 떼(연못·강·바다), 강·호수 낚시(던지기 → 입질 → 당기기 → 릴 감기, 너무 빨리 당기면 놓침), 새는 새총으로만(그물로 안 잡힘), 새총 꾹 누르면 확대 조준
+    for (const vp of [{ width: 915, height: 412 }, { width: 390, height: 844 }]) {
+      const fBad = [], fInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+        await closeAll(); await P(() => __dbg.travel('korea')); await sleep(3000); await closeAll(); await P(() => __dbg.setWx('clear', true));
+        // 새총은 모두에게 기본
+        const gad = await P(() => ({ own: !!__dbg.save.home.gad.own.sling, eq: __dbg.save.home.gad.eq }));
+        if (!gad.own || !gad.eq) fBad.push('새총 기본 지급 ' + JSON.stringify(gad));
+        // 물고기 떼
+        await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.FS1120.list.length >= 3; }, null, { timeout: 60000, polling: 400 }).catch(() => {});
+        fInfo.sch = await P(() => __dbg.FS1120.list.map(s => s.sp.id + ':' + s.alive));
+        if (fInfo.sch.length < 3) fBad.push('물고기 떼 ' + fInfo.sch.length);
+        // 연못 가장자리에서 깊은 물을 바라보면 '낚싯대 던지기'
+        const at = await P(() => { const R = __dbg.REG, p = R.pond, Pl = __dbg.player; for (const r1 of [1.5, 3, 5, 8]) for (let a = 0; a < 6.28; a += 0.3) { const x = p.x + Math.sin(a) * (p.r + r1), z = p.z + Math.cos(a) * (p.r + r1); if (!__dbg.isWater(x, z)) { Pl.x = x; Pl.z = z; Pl.yaw = Math.atan2(x - p.x, z - p.z); Pl.pitch = -0.2; return [Math.round(x), Math.round(z)]; } } return null; });
+        await page.waitForFunction(() => /낚싯대/.test(document.querySelector('#act').innerText), null, { timeout: 15000 }).catch(() => {});
+        const a0 = await P(() => document.querySelector('#act').innerText.replace(/\n/g, ' '));
+        if (!/낚싯대/.test(a0)) fBad.push('낚싯대 버튼 ' + a0 + ' @' + JSON.stringify(at));
+        else {
+          await page.click('#act', { force: true });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'wait', null, { timeout: 15000 }).catch(() => {});
+          // 입질 중에 당기면 놓쳐요
+          await P(() => { const R = __dbg.ROD1120; R.nibs = [R.t + 0.05]; R.bt = R.t + 60; });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'nib', null, { timeout: 10000 }).catch(() => {});
+          await P(() => { __dbg.ROD1120.n0 = __dbg.ROD1120.t + 60; __dbg.rodPress1120(); });
+          const e1 = await P(() => ({ on: __dbg.ROD1120.on, early: __dbg.V1120.stat.early }));
+          if (e1.on || e1.early < 1) fBad.push('너무 빨리 당기기 ' + JSON.stringify(e1));
+          await P(() => { __dbg.ROD1120.cool = 0; }); await sleep(800);
+          await page.waitForFunction(() => /낚싯대/.test(document.querySelector('#act').innerText), null, { timeout: 15000 }).catch(() => {});
+          await page.click('#act', { force: true });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'wait', null, { timeout: 15000 }).catch(() => {});
+          await P(() => { const R = __dbg.ROD1120; R.nibs = []; R.bt = R.t + 0.3; });
+          await page.waitForFunction(() => __dbg.ROD1120.st === 'bite', null, { timeout: 15000 }).catch(() => {});
+          await P(() => { __dbg.ROD1120.win = 99; });
+          await page.waitForFunction(() => /당겨/.test(document.querySelector('#act').innerText), null, { timeout: 8000 }).catch(() => {});
+          fInfo.bite = await P(() => ({ st: __dbg.ROD1120.st, sp: __dbg.ROD1120.sp && __dbg.ROD1120.sp.id, act: document.querySelector('#act').innerText.replace(/\n/g, ' ') }));
+          if (fInfo.bite.st !== 'bite' || !/당겨/.test(fInfo.bite.act)) fBad.push('입질 ' + JSON.stringify(fInfo.bite));
+          await page.click('#act', { force: true }); await sleep(500);
+          const mg = await P(() => ({ on: document.querySelector('#mg').classList.contains('on'), rod: !!(__dbg.MG.c && __dbg.MG.c.rod1120), sp: __dbg.MG.c && __dbg.MG.c.sp.id, img: document.querySelector('#mgImg').naturalWidth > 0 }));
+          fInfo.mg = mg; if (!mg.on || !mg.rod) fBad.push('릴 감기 ' + JSON.stringify(mg));
+          await P(() => { if (__dbg.MG.on) { __dbg.MG.on = false; document.querySelector('#mg').classList.remove('on'); } });
+        }
+        // 새: 맞히기 전에는 그물·채로 안 잡혀요
+        const bd = await P(() => { const c = __dbg.cr127.find(c => !c.gone && c.sp.mode === 'bird' && !c.tut); if (!c) return null; c.stun = 0; const cc0 = __dbg.catchChance(c); const n0 = __dbg.V1120.stat.birdNo; __dbg.netCatch(c, null); const n1 = __dbg.V1120.stat.birdNo; c.stun = 3; c.sl135 = 1; const cc1 = __dbg.catchChance(c); c.stun = 0; c.sl135 = 0; return { id: c.sp.id, cc0, cc1, no: n1 - n0, wrap: !!c.wrap }; });
+        fInfo.bird = bd;
+        if (bd && (bd.cc0 !== 0 || bd.cc1 < 0.9 || bd.no !== 1 || bd.wrap)) fBad.push('새 ' + JSON.stringify(bd));
+        // 새총 꾹 → 확대, 놓으면 발사
+        await closeAll(); await P(() => { __dbg.G111.cd = 0; });
+        const gb = await P(() => { const r = document.querySelector('#bGad').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width]; });
+        if (!(gb[2] > 40)) fBad.push('새총 버튼 ' + gb[2]);
+        else {
+          await page.mouse.move(gb[0], gb[1]); await page.mouse.down();
+          await page.waitForFunction(() => __dbg.camera.fov < 45, null, { timeout: 10000 }).catch(() => {});
+          const z1 = await P(() => ({ aim: __dbg.SL1120.aim, fov: +__dbg.camera.fov.toFixed(1), o: getComputedStyle(document.querySelector('#slO1120')).display, act: getComputedStyle(document.querySelector('#act')).visibility }));
+          await page.mouse.up();
+          await page.waitForFunction(() => __dbg.camera.fov > 70, null, { timeout: 10000 }).catch(() => {});
+          const z2 = await P(() => ({ aim: __dbg.SL1120.aim, fov: +__dbg.camera.fov.toFixed(1), fire: __dbg.V1120.stat.slFire }));
+          fInfo.sl = [z1, z2];
+          if (!z1.aim || z1.fov > 45 || z1.o !== 'block' || z1.act !== 'hidden' || z2.aim || z2.fov < 70 || z2.fire < 1) fBad.push('새총 확대 ' + JSON.stringify([z1, z2]));
+        }
+        const er = await P(() => __dbg.V1120.err); if (er) fBad.push('오류 ' + String(er).slice(0, 200));
+        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1') || '{}').v); if (sv !== 13) fBad.push('저장 v ' + sv);
+        const e = errDelta(errs, 0); if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { fBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물고기 떼·낚시·새총 (v1.114) ${tag}: 연못 물고기 떼, 낚싯대 던지기 → 입질엔 기다리기·쑥 들어가면 당겨 → 릴 감기, 새는 새총으로 맞힌 뒤에만 잡힘, 새총 꾹 = 확대 조준`, !fBad.length, fBad.length ? fBad.slice(0, 5).join(' / ') : JSON.stringify(fInfo));
+    }
+  }
+  if (!QUICK && (!PART || PART === 12)) {
     // v1.110 비 온 뒤 물웅덩이 첨벙: 비 오면 웅덩이가 저절로 생김, 길잡이 '물웅덩이 찾기', 밟으면 첨벙(오늘 n/5) → 5번이면 🪙30 ✨1·친구 같이 첨벙, 비 그치고 마르면 없어짐, 저장 v13
     for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
       const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height;
@@ -2508,7 +2582,7 @@ try {
           const d = __dbg; d.stat1290Tick(); const s0 = JSON.parse(JSON.stringify(d.STAT1290));
           d.addCur(25); d.stat1290Tick(); const s1 = JSON.parse(JSON.stringify(d.STAT1290));
           d.save.coins -= 10; d.stat1290Tick(); const s2 = JSON.parse(JSON.stringify(d.STAT1290));
-          const c = d.creaturesNow.find(c => c.sp.mode !== 'beast' && c.sp.mode !== 'bird' && !c.rare && (c.sp.tier || 1) < 3); let got = null; // 희귀 색·★3 이상은 미니게임으로 가서 바로 안 잡힘(가끔 실패하던 원인)
+          const c = d.creaturesNow.find(c => c.sp.mode !== 'beast' && c.sp.mode !== 'bird' && !c.rare && (c.sp.tier || 1) < 3 && !(c.sp.mode === 'swim' && (c.sp.tier || 1) === 2)); let got = null; // 희귀 색·★3 이상은 미니게임으로 가서 바로 안 잡힘(가끔 실패하던 원인). v1.114부터 ★2 물고기도 릴 감기
           if (c) { const t = Math.min(5, Math.max(1, c.sp.tier || 1)); d.gotIt(c, 'swing'); got = { t, before: s0.got[t], after: d.STAT1290.got[t], how: d.STAT1290.how.swing || 0 }; }
           return { cin: s1.coinIn - s0.coinIn, cout: s2.coinOut - s1.coinOut, seen: s0.seen.reduce((a, b) => a + b, 0), got };
         });
