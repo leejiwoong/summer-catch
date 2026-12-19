@@ -152,7 +152,8 @@
 | - | v1.119.0 (`tools/v11190.js`) | 힘겨루기 난이도: MGL1119{n,last,K 0.7,err}, mgLandP1119(tier)(tier≤3이면 null), startMG 감싸 땅 tier>3이면 MG.spd·MG.zw·MG.miss=-1(하트 4). __dbg.MGL1119·MG1119(MG getter)·mgLandP1119·startMG1119·mgTap1119·endMG1119. 저장 변경 없음 |
 | - | v1.120.0 (`tools/v11200.js`) | 세로 폰 줄 정리: LR11200{bag,qi,err}, bagWrap11200(#bagP .bi 버튼 2개+ → .gb11200·.bw11200), renderBag 감싸기+#bagP childList MutationObserver, qiWrap11200(#quest .qi 자식이 .qt·.rw·button 셋이면 .qw11200; CSS @media max-width 560 grid), #quest subtree 관찰. __dbg.LR11200·bagWrap11200·qiWrap11200. 저장 변경 없음 |
 | - | v1.121.0 (`tools/v11210.js`) | 세로 폰 다듬기 2: LR11210{ach,veh,err}, CSS #lr11210s(.achsum ≤560 wrap, #sBody .gi>.vst.vs11210 grid-column, .srow:has(>.seg) ≤560 글 위·버튼 아래), vehWrap11210(#sBody childList 관찰 — 탈것 .tx>.vst를 .gi 자식으로), achMark11210(#achTop 관찰, .as11210). __dbg.LR11210·vehWrap11210·achMark11210. 저장 변경 없음 |
-| 18082 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
+| - | v1.122.0 (`tools/v11220.js`) | 세로 폰 다듬기 3: LR11220{err}, CSS #lr11220s(세로·높은 화면 #catch .cR .row2 sticky, #deco .card max-width calc(100vw - 24px), ≤560 #lcO 알 버튼 세로), lr11220()(잡았다 카드·사육장에 넣기 버튼 위치). __dbg.LR11220·lr11220. 저장 변경 없음 |
+| 18110 | 메인 루프 | `loop()`: 입력 → 생물 → `applyTime()` → 렌더 |
 
 ## 3. 감싼 함수(wrapper) 체인
 
