@@ -3114,7 +3114,8 @@ try {
           v1 = await page.waitForFunction(() => window.__dbg.SG1128.vis, null, { timeout: 4000 }).then(() => vis()).catch(() => null);
         }
         sInfo.c1 = c1 && c1.k; sInfo.v1 = v1 && v1.mode;
-        if (!c1 || c1.k !== 'cham' || !v1 || v1.mode !== 'in' || !/맴맴맴/.test(v1.t) || v1.hit || !v1.inV) sBad.push('앞쪽 말풍선 ' + JSON.stringify({ c1, v1, why: await P(() => window.__dbg.SG1128.hidWhy) }));
+        const sideOk1 = !!v1 && v1.mode === 'edge' && (await P(() => window.__dbg.SG1128.n.side || 0)) > 0; // 가운데가 다 막히면 화면 옆으로(v1.131.1)
+        if (!c1 || c1.k !== 'cham' || !v1 || (v1.mode !== 'in' && !sideOk1) || !/맴맴맴/.test(v1.t) || v1.hit || !v1.inV) sBad.push('앞쪽 말풍선 ' + JSON.stringify({ c1, v1, why: await P(() => window.__dbg.SG1128.hidWhy) }));
         // 오른쪽으로 돌면(나무가 왼쪽) 화면 왼쪽 ◀
         await P(() => { window.__dbg.SG1128.cue = null; window.__dbg.player.yaw -= 1.4; });
         await page.waitForFunction(() => Math.abs(window.__dbg.sgDir1128(window.__dbg.CS1126.list[0]).pan) > 0.5, null, { timeout: 4000 }).catch(() => {});
@@ -3333,7 +3334,8 @@ try {
         const q1 = await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true })); cInfo.q1 = q1 && q1.d;
         if (!q1 || q1.id !== 'cricket' || Math.abs(q1.pan) > 0.2) cBad.push('노래 ' + JSON.stringify(q1));
         const b1 = await page.waitForFunction(() => window.__dbg.CR1131.vis?.mode === 'in', null, { timeout: 4000 }).then(() => bub()).catch(() => bub()); cInfo.b1 = b1.r;
-        if (!b1.on || b1.mode !== 'in' || !/귀뚤귀뚤/.test(b1.t) || b1.hit || !b1.inV) cBad.push('앞 말풍선 ' + JSON.stringify(b1));
+        const sideOk1 = b1.on && b1.mode === 'edge' && (await P(() => window.__dbg.CR1131.n.side || 0)) > 0; // 가운데가 다 막히면 화면 옆으로
+        if (!b1.on || (b1.mode !== 'in' && !sideOk1) || !/귀뚤귀뚤/.test(b1.t) || b1.hit || !b1.inV) cBad.push('앞 말풍선 ' + JSON.stringify(b1));
         // 뒤 / 옆
         await P(() => { window.__dbg.player.yaw += Math.PI; window.__dbg.CR1131.cue = null; });
         await sleep(400); await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));
