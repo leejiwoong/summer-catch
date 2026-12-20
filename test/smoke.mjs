@@ -3813,6 +3813,91 @@ try {
       check(`개미 행렬 노트 (v1.137) ${tag}: 따라가기 전 탭 없음, 다 따라가면 기록(옛 기록 그대로·따라간 수), 도감 개미 탭 4칸·크게 보기(나르는 것·따라간 수·처음 본 날)·개미 행렬 보기, 못 본 칸 힌트, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 개미 행렬 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.138 물웅덩이 나비: 자동 점검에선 저절로 안 나오고, 내 앞 젖은 흙에 나비 무리(이름표 '나비들이 물을 마셔요'·화면 안·버튼과 안 겹침), 날개가 움직임,
+    // (가로 폰) 뛰어가면 놀라 날아감(기록 f) → 다시 돌아옴, 살금살금(Shift+W) 다가가 멈추면 관찰 성공(처음 🪙15·기록 k·c), 길잡이·나비 웅덩이 찾기, 지역 바꾸면 정리
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const pBad = [], pInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height, kind = wide ? 'swallow' : 'blue';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.PD1138.list.length, noAuto: window.__dbg.PD1138.noAuto }));
+        if (auto.n || !auto.noAuto) pBad.push('자동 ' + JSON.stringify(auto));
+        const dist = () => P(() => { const D = window.__dbg, s = D.PD1138.list[0]; return s ? Math.hypot(D.player.x - s.P.x, D.player.z - s.P.z) : -1; });
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.pdSpawn1138({ kind: k, dist: 10, face: 1, force: 1 }); if (!s) return null; D.pdAim1138(s); return { id: s.id, n: s.bs.length }; }, kind);
+        pInfo.sp = sp;
+        if (!sp || sp.n < 2) pBad.push('웅덩이 ' + JSON.stringify(sp));
+        else {
+          const lab = await page.waitForFunction(() => { const D = window.__dbg, l = D.PD1138.lab, el = document.querySelector('#pd1138.on'); if (!l || !el) return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.lab = lab;
+          if (!lab || !/나비들이 물을 마셔요/.test(lab.t) || lab.r[0] < 0 || lab.r[1] < 0 || lab.r[2] > vp.width || lab.r[3] > vp.height) pBad.push('이름표 ' + JSON.stringify(lab));
+          else { const hit = await P(r => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl')]) { if (!q || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, lab.r); if (hit.length) pBad.push('이름표 겹침 ' + hit.join(',')); }
+          // 날개가 움직여요(느린 CI는 게임 시간이 느려서 조금만 바뀌어도 인정)
+          const w0 = await P(() => window.__dbg.PD1138.list[0].bs.map(b => b.wings[0].rotation.z));
+          const w1 = await page.waitForFunction(w0 => { const s = window.__dbg.PD1138.list[0]; return s && s.bs.some((b, i) => Math.abs(b.wings[0].rotation.z - w0[i]) > 0.005) ? true : null; }, w0, { timeout: 15000, polling: 200 }).then(() => true).catch(() => false);
+          if (!w1) pBad.push('날개가 안 움직임');
+          if (wide) {
+            // 뛰어가면 놀라 날아가요
+            await page.keyboard.down('KeyW'); const t0 = Date.now(); let fly = 0; while (Date.now() - t0 < 25000) { fly = await P(() => window.__dbg.PD1138.list[0].fly); if (fly) break; await sleep(100); } await page.keyboard.up('KeyW');
+            const sc = await P(() => ({ f: (window.__dbg.save.trk.pd1138 || {}).f, n: window.__dbg.PD1138.n.scare, done: window.__dbg.PD1138.list[0].done })); pInfo.scare = sc;
+            if (!fly || sc.f !== 1 || sc.n !== 1 || sc.done) pBad.push('놀라기 ' + JSON.stringify(sc));
+            await P(() => { const D = window.__dbg, s = D.PD1138.list[0], p = D.player; s.back = 0; D.pdAim1138(s); });
+            // 돌아오기 시작을 본 뒤 내려앉는 연출(게임 시간 2.2초)은 시간을 당겨 끝까지(느린 CI)
+            const land = await page.waitForFunction(() => { const s = window.__dbg.PD1138.list[0]; return s && !s.fly && s.landT != null ? true : null; }, null, { timeout: 15000, polling: 100 }).then(() => true).catch(() => false);
+            if (!land) pBad.push('돌아오기 시작 안 함');
+            await P(() => { const s = window.__dbg.PD1138.list[0]; if (s.landT != null) s.landT -= 5; });
+            const back = await page.waitForFunction(() => { const s = window.__dbg.PD1138.list[0]; return s && !s.fly && s.landT == null ? true : null; }, null, { timeout: 15000, polling: 200 }).then(() => true).catch(() => false);
+            if (!back) pBad.push('안 돌아옴 ' + JSON.stringify(await P(() => { const s = window.__dbg.PD1138.list[0]; return { fly: s.fly, land: s.landT, back: s.back }; })));
+          }
+          // 살금살금 다가가 멈추기
+          await P(() => { const D = window.__dbg, s = D.PD1138.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z); p.x = s.P.x + Math.sin(a) * 3.3; p.z = s.P.z + Math.cos(a) * 3.3; D.pdAim1138(s); });
+          await closeAll(); await sleep(300);
+          const wary = await page.waitForFunction(() => { const l = window.__dbg.PD1138.lab; return l && l.st === 'wary' ? l.t : null; }, null, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.wary = wary; if (!wary || !/살금살금/.test(wary)) pBad.push('살금살금 이름표 ' + wary);
+          await page.keyboard.down('Shift'); await page.keyboard.down('KeyW'); const t1 = Date.now(); let dd = 9, maxSp = 0;
+          while (Date.now() - t1 < 30000) { const o = await P(() => { const D = window.__dbg, s = D.PD1138.list[0]; return { d: Math.hypot(D.player.x - s.P.x, D.player.z - s.P.z), sp: D.player.speed }; }); dd = o.d; maxSp = Math.max(maxSp, o.sp); if (dd < 2.2) break; await sleep(50); }
+          await page.keyboard.up('KeyW'); await page.keyboard.up('Shift'); pInfo.sneak = [Math.round(dd * 100) / 100, Math.round(maxSp * 100) / 100]; if (!(maxSp > 0.5 && maxSp < 2.2)) pBad.push('살금살금 속도 ' + maxSp);
+          const done = await page.waitForFunction(() => window.__dbg.PD1138.list[0].done ? true : null, null, { timeout: 15000, polling: 200 }).then(() => true).catch(() => false);
+          if (!done) pBad.push('관찰 ' + JSON.stringify(await P(() => { const D = window.__dbg, s = D.PD1138.list[0]; return { d: Math.hypot(D.player.x - s.P.x, D.player.z - s.P.z), hold: s.hold, fly: s.fly, sp: D.player.speed }; })));
+          const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.pd1138; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          const c1 = await P(() => window.__dbg.save.coins); pInfo.rec = rec; pInfo.dc = c1 - c0;
+          if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || c1 - c0 < 15 || (wide ? rec.f !== 1 : rec.f)) pBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+          let lab2 = null;
+          for (let k = 0; k < 15 && !lab2; k++) {
+            lab2 = await page.waitForFunction(() => { const l = window.__dbg.PD1138.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+            if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.PD1138.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 9 ? 4.5 : 3.4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } D.pdAim1138(s); }, k);
+          }
+          pInfo.lab2 = lab2;
+          if (!lab2 || !new RegExp((wide ? '호랑나비' : '부전나비') + ' 물 마시기 ✓').test(lab2)) pBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.PD1138.hudHide, cls: document.querySelector('#pd1138').className, toast: (document.querySelector('#toast') || {}).textContent, why: window.__dbg.PD1138.hidWhy }))));
+          if (wide) {
+            const s2 = await P(() => { const s = window.__dbg.pdSpawn1138({ kind: 'sulphur', dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'pd1138').map(x => x.t + '|' + x.go)); pInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/물웅덩이 나비 1\/2\|pd1138/.test(goal[0])) pBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1127('pd1138'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.PD1138.list.find(q => q.id === id), p = D.player; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) pBad.push('나비 웅덩이 찾기 ' + aim);
+            await P(() => window.__dbg.travel('alps')); await sleep(3000);
+            const left = await P(() => window.__dbg.PD1138.list.length); if (left) pBad.push('지역 바꿔도 남음 ' + left);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.pd1138 ? Object.keys(j.trk.pd1138.k || {}) : null; }); pInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) pBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.PD1138.err); if (er) pBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) pBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { pBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물웅덩이 나비 (v1.138) ${tag}: 자동 점검에선 안 나오고, 내 앞 젖은 흙 나비 무리 이름표(화면 안·버튼과 안 겹침), 날개가 움직임${wide ? ', 뛰면 놀라 날아갔다 돌아옴' : ''}, 살금살금 다가가 멈추면 관찰 성공(처음 🪙15·기록)${wide ? ', 길잡이·나비 웅덩이 찾기·지역 바꾸면 정리' : ''}`, !pBad.length, pBad.length ? pBad.slice(0, 4).join(' / ') : JSON.stringify(pInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
