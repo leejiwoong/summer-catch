@@ -3224,6 +3224,79 @@ try {
       await ctx.close();
       check(`반딧불이 빛 신호 (v1.129) ${tag}: 자동 점검에선 안 뜨고, 밤 10m 안 반딧불이에 '빛으로 인사'(화면 안·버튼과 안 겹침), 깜빡임 → 내 차례, 틀리면 갸웃(기록 없음), 맞히면 대답·코앞으로 옴·기록·처음 🪙30, ${vp.width > vp.height ? '길잡이' : '오늘 두 번째(코인 없음)'}`, !fBad.length, fBad.length ? fBad.slice(0, 4).join(' / ') : JSON.stringify(fInfo));
     }
+  }
+  if (!QUICK && (!PART || PART === 14)) {
+    // v1.130 반딧불이 박자 신호: 빛 신호 3번 뒤(N≥3) 박자 신호(짧게 ●·길게 ▬) → 반딧불이 박자(rshow, 그림 칸 = 박자 수) → 내 차례(rwait),
+    // 전부 짧게 누르면 갸웃(rno, 두 줄: 반딧불이·내 빛, 기록 없음) → 같은 박자(꾹 750ms)로 누르면 대답(rok)·코앞으로 옴·기록 r·처음 🪙30 ✨1 더,
+    // 가로: 신호 중 알림은 미뤘다가 끝나면 보여 줌 · 두 번 틀리면 수 세기로 / 세로: 꾹 누르는 동안 긴 막대가 바로 보임
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const rBad = [], rInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => window.__dbg.setNight(true)); await sleep(800); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.ff1129 = { N: 3, d: '2026-12-19', n: 1, b: 3, f: '2026-12-18' }; D.FF11300.force = 'r'; });
+        const box = () => P(() => { const el = document.querySelector('#ff1129'), r = el.getBoundingClientRect(), F = window.__dbg.FF1129; if (!el.classList.contains('on')) return { st: F.st, on: false };
+          let hit = null; for (const b of document.querySelectorAll('button,[role=button]')) { if (b === el || b.closest('.ov')) continue; const br = b.getBoundingClientRect(); if (br.width < 2 || br.height < 2) continue; const cs = getComputedStyle(b); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none' || cs.pointerEvents === 'none') continue;
+            if (r.left < br.right && br.left < r.right && r.top < br.bottom && br.top < r.bottom) { hit = b.id || b.className; break; } }
+          return { st: F.st, on: true, t: el.textContent, hit, bars: el.querySelectorAll('.dots i').length, longs: el.querySelectorAll('.dots i.l').length, rows: el.querySelectorAll('.dots .fr11300r').length, cur: el.querySelector('.dots i.cur')?.className || '',
+            r: [r.left, r.top, r.right, r.bottom].map(Math.round), inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; });
+        const hold = async (ms, mid) => { const b = await box(); if (!b.on) return null; await page.mouse.move(b.cx, b.cy); await page.mouse.down(); let m = null; if (mid) { await sleep(mid); m = await box(); await sleep(Math.max(0, ms - mid)); } else await sleep(ms); await page.mouse.up(); await sleep(260); return m || true; };
+        const spawn = () => P(() => { const D = window.__dbg; D.player.pitch = 0; const c = D.ffSpawn1129(5); window.__ffc = c; D.FF1129.force = true; D.FF1129.cool = 0; return !!c; });
+        const idle = async () => { let ok = await page.waitForFunction(() => window.__dbg.FF1129.vis?.mode === 'idle', null, { timeout: 9000 }).then(() => true).catch(() => false);
+          if (!ok) { await P(() => { window.__dbg.player.yaw += 1.6; }); await spawn(); ok = await page.waitForFunction(() => window.__dbg.FF1129.vis?.mode === 'idle', null, { timeout: 8000 }).then(() => true).catch(() => false); } return ok; };
+        if (!(await spawn())) rBad.push('반딧불이 못 만듦');
+        if (!(await idle())) rBad.push('인사 버튼 안 뜸 ' + JSON.stringify(await P(() => window.__dbg.FF1129.hidWhy)));
+        // 1차: 전부 짧게 → 갸웃
+        await sleep(400); { const b = await box(); await page.mouse.click(b.cx, b.cy); }
+        const s1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'rshow', null, { timeout: 3000 }).then(() => P(() => ({ seq: window.__dbg.FF11300.seq.join(''), hold: !!window.__ffc.ffHold1129 }))).catch(() => null); rInfo.seq1 = s1 && s1.seq;
+        if (!s1 || !/^(SL|LS)$/.test(s1.seq) || !s1.hold) rBad.push('박자 시작 ' + JSON.stringify({ s1, st: await P(() => window.__dbg.FF1129.st) }));
+        const sh = await page.waitForFunction(() => { const el = document.querySelector('#ff1129'); if (window.__dbg.FF1129.st !== 'rshow' || !el.classList.contains('on') || el.querySelectorAll('.dots i.u').length) return false;
+          const r = el.getBoundingClientRect(); return { bars: el.querySelectorAll('.dots i').length, longs: el.querySelectorAll('.dots i.l').length, inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; }, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+        if (!sh || sh.bars !== 2 || sh.longs !== 1 || !sh.inV) rBad.push('박자 보여 주기 ' + JSON.stringify({ sh, b: await box() }));
+        const w1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'rwait', null, { timeout: 8000 }).then(() => sleep(200)).then(() => box()).catch(() => box());
+        if (!w1.on || w1.st !== 'rwait' || !/내 차례/.test(w1.t) || w1.hit || !w1.inV) rBad.push('내 차례 ' + JSON.stringify(w1));
+        await hold(110); await hold(110);
+        const n1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'rno', null, { timeout: 5000 }).then(() => box()).catch(() => box());
+        if (n1.st !== 'rno' || !/갸웃/.test(n1.t) || n1.rows !== 2 || !n1.inV) rBad.push('틀렸을 때 ' + JSON.stringify({ n1, log: await P(() => window.__dbg.FF11300.log) }));
+        if (await P(() => window.__dbg.save.trk.ff1129.r || window.__dbg.save.trk.ff1129.N !== 3)) rBad.push('틀렸는데 기록');
+        if (vp.width > vp.height) { // 신호 중 알림은 미뤘다가
+          await P(() => { window.__th130 = []; new MutationObserver(() => window.__th130.push(document.querySelector('#toast').textContent)).observe(document.querySelector('#toast'), { childList: true, characterData: true, subtree: true }); window.__dbg.toast('🧪 박자 점검 알림', 2); });
+          if (/박자 점검 알림/.test(await P(() => document.querySelector('#toast').textContent))) rBad.push('신호 중인데 알림이 바로 뜸');
+          const tq = await page.waitForFunction(() => window.__th130.some(x => /박자 점검 알림/.test(x)), null, { timeout: 16000 }).then(() => true).catch(() => false);
+          if (!tq) rBad.push('미룬 알림이 안 뜸 ' + JSON.stringify(await P(() => ({ st: window.__dbg.FF1129.st, q: window.__dbg.FF11300.tq.map(x => x[0]), h: window.__th130.slice(-4) }))));
+        }
+        // 2차: 같은 박자 → 대답
+        const c0 = await P(() => window.__dbg.save.coins), d0 = await P(() => window.__dbg.save.dust);
+        if (!(await idle())) rBad.push('다시 인사 버튼 안 뜸');
+        await sleep(300); { const b = await box(); await page.mouse.click(b.cx, b.cy); }
+        await page.waitForFunction(() => window.__dbg.FF1129.st === 'rwait', null, { timeout: 10000 }).catch(() => {}); await sleep(150);
+        const seq2 = await P(() => window.__dbg.FF11300.seq.slice()); rInfo.seq2 = seq2.join('');
+        for (const k of seq2) { const m = await hold(k === 'L' ? 750 : 110, k === 'L' && vp.width < vp.height ? 600 : 0); if (m && m !== true) { rInfo.cur = m.cur; if (!/\bl\b/.test(m.cur) || !/길게/.test(m.t)) rBad.push('꾹 누르는 중 긴 막대 ' + JSON.stringify(m)); } }
+        const ok = await page.waitForFunction(() => window.__dbg.FF1129.st === 'rok', null, { timeout: 5000 }).then(() => true).catch(() => false);
+        if (!ok) rBad.push('맞혔을 때 ' + JSON.stringify({ st: await P(() => window.__dbg.FF1129.st), seq2, log: await P(() => window.__dbg.FF11300.log), n: await P(() => window.__dbg.FF11300.n) }));
+        const rec = await P(() => JSON.parse(JSON.stringify(window.__dbg.save.trk.ff1129))); rInfo.rec = rec && [rec.N, rec.r, rec.rb];
+        if (!rec || rec.N !== 4 || rec.r !== 1 || rec.rb !== 2) rBad.push('기록 ' + JSON.stringify(rec));
+        const dc = (await P(() => window.__dbg.save.coins)) - c0, dd = (await P(() => window.__dbg.save.dust)) - d0; rInfo.coin = dc; if (dc < 50 || dd < 1) rBad.push('보상 ' + dc + '/' + dd);
+        const near = await page.waitForFunction(() => { const f = window.__dbg.ffFriend1129(window.__ffc); return f && f.on && f.tgt < 1.7 && f.min < f.d0 - 0.3; }, null, { timeout: 14000 }).then(() => true).catch(() => false);
+        if (!near) rBad.push('코앞으로 안 옴 ' + JSON.stringify(await P(() => window.__dbg.ffFriend1129(window.__ffc))));
+        if (vp.width > vp.height) { // 두 번 틀리면 수 세기로
+          await page.waitForFunction(() => window.__dbg.FF1129.st === 'idle', null, { timeout: 8000 }).catch(() => {});
+          const fb = await P(() => { const D = window.__dbg; D.FF11300.force = null; D.FF11300.fail = 2; D.player.yaw += 2.2; const c = D.ffSpawn1129(5); D.FF1129.cool = 0; const r = D.ffStart11300(c); return { r, st: D.FF1129.st, fail: D.FF11300.fail, back: D.FF11300.n.back }; });
+          rInfo.fb = fb.st; if (fb.st !== 'show' || fb.fail !== 0 || fb.back !== 1) rBad.push('두 번 틀린 뒤 ' + JSON.stringify(fb));
+        }
+        const er = await P(() => window.__dbg.FF11300.err || window.__dbg.FF1129.err); if (er) rBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) rBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { rBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`반딧불이 박자 신호 (v1.130) ${tag}: 빛 신호 3번 뒤 박자 신호(짧게·길게 그림 2칸, 버튼과 안 겹침) → 내 차례, 전부 짧게면 갸웃(두 줄·기록 없음), 같은 박자(꾹)면 대답·코앞으로 옴·기록 r·보상, ${vp.width > vp.height ? '신호 중 알림 미루기·두 번 틀리면 수 세기' : '꾹 누르는 동안 긴 막대'}`, !rBad.length, rBad.length ? rBad.slice(0, 4).join(' / ') : JSON.stringify(rInfo));
+    }
   }  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
