@@ -163,7 +163,7 @@ function gx1Blobs(){const m=GX1S.m;if(!m)return;let k=0;
       _gxQ.setFromUnitVectors(_up,_gxN);_gxM.compose(_gxP.set(p.x,gy+0.035,p.z),_gxQ,_gxS.set(s,1,s*0.85));m.setMatrixAt(k,_gxM);GX1S.a.array[k]=st;k++;}}}catch(e){gx1Err(e);}
   m.count=k;GX1.blobs=k;if(k){m.instanceMatrix.needsUpdate=true;GX1S.a.needsUpdate=true;}m.material.uniforms.uK.value=1-nf*0.45;}
 /* 예전 작은 원 그림자(shadowIM) 대신 새 접지 그림자 */
-{updShadows=function(){try{if(typeof shadowIM!=='undefined'&&shadowIM){shadowIM.count=0;}}catch(e){}gx1Blobs();};}
+{updShadows=function(){try{if(typeof shadowIM!=='undefined'&&shadowIM){shadowIM.count=0;}}catch(e){}gx1Blobs();if(typeof fshUpdate==='function'){try{fshUpdate();}catch(e){if(typeof FSH!=='undefined'&&!FSH.err){FSH.err=String(e);console.warn('fish shadow',e);}}}};}
 /* ---- 연결 ---- */
 {const _br=buildRegion;buildRegion=function(id,a){_br.apply(this,arguments);try{GX1.bakeDirty=true;gx1Bake();world.traverse(o=>{if(o.isInstancedMesh&&o.material&&!Array.isArray(o.material))gx1Grass(o.material);});}catch(e){gx1Err(e);}};}
 {const _ux=uxFrame;uxFrame=function(dt){_ux.apply(this,arguments);try{if(GX1.bakeDirty)gx1Bake();}catch(e){gx1Err(e);}};}
