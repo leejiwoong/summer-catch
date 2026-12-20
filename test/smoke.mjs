@@ -3297,7 +3297,80 @@ try {
       await ctx.close();
       check(`반딧불이 박자 신호 (v1.130) ${tag}: 빛 신호 3번 뒤 박자 신호(짧게·길게 그림 2칸, 버튼과 안 겹침) → 내 차례, 전부 짧게면 갸웃(두 줄·기록 없음), 같은 박자(꾹)면 대답·코앞으로 옴·기록 r·보상, ${vp.width > vp.height ? '신호 중 알림 미루기·두 번 틀리면 수 세기' : '꾹 누르는 동안 긴 막대'}`, !rBad.length, rBad.length ? rBad.slice(0, 4).join(' / ') : JSON.stringify(rInfo));
     }
-  }  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
+  }
+  if (!QUICK && (!PART || PART === 14)) {
+    // v1.131 밤 귀뚜라미 소리 따라가기: 자동 점검에선 저절로 안 울고(noAuto), 노래하면 말풍선(앞 = 곤충 위·화면 안·버튼과 안 겹침, 뒤 = '뒤에서'),
+    // 가로: 10m 안에서 뛰면 노래 멈춤(쉿·6초 조용) → 잡으면 기록 N·처음 🪙20 ✨1(살금살금 아님) / 세로: 옆(◀▶) 말풍선, 살금살금 다가가 잡으면 '살금살금 성공'
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const cBad = [], cInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => window.__dbg.setNight(true)); await sleep(800); await closeAll();
+        const bub = () => P(() => { const el = document.querySelector('#cr1131'), r = el.getBoundingClientRect(), C = window.__dbg.CR1131; if (!el.classList.contains('on')) return { on: false, vis: C.vis, why: C.hidWhy };
+          let hit = null; for (const b of document.querySelectorAll('button,[role=button]')) { if (b.closest('.ov')) continue; const br = b.getBoundingClientRect(); if (br.width < 2 || br.height < 2) continue; const cs = getComputedStyle(b); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none' || cs.pointerEvents === 'none') continue;
+            if (r.left < br.right && br.left < r.right && r.top < br.bottom && br.top < r.bottom) { hit = b.id || b.className; break; } }
+          return { on: true, mode: C.vis && C.vis.mode, t: el.textContent, hit, inV: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; });
+        // 다른 노래 곤충은 치우고, 앞 14m에 왕귀뚜라미
+        const mk = d => P(d => { const D = window.__dbg; D.player.pitch = 0; for (const c of [...D.crs()]) if (c.sp && /^(cricket|indkaty|weta)$/.test(c.sp.id)) D.removeCreature(c); const c = D.crSpawn1131('cricket', d); window.__crc = c; return !!c; }, d);
+        if (!(await mk(14))) cBad.push('귀뚜라미 못 만듦');
+        await sleep(1600);
+        if (await P(() => window.__dbg.CR1131.n.song)) cBad.push('자동 점검인데 저절로 울음');
+        const q1 = await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true })); cInfo.q1 = q1 && q1.d;
+        if (!q1 || q1.id !== 'cricket' || Math.abs(q1.pan) > 0.2) cBad.push('노래 ' + JSON.stringify(q1));
+        const b1 = await page.waitForFunction(() => window.__dbg.CR1131.vis?.mode === 'in', null, { timeout: 4000 }).then(() => bub()).catch(() => bub()); cInfo.b1 = b1.r;
+        if (!b1.on || b1.mode !== 'in' || !/귀뚤귀뚤/.test(b1.t) || b1.hit || !b1.inV) cBad.push('앞 말풍선 ' + JSON.stringify(b1));
+        // 뒤 / 옆
+        await P(() => { window.__dbg.player.yaw += Math.PI; window.__dbg.CR1131.cue = null; });
+        await sleep(400); await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));
+        const b2 = await page.waitForFunction(() => window.__dbg.CR1131.vis && window.__dbg.CR1131.vis.mode !== 'in', null, { timeout: 4000 }).then(() => bub()).catch(() => bub());
+        if (!b2.on || b2.mode !== 'back' || !/뒤에서/.test(b2.t) || b2.hit || !b2.inV) cBad.push('뒤 말풍선 ' + JSON.stringify(b2));
+        await P(() => { window.__dbg.player.yaw -= Math.PI / 2; window.__dbg.CR1131.cue = null; });
+        await sleep(400); await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));
+        const b3 = await page.waitForFunction(() => window.__dbg.CR1131.vis?.mode === 'edge', null, { timeout: 4000 }).then(() => bub()).catch(() => bub()); cInfo.b3 = b3.t;
+        if (!b3.on || b3.mode !== 'edge' || !/[◀▶]/.test(b3.t) || b3.hit || !b3.inV) cBad.push('옆 말풍선 ' + JSON.stringify(b3));
+        // 다시 곤충을 바라보고 7m 앞으로
+        await P(() => { const D = window.__dbg, c = window.__crc; D.CR1131.cue = null; const dx = c.pos.x - D.player.x, dz = c.pos.z - D.player.z, d = Math.hypot(dx, dz); D.player.yaw = Math.atan2(-dx, -dz); D.player.pitch = -0.25; D.player.x = c.pos.x - dx / d * 7; D.player.z = c.pos.z - dz / d * 7; });
+        await sleep(500);
+        const q2 = await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));
+        if (!q2 || q2.d > 8) cBad.push('가까이 노래 ' + JSON.stringify(q2));
+        if (await P(() => window.__crc.crHush1131 !== 0)) cBad.push('가까이 들었는데 살금 표시 없음');
+        if (vp.width > vp.height) { // 뛰면 멈춤
+          await page.keyboard.down('KeyW');
+          const hu = await page.waitForFunction(() => window.__dbg.CR1131.n.hush >= 1, null, { timeout: 5000 }).then(() => true).catch(() => false);
+          await page.keyboard.up('KeyW');
+          await page.waitForFunction(() => window.__dbg.CR1131.vis?.hush, null, { timeout: 2000 }).catch(() => {});
+          const hs = await P(() => { const C = window.__dbg.CR1131; return { n: C.n.hush, quiet: C.quiet - performance.now(), h: window.__crc.crHush1131, vis: C.vis, sp: window.__dbg.player.speed, why: C.hidWhy, cue: !!C.cue, hide: C.n.hide }; }); cInfo.hush = hs.n;
+          if (!hu || hs.n !== 1 || hs.quiet < 3000 || hs.h !== 1 || !(hs.vis && hs.vis.hush && /쉿/.test(hs.vis.t))) cBad.push('뛰면 멈춤 ' + JSON.stringify(hs));
+          const s0 = await P(() => window.__dbg.CR1131.n.song); await P(() => { window.__dbg.CR1131.force = true; window.__dbg.CR1131.next = 0; window.__dbg.crTick1131(); });
+          if ((await P(() => window.__dbg.CR1131.n.song)) !== s0) cBad.push('조용한 동안 노래함');
+          await P(() => { window.__dbg.CR1131.force = false; });
+        }
+        // 잡기
+        const c0 = await P(() => [window.__dbg.save.coins, window.__dbg.save.dust || 0]);
+        const gk = await P(() => { const D = window.__dbg, c = window.__crc; if (!c || c.gone) return false; c.rare = false; D.gotIt(c, 'swing'); return true; });
+        if (!gk) cBad.push('잡을 귀뚜라미 없음');
+        await page.waitForFunction(() => { const cn = window.__dbg.cine; if (cn && cn.t > 0.3) cn.skip = true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return window.__dbg.CR1131.n.find >= 1; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
+        const rec = await P(() => { const D = window.__dbg, r = D.save.trk.cr1131; return r ? { N: r.N, n: r.n, s: r.s, b: r.b, last: D.CR1131.last } : null; }); cInfo.rec = rec && [rec.N, rec.s, rec.b];
+        const sneak = vp.width < vp.height;
+        if (!rec || rec.N !== 1 || rec.n !== 1 || rec.s !== (sneak ? 1 : 0) || !(rec.b >= 6) || !/소리를 따라/.test(rec.last || '') || /살금살금 성공/.test(rec.last || '') !== sneak) cBad.push('기록 ' + JSON.stringify(rec));
+        const c1 = await P(() => [window.__dbg.save.coins, window.__dbg.save.dust || 0]); cInfo.coin = c1[0] - c0[0];
+        if (c1[0] - c0[0] < 20 || c1[1] - c0[1] < 1) cBad.push('보상 ' + JSON.stringify([c0, c1]));
+        if (await P(() => window.__dbg.CR1131.tgt === window.__crc)) cBad.push('잡은 뒤에도 따라가는 곤충');
+        const er = await P(() => window.__dbg.CR1131.err); if (er) cBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) cBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { cBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`밤 귀뚜라미 소리 따라가기 (v1.131) ${tag}: 자동 점검에선 안 울고, 노래하면 말풍선(앞·뒤·옆, 화면 안·버튼과 안 겹침), ${vp.width > vp.height ? '10m 안에서 뛰면 노래 멈춤(쉿)' : '살금살금 다가가기'}, 잡으면 기록·처음 🪙20 ✨1`, !cBad.length, cBad.length ? cBad.slice(0, 4).join(' / ') : JSON.stringify(cInfo));
+    }
+  }
+  // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
   if (!QUICK && (!PART || PART === 4)) {
