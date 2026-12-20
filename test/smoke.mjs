@@ -2045,6 +2045,7 @@ try {
           await page.mouse.move(gb[0], gb[1]); await page.mouse.down();
           await page.waitForFunction(() => __dbg.camera.fov < 45, null, { timeout: 10000 }).catch(() => {});
           const z1 = await P(() => ({ aim: __dbg.SL1120.aim, fov: +__dbg.camera.fov.toFixed(1), o: getComputedStyle(document.querySelector('#slO1120')).display, act: getComputedStyle(document.querySelector('#act')).visibility }));
+          await sleep(600); // v1.136: 톡(0.45초 안)은 조준 모드, 꾹 누른 뒤 떼야 발사
           await page.mouse.up();
           await page.waitForFunction(() => __dbg.camera.fov > 70, null, { timeout: 10000 }).catch(() => {});
           const z2 = await P(() => ({ aim: __dbg.SL1120.aim, fov: +__dbg.camera.fov.toFixed(1), fire: __dbg.V1120.stat.slFire }));
@@ -3651,6 +3652,107 @@ try {
       } catch (e) { aBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`개미 행렬 따라가기 (v1.135) ${tag}: 자동 점검에선 안 나오고, 내 앞 땅 개미 행렬 이름표(화면 안·버튼과 안 겹침), 개미가 움직임, 따라 걸으면 개미집 ✓, 두 끝+3/4 따라가면 성공(처음 🪙15·기록)${vp.width > vp.height ? ', 길잡이·개미 행렬 찾기·지역 바꾸면 정리' : ''}`, !aBad.length, aBad.length ? aBad.slice(0, 4).join(' / ') : JSON.stringify(aInfo));
+    }
+  }
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.136 새총 조준 토글·조준하면서 걷기: 왼손 조이스틱으로 걷는 중 🪨 톡 → 조준 모드(확대·발사/✕ 버튼, 걷기 안 끊김), 오른손 끌기 = 확대만큼 느린 조준,
+    // 발사 버튼·🪨 다시 누르기 = 발사, 돌 끼우는 중엔 조준 유지, ✕·Esc = 쏘지 않고 그만두기, G 키는 누르는 동안 확대(WASD로 걷기)·떼면 발사
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1000);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll();
+        await P(() => { const D = window.__dbg; D.setWx('clear', true); D.setNight(false); D.G111.cd = 0; }); await sleep(500); await closeAll();
+        const st = () => P(() => { const D = window.__dbg, S = D.SL1120, f = document.querySelector('#slF1136'), x = document.querySelector('#slX1136'); return { aim: S.aim, id: S.id, tog: D.SL1136.tog, fov: +D.camera.fov.toFixed(1), fire: D.V1120.stat.slFire, f: getComputedStyle(f).display, x: getComputedStyle(x).display, act: getComputedStyle(document.querySelector('#act')).visibility, joy: D.joy1136() }; });
+        const ctr = sel => P(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width]; }, sel);
+        const ready = () => P(() => { window.__dbg.G111.cd = 0; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        const finger = (type, id, x, y) => P(([type, id, x, y]) => { document.querySelector('#touch').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 71, clientX: x, clientY: y, bubbles: true, cancelable: true })); }, [type, id, x, y]);
+        const pos = () => P(() => [window.__dbg.player.x, window.__dbg.player.z]);
+        const movedFrom = (p0, d) => page.waitForFunction(([p0, d]) => { const p = window.__dbg.player; return Math.hypot(p.x - p0[0], p.z - p0[1]) > d ? Math.hypot(p.x - p0[0], p.z - p0[1]) : null; }, [p0, d], { timeout: 15000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        const gb = await ctr('#bGad');
+        if (!(gb[2] > 40)) sBad.push('새총 버튼 ' + gb[2]);
+        else {
+          // 1) 왼손 조이스틱으로 앞으로 걷는 중에 🪨 톡 → 조준 모드, 걷기는 그대로
+          const jx = Math.round(vp.width * 0.16), jy = Math.round(vp.height * 0.72);
+          await finger('pointerdown', 71, jx, jy); await finger('pointermove', 71, jx, jy - 60);
+          const j0 = await P(() => window.__dbg.joy1136());
+          if (j0.id !== 71 || !(j0.y < -0.8)) sBad.push('조이스틱 ' + JSON.stringify(j0));
+          const f0 = (await st()).fire;
+          await page.mouse.click(gb[0], gb[1]);
+          await page.waitForFunction(() => window.__dbg.SL1120.aim && window.__dbg.SL1136.tog && window.__dbg.camera.fov < 45, null, { timeout: 10000, polling: 100 }).catch(() => {});
+          const s1 = await st(); sInfo.tog = s1;
+          if (!s1.aim || !s1.tog || s1.id !== 'tog' || s1.fov > 45 || s1.f !== 'grid' || s1.x !== 'grid' || s1.act !== 'hidden' || s1.fire !== f0) sBad.push('톡 = 조준 모드 ' + JSON.stringify(s1));
+          if (s1.joy.id !== 71 || !(s1.joy.y < -0.8)) sBad.push('조준 시작에 조이스틱 끊김 ' + JSON.stringify(s1.joy));
+          const p0 = await pos(); const mv = await movedFrom(p0, 0.6); const s1b = await st(); sInfo.walk = mv && +mv.toFixed(2);
+          if (mv == null || !s1b.aim) sBad.push('조준 중 걷기 ' + JSON.stringify({ mv, aim: s1b.aim, joy: s1b.joy }));
+          // 발사·취소 버튼: 화면 안, 다른 보이는 버튼과 안 겹침, 48px 이상
+          const lay = await P(() => { const out = [], me = ['slF1136', 'slX1136'].map(i => document.getElementById(i)), R = me.map(e => e.getBoundingClientRect());
+            R.forEach((r, i) => { if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(me[i].id + ' 화면 밖'); if (Math.min(r.width, r.height) < 47.5) out.push(me[i].id + ' 작음 ' + Math.round(r.width)); });
+            for (const q of document.querySelectorAll('button,[role=button]')) { if (me.includes(q) || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+              R.forEach((r, i) => { if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2) out.push(me[i].id + '×' + (q.id || q.className)); }); }
+            return out; });
+          if (lay.length) sBad.push('버튼 자리 ' + lay.join(','));
+          // 2) 오른손으로 화면 끌기 = 조준(확대 중이라 덜 돌아요)
+          const y0 = await P(() => window.__dbg.player.yaw), lx = Math.round(vp.width * 0.62), ly = Math.round(vp.height * 0.4);
+          await finger('pointerdown', 72, lx, ly); await finger('pointermove', 72, lx + 40, ly); await finger('pointerup', 72, lx + 40, ly);
+          const dy = Math.abs((await P(() => window.__dbg.player.yaw)) - y0); sInfo.look = +dy.toFixed(3);
+          if (!(dy > 0.03 && dy < 0.2)) sBad.push('조준 끌기 ' + dy.toFixed(3));
+          const s2 = await st(); if (!s2.aim || s2.joy.id !== 71) sBad.push('끌기 뒤 ' + JSON.stringify(s2));
+          // 3) 발사 버튼 → 발사·확대 풀림, 걷기는 그대로
+          const fb = await ctr('#slF1136');
+          await page.mouse.click(fb[0], fb[1]);
+          await page.waitForFunction(() => !window.__dbg.SL1120.aim && window.__dbg.camera.fov > 70, null, { timeout: 10000, polling: 100 }).catch(() => {});
+          const s3 = await st(); sInfo.fireBtn = { fire: s3.fire - f0, fov: s3.fov };
+          if (s3.aim || s3.fire !== f0 + 1 || s3.fov < 70 || s3.f !== 'none' || s3.x !== 'none' || s3.act === 'hidden') sBad.push('발사 버튼 ' + JSON.stringify(s3));
+          if (s3.joy.id !== 71) sBad.push('발사 뒤 조이스틱 ' + JSON.stringify(s3.joy));
+          await finger('pointerup', 71, jx, jy - 60);
+          const j1 = await P(() => window.__dbg.joy1136()); if (j1.id !== null || j1.y !== 0) sBad.push('조이스틱 놓기 ' + JSON.stringify(j1));
+          // 4) 🪨 톡 → 🪨 다시 톡 = 발사
+          await ready(); await page.mouse.click(gb[0], gb[1]);
+          await page.waitForFunction(() => window.__dbg.SL1136.tog, null, { timeout: 8000, polling: 100 }).catch(() => {});
+          const s4a = await st();
+          await page.mouse.click(gb[0], gb[1]); await sleep(300);
+          const s4 = await st(); sInfo.again = { a: s4a.tog, fire: s4.fire - s3.fire };
+          if (!s4a.tog || s4.aim || s4.fire !== s3.fire + 1) sBad.push('🪨 다시 = 발사 ' + JSON.stringify([s4a, s4]));
+          // 5) 돌 끼우는 중 발사 → 조준 유지, ✕ → 쏘지 않고 그만두기
+          await page.waitForFunction(() => window.__dbg.camera.fov > 70, null, { timeout: 10000, polling: 100 }).catch(() => {});
+          await ready(); await page.mouse.click(gb[0], gb[1]);
+          await page.waitForFunction(() => window.__dbg.SL1136.tog, null, { timeout: 8000, polling: 100 }).catch(() => {});
+          await P(() => { window.__dbg.G111.cd = 5; }); await page.mouse.click(fb[0], fb[1]); await sleep(200);
+          const s5a = await st(); await P(() => { window.__dbg.G111.cd = 0; });
+          if (!s5a.aim || !s5a.tog || s5a.fire !== s4.fire) sBad.push('돌 끼우는 중 ' + JSON.stringify(s5a));
+          const xb = await ctr('#slX1136'); await page.mouse.click(xb[0], xb[1]);
+          await page.waitForFunction(() => !window.__dbg.SL1120.aim && window.__dbg.camera.fov > 70, null, { timeout: 10000, polling: 100 }).catch(() => {});
+          const s5 = await st(); sInfo.cancel = { aim: s5.aim, fire: s5.fire - s4.fire, fov: s5.fov };
+          if (s5.aim || s5.fire !== s4.fire || s5.fov < 70 || s5.f !== 'none') sBad.push('✕ 그만두기 ' + JSON.stringify(s5));
+          if (wide) {
+            // 6) 컴퓨터: 조준 모드에서 Esc = 그만두기, G 키 누르는 동안 확대 + WASD 걷기 → 떼면 발사
+            await ready(); await page.mouse.click(gb[0], gb[1]);
+            await page.waitForFunction(() => window.__dbg.SL1136.tog, null, { timeout: 8000, polling: 100 }).catch(() => {});
+            await page.keyboard.press('Escape'); await sleep(200);
+            const s6a = await st(); if (s6a.aim || s6a.fire !== s5.fire) sBad.push('Esc ' + JSON.stringify(s6a));
+            await page.waitForFunction(() => window.__dbg.camera.fov > 70, null, { timeout: 10000, polling: 100 }).catch(() => {});
+            await ready(); await page.keyboard.down('g');
+            await page.waitForFunction(() => window.__dbg.SL1120.aim && window.__dbg.SL1120.id === 'key' && window.__dbg.camera.fov < 45, null, { timeout: 10000, polling: 100 }).catch(() => {});
+            const s6b = await st(); const p1 = await pos(); await page.keyboard.down('w'); const mk = await movedFrom(p1, 0.6); await page.keyboard.up('w');
+            const s6c = await st(); await page.keyboard.up('g'); await sleep(300); const s6 = await st();
+            sInfo.key = { aim: s6b.aim, id: s6b.id, mv: mk && +mk.toFixed(2), fire: s6.fire - s5.fire };
+            if (!s6b.aim || s6b.id !== 'key' || s6b.f !== 'none' || mk == null || !s6c.aim || s6.aim || s6.fire !== s5.fire + 1) sBad.push('G 키 ' + JSON.stringify([s6b, mk, s6c.aim, s6]));
+          }
+          sInfo.n = await P(() => window.__dbg.SL1136.n);
+        }
+        const er = await P(() => window.__dbg.SL1136.err || window.__dbg.V1120.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
+        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1') || '{}').v); if (sv !== 13) sBad.push('저장 v ' + sv);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`새총 조준 토글·조준하면서 걷기 (v1.136) ${tag}: 걷는 중 🪨 톡 = 조준 모드(걷기 안 끊김·발사/✕ 버튼), 오른손 끌기 조준, 발사 버튼·🪨 다시 = 발사, 돌 끼우는 중 조준 유지, ✕ = 그만두기${wide ? ', Esc·G 키 누르는 동안 WASD 걷기·떼면 발사' : ''}`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
   }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
