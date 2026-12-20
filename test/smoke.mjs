@@ -6987,6 +6987,47 @@ try {
     }, d => !d.length);
     await ctx.close();
   }
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.139 그래픽 고도화 1단계: 땅·물·하늘 셰이더가 세 화질 모두 오류 없이 컴파일, 굽기 그림(접지 그늘·물가) 만들어짐, 노을·아침 시간대 빛(강제) 적용·해제, 접지 그림자 판, 저장 그대로
+    const gBad = [], gInfo = {};
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart'); await sleep(1500);
+      const P = (f, a) => page.evaluate(f, a);
+      const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { window.__dbg.cine.skip = true; } catch (e) { } });
+      await closeAll(); await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll();
+      const n0 = errs.length;
+      const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+      const qs = [];
+      for (let i = 0; i < 3; i++) { await P(() => document.querySelector('#bQ').click()); await sleep(1800); qs.push(await P(() => window.__dbg.QL)); }
+      gInfo.qs = qs;
+      if (new Set(qs).size < 3) gBad.push('화질 3단계 ' + qs.join(','));
+      const g = await P(() => { const D = window.__dbg, G = D.GX1; return G ? { err: G.err, bakes: G.bakes, last: G.lastBake } : null; });
+      gInfo.g = g;
+      if (!g || g.err || !(g.bakes > 0) || !/^korea:\d+/.test(g.last) || +g.last.split(':')[1] < 1) gBad.push('굽기 ' + JSON.stringify(g));
+      const ph = await P(() => { const D = window.__dbg; D.setNight(false); try { D.setWx('clear', true); D.WX.ck = 0; D.WX.rk = 0; D.WX.fk = 0; } catch (e) { } const r = {}; const w1 = D.gfxPhase('dusk'); const f = D.GX1U; r.dusk = { w: w1.dusk, phw: f.phw.value, sunY: +f.sunD.value.y.toFixed(3) };
+        const w2 = D.gfxPhase('dawn'); r.dawn = { w: w2.dawn, phw: f.phw.value }; const w3 = D.gfxPhase('day'); r.day = { w: w3.dawn + w3.dusk, phw: f.phw.value, sunY: +f.sunD.value.y.toFixed(3) }; D.gfxPhase(null); return r; });
+      gInfo.ph = ph;
+      if (!(ph.dusk.w > 0.5 && ph.dusk.phw > 0.5 && ph.dawn.w > 0.5 && ph.day.w === 0 && ph.day.phw === 0 && ph.dusk.sunY < ph.day.sunY)) gBad.push('시간대 ' + JSON.stringify(ph));
+      // 접지 그림자: 30m 안에 땅 위 친구가 있으면 판이 깔려요(15초 안)
+      let bl = null;
+      for (let k = 0; k < 15; k++) { bl = await P(() => { const D = window.__dbg, pl = D.player; const near = D.crs().filter(c => !c.gone && c.mesh && c.mesh.visible && c.sp.mode !== 'swim' && c.sp.mode !== 'fish' && Math.hypot(c.mesh.position.x - pl.x, c.mesh.position.z - pl.z) < 22 && (!c.normal || c.normal.y >= 0.6) && D.heightAt(c.mesh.position.x, c.mesh.position.z) > D.WATER_Y && c.mesh.position.y - D.heightAt(c.mesh.position.x, c.mesh.position.z) < 2).length; return { near, blobs: D.GX1.blobs, im: D.GX1S.m.count }; }); if (bl.near && bl.blobs) break; await sleep(1000); }
+      gInfo.bl = bl;
+      if (bl.near && !bl.blobs) gBad.push('접지 그림자 ' + JSON.stringify(bl));
+      // 밤으로 바꿔도 오류 없음(노을빛을 지나감)
+      await P(() => window.__dbg.setNight(true)); await sleep(1500); await P(() => window.__dbg.setNight(false)); await sleep(1500);
+      const e = errDelta(errs, n0).filter(x => !/favicon/.test(x));
+      if (e.length) gBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      const g2 = await P(() => window.__dbg.GX1.err);
+      if (g2) gBad.push('gx1 ' + g2.slice(0, 300));
+      const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+      try { const a = JSON.parse(sv0), b = JSON.parse(sv1); const diff = CORE.filter(k => k in a && JSON.stringify(a[k]) !== JSON.stringify(b[k])); if (diff.length || b.v !== SAVE_V) gBad.push('저장 ' + diff.join(',') + ' v' + b.v); } catch (x) { gBad.push('저장 읽기 ' + x.message); }
+    } catch (x) { gBad.push('실행 ' + x.message.split('\n')[0]); }
+    check('그래픽 고도화 1단계(땅·물·시간대 빛·접지 그림자, 화질 3단계)', !gBad.length, (gBad.length ? gBad.join(' | ') + ' · ' : '') + JSON.stringify(gInfo).slice(0, 700));
+    await ctx.close();
+  }
 } catch (e) {
   check('테스트 실행', false, e.message.split('\n')[0]);
 } finally {
