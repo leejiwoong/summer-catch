@@ -3338,8 +3338,12 @@ try {
         if (!b1.on || (b1.mode !== 'in' && !sideOk1) || !/귀뚤귀뚤/.test(b1.t) || b1.hit || !b1.inV) cBad.push('앞 말풍선 ' + JSON.stringify(b1));
         // 뒤 / 옆
         await P(() => { window.__dbg.player.yaw += Math.PI; window.__dbg.CR1131.cue = null; });
-        await sleep(400); await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));
-        const b2 = await page.waitForFunction(() => window.__dbg.CR1131.vis && window.__dbg.CR1131.vis.mode !== 'in', null, { timeout: 4000 }).then(() => bub()).catch(() => bub());
+        // 알림이 떠 있으면 자리가 막혀 숨을 수 있어요 → 알림을 닫고 최대 3번 다시 노래
+        let b2 = null;
+        for (let k = 0; k < 3 && !(b2 && b2.on && b2.mode === 'back'); k++) {
+          await sleep(400); await P(() => { document.querySelector('#toast')?.classList.remove('on'); const C = window.__dbg.CR1131; C.cue = null; C.obsT = 0; return window.__dbg.crCue1131({ c: window.__crc, quiet: true }); });
+          b2 = await page.waitForFunction(() => window.__dbg.CR1131.vis && window.__dbg.CR1131.vis.mode !== 'in', null, { timeout: 4000 }).then(() => bub()).catch(() => bub());
+        }
         if (!b2.on || b2.mode !== 'back' || !/뒤에서/.test(b2.t) || b2.hit || !b2.inV) cBad.push('뒤 말풍선 ' + JSON.stringify(b2));
         await P(() => { window.__dbg.player.yaw -= Math.PI / 2; window.__dbg.CR1131.cue = null; });
         await sleep(400); await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));

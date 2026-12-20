@@ -64,12 +64,12 @@ function crShow1131(){const el=$('#cr1131');if(!el)return;try{const q=CR1131.cue
     b.textContent=mode==='back'?(right?`뒤에서 ${w} ▶`:`◀ ${w} 뒤에서`):(right?`${w} ▶`:`◀ ${w}`);sm.textContent=`${right?'오른쪽':'왼쪽'}${mode==='back'?' 뒤':''} · ${dm}m`;
     el.style.left=Math.round(right?innerWidth*0.8:innerWidth*0.2)+'px';el.style.top=Math.round(innerHeight*0.42)+'px';el.dataset.side=right?'r':'l';}
   el.className='on '+mode+(q.hush?' hush':'');let hid=crHit1131(el);
-  if(hid&&mode!=='in'){for(const [fx,fy] of [[0.2,0.55],[0.08,0.42],[0.08,0.55],[0.2,0.3],[0.3,0.42],[0.3,0.62],[0.08,0.66]]){el.style.left=Math.round(el.dataset.side==='r'?innerWidth*(1-fx):innerWidth*fx)+'px';el.style.top=Math.round(innerHeight*fy)+'px';if(!(hid=crHit1131(el)))break;}}
+  if(hid&&mode!=='in'){for(const [fx,fy] of [[0.2,0.55],[0.08,0.42],[0.08,0.55],[0.2,0.3],[0.3,0.42],[0.3,0.62],[0.08,0.66],[0.25,0.5],[0.35,0.5],[0.35,0.36],[0.42,0.62],[0.42,0.3]]){el.style.left=Math.round(el.dataset.side==='r'?innerWidth*(1-fx):innerWidth*fx)+'px';el.style.top=Math.round(innerHeight*fy)+'px';if(!(hid=crHit1131(el)))break;}}
   if(hid&&mode==='in'){const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W2=el.offsetWidth/2+6;for(const [dx,dy] of [[0,-50],[0,50],[0,-90],[0,90],[80,0],[-80,0],[80,50],[-80,50]]){const x=Math.max(W2,Math.min(innerWidth-W2,x0+dx));el.style.left=Math.round(x)+'px';el.style.top=Math.round(y0+dy)+'px';if(!(hid=crHit1131(el)))break;}
     if(hid){const x=Math.max(W2,Math.min(innerWidth-W2,x0));for(const fy of [0.44,0.38,0.52,0.6]){el.style.left=Math.round(x)+'px';el.style.top=Math.round(innerHeight*fy)+'px';if(!(hid=crHit1131(el)))break;}}
     /* 곤충이 화면 가운데(조준점·이름표·알림 근처)면 둘레 자리가 다 막힐 수 있어요 → 곤충 쪽 화면 옆으로, 그래도 막히면 반대쪽 옆으로 */
     if(hid){const s0=sx>=innerWidth/2?'r':'l';mode='edge';el.className='on edge'+(q.hush?' hush':'');CR1131.n.side=(CR1131.n.side||0)+1;
-      for(const side of [s0,s0==='r'?'l':'r']){el.dataset.side=side;for(const [fx,fy] of [[0.2,0.42],[0.2,0.55],[0.08,0.42],[0.08,0.55],[0.2,0.3],[0.3,0.62],[0.08,0.66]]){el.style.left=Math.round(side==='r'?innerWidth*(1-fx):innerWidth*fx)+'px';el.style.top=Math.round(innerHeight*fy)+'px';if(!(hid=crHit1131(el)))break;}if(!hid)break;}}}
+      for(const side of [s0,s0==='r'?'l':'r']){el.dataset.side=side;for(const [fx,fy] of [[0.2,0.42],[0.2,0.55],[0.08,0.42],[0.08,0.55],[0.2,0.3],[0.3,0.62],[0.08,0.66],[0.25,0.5],[0.35,0.5],[0.35,0.36],[0.42,0.62],[0.42,0.3]]){el.style.left=Math.round(side==='r'?innerWidth*(1-fx):innerWidth*fx)+'px';el.style.top=Math.round(innerHeight*fy)+'px';if(!(hid=crHit1131(el)))break;}if(!hid)break;}}}
   if(hid){el.className='';CR1131.vis=null;CR1131.n.hide++;CR1131.hidWhy=CR1131.hit+'@'+mode;return;}
   if(!CR1131.vis||CR1131.vis.mode!==mode){if(mode==='in')CR1131.n.vis++;else if(mode==='edge')CR1131.n.edge++;else CR1131.n.back++;}
   CR1131.vis={mode,t:b.textContent,hush:q.hush};}catch(e){el.className='';crErr1131(e);}}
