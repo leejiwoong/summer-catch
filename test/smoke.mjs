@@ -3755,6 +3755,64 @@ try {
       check(`새총 조준 토글·조준하면서 걷기 (v1.136) ${tag}: 걷는 중 🪨 톡 = 조준 모드(걷기 안 끊김·발사/✕ 버튼), 오른손 끌기 조준, 발사 버튼·🪨 다시 = 발사, 돌 끼우는 중 조준 유지, ✕ = 그만두기${wide ? ', Esc·G 키 누르는 동안 WASD 걷기·떼면 발사' : ''}`, !sBad.length, sBad.length ? sBad.slice(0, 5).join(' / ') : JSON.stringify(sInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.137 개미 행렬 노트: 행렬을 따라가기 전엔 탭 없음, 다 따라가면 기록(옛 기록 그대로·따라간 수), 도감 '🐜 개미' 탭 4칸(본 2·못 본 2),
+    // 크게 보기(나르는 것·따라간 수·처음 본 날)·개미 행렬 보기(그림 속 개미가 움직임), 못 본 칸 힌트, 근처 행렬이면 '개미 행렬 찾기', 길잡이, 탭을 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1137('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="at1137"]')); if (t0) nBad.push('따라가기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1137()); await closeAll();
+        await P(() => { window.__dbg.save.trk.at1135 = { k: { crumb: '2026-12-01' }, c: { crumb: 2 }, N: 2, d: '2000-01-01', n: 2 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.atSpawn1135({ kind: 'seed', dist: 8, face: 1, force: 1 }); if (!s) return null; D.atDone1135(s); return JSON.parse(JSON.stringify(D.save.trk.at1135)); });
+        nInfo.r1 = r1;
+        if (!r1 || r1.k.crumb !== '2026-12-01' || !r1.k.seed || !r1.c || r1.c.seed !== 1 || r1.c.crumb !== 2 || r1.N !== 3) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1137().filter(x => x.k === 'atbook1137').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/개미 노트 2\/4\|dex:at1137/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await P(() => { const D = window.__dbg; D.atClear1135(); D.csStand1126(9); D.atSpawn1135({ kind: 'crumb', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1137('dex:at1137'));
+        const box = await page.waitForFunction(() => { if (!document.querySelector('#dex.on .anIntro')) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.anC1137').length, ok: document.querySelectorAll('.anC1137.ok').length, tab: !!document.querySelector('#dTabs [data-r="at1137"].on'), go: !!document.querySelector('[data-an1137go]'), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await page.click('.anC1137[data-an1137="1"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.anBig1137.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && big.slice(0, 60);
+        if (!big || !/제비꽃 씨앗 나르기/.test(big) || !/따라간 수 1번/.test(big) || !/처음 본 날 \d+월 \d+일/.test(big)) nBad.push('크게 보기 ' + big);
+        const tf0 = await P(() => document.querySelector('.anBig1137 .anA')?.getAttribute('transform'));
+        await page.click('[data-anm1137]');
+        const mv = await page.waitForFunction(t0 => { const a = document.querySelector('.anBig1137.march .anA'); if (!a) return null; const t = a.getAttribute('transform'); return t !== t0 ? t : null; }, tf0, { timeout: 8000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.march = mv; if (!mv) nBad.push('개미 행렬 보기 안 움직임');
+        await page.click('.anC1137[data-an1137="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.anBig1137.no'), m: !!document.querySelector('[data-anm1137]'), raf: window.__dbg.AN1137.raf }));
+        if (!b3.no || b3.m || b3.raf) nBad.push('못 본 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('at1137on'), intro: !!document.querySelector('.anIntro') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="at1137"]')?.click()); await sleep(300);
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1')); if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
+        if (vp.width > vp.height) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-an1137go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.AT1135.list[0], p = D.player; let bd = 1e9, bc = null; s.P.cp.forEach((c, i) => { if (s.vis[i]) return; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; bc = c; } }); const y = Math.atan2(-(bc.x - p.x), -(bc.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05)) nBad.push('개미 행렬 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.AN1137.err || window.__dbg.AT1135.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`개미 행렬 노트 (v1.137) ${tag}: 따라가기 전 탭 없음, 다 따라가면 기록(옛 기록 그대로·따라간 수), 도감 개미 탭 4칸·크게 보기(나르는 것·따라간 수·처음 본 날)·개미 행렬 보기, 못 본 칸 힌트, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 개미 행렬 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
