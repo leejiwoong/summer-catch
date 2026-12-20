@@ -145,6 +145,9 @@ function wbLabel1133(){const el=$('#wb1133');if(!el)return;try{if(!started||paus
   el.querySelector('b').textContent=s.obs?`🕸️ ${K.nm} ✓`:kn&&best.d<7?`🕸️ ${K.nm}`:'✨ 반짝이는 게 있어요';
   el.querySelector('small').textContent=s.obs?(K.rare&&s.prog<1?`그물을 짜는 중 ${Math.round(s.prog*100)}% · `:'')+K.fact:`가까이 가서 살펴봐요 · ${Math.max(1,Math.round(best.d))}m`;
   el.classList.toggle('ob',!!s.obs);el.style.left=Math.round(best.p.x)+'px';el.style.top=Math.round(best.p.y)+'px';el.classList.add('on');
+  /* v1.134.1: 그물이 화면 가장자리에 있으면 이름표가 화면 밖으로 잘렸어요(세로 폰 왼쪽 -45px) → 화면 안으로 당겨요 */
+  {const r0=el.getBoundingClientRect(),hw=r0.width/2,cx=Math.max(hw+4,Math.min(innerWidth-hw-4,best.p.x));if(Math.abs(cx-best.p.x)>0.5){el.style.left=Math.round(cx)+'px';WB1133.clampX=(WB1133.clampX||0)+1;}
+    if(r0.top<4)el.style.top=Math.round(best.p.y+(4-r0.top))+'px';}
   /* 왼쪽 위 지도·하트(#tl)와 알림(#toast)을 가리면 그 아래로 내려요(세로 폰에서 가까이 볼 때 그물 위쪽이 화면 위에 걸려요) */
   {let lr0=el.getBoundingClientRect(),low=0;for(const q of ['#tl','#toast']){const e2=document.querySelector(q);if(!e2)continue;const cs=getComputedStyle(e2);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.05)continue;const r=e2.getBoundingClientRect();if(r.width<2||r.height<2)continue;
     if(lr0.left<r.right&&r.left<lr0.right&&lr0.top<r.bottom&&r.top<lr0.bottom)low=Math.max(low,r.bottom);}
