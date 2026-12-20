@@ -3450,6 +3450,71 @@ try {
       check(`곤충 노래 수첩 (v1.132) ${tag}: 들은 뒤 도감 '노래' 탭·6칸·처음 들은 날·소리 따라 찾은 수·길잡이, 들어 보기(막대 움직임·저장 그대로), 크게 보기(이야기)·못 들은 칸 힌트·화면 안·닫기`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 14)) {
+    // v1.133 숲속 거미줄 관찰: 자동 점검에선 저절로 안 나오고, 나무 옆 거미줄(이름표 '반짝이는 게 있어요'·화면 안·버튼/왼쪽 위와 안 겹침),
+    // 3m 안이면 살펴보기(처음 🪙10·기록 k·N), 산왕거미는 가운데로 달려옴, 그물 짜는 거미는 조금씩 짜다 다 짬, 길잡이·거미줄 찾기, 지역 바꾸면 정리
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const wBad = [], wInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.csClear1126(); D.wbClear1133(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.WB1133.list.length, noAuto: window.__dbg.WB1133.noAuto }));
+        if (auto.n || !auto.noAuto) wBad.push('자동 ' + JSON.stringify(auto));
+        const put = (id, dd) => P(([id, dd]) => { const D = window.__dbg, S = D.WB1133.list.find(q => q.id === id); if (!S) return -1; const p = D.player, a = -S.grp.rotation.y;
+          const nx = -Math.sin(a), nz = Math.cos(a), sg = ((p.x - S.x) * nx + (p.z - S.z) * nz) >= 0 ? 1 : -1; p.x = S.x + nx * sg * dd; p.z = S.z + nz * sg * dd; D.wbAim1133(S); return Math.hypot(p.x - S.x, p.z - S.z); }, [id, dd]);
+        const spawn = k => P(k => { const s = window.__dbg.wbSpawn1133({ kind: k, dist: 8, face: 1, force: 1 }); return s ? s.id : 0; }, k);
+        const c0 = await P(() => window.__dbg.save.coins);
+        const t1 = await spawn('tiger'); await put(t1, 6);
+        const lab = await page.waitForFunction(() => { const D = window.__dbg, l = D.WB1133.lab, el = document.querySelector('#wb1133.on'); if (!l || !el) return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        wInfo.lab = lab;
+        if (!lab || !/반짝이는 게 있어요/.test(lab.t) || lab.r[0] < 0 || lab.r[1] < 0 || lab.r[2] > vp.width || lab.r[3] > vp.height) wBad.push('이름표 ' + JSON.stringify(lab));
+        else { const hit = await P(r => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl')]) { if (!q || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, lab.r); if (hit.length) wBad.push('이름표 겹침 ' + hit.join(',')); }
+        await put(t1, 1.8);
+        const r1 = await page.waitForFunction(() => { const r = window.__dbg.save.trk.wb1133; return r && r.k && r.k.tiger ? JSON.parse(JSON.stringify(r)) : null; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        const c1 = await P(() => window.__dbg.save.coins); wInfo.r1 = r1; wInfo.dc = c1 - c0;
+        if (!r1 || !/^\d{4}-\d{2}-\d{2}$/.test(r1.k.tiger) || r1.N !== 1 || r1.n !== 1 || c1 - c0 < 10) wBad.push('살펴보기 ' + JSON.stringify({ r1, dc: c1 - c0 }));
+        const g1 = await spawn('garden'); await put(g1, 5); await sleep(400);
+        const e0 = await P(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); return s ? Math.hypot(s.sp.position.x, s.sp.position.y) : -1; }, g1);
+        await put(g1, 1.8);
+        const e1 = await page.waitForFunction(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); if (!s || !s.obs) return null; const d = Math.hypot(s.sp.position.x, s.sp.position.y); return d < 0.02 ? d + 0.001 : null; }, g1, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        wInfo.edge = [e0, e1];
+        if (!(e0 > 0.5) || e1 == null) wBad.push('산왕거미 ' + JSON.stringify([e0, e1]));
+        if (vp.width > vp.height) {
+          await P(() => window.__dbg.WB1133.list.forEach(s => { if (!s.obs) s.obs = true; }));
+          const j1 = await P(() => { const s = window.__dbg.wbSpawn1133({ kind: 'joro', dist: 14, force: 1 }); return s ? s.id : 0; });
+          const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'wb1133').map(x => x.t + '|' + x.go)); wInfo.goal = goal;
+          if (!j1 || goal.length !== 1 || !/거미줄 2\/4/.test(goal[0])) wBad.push('길잡이 ' + JSON.stringify(goal));
+          await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1127('wb1133'); });
+          const aim = await P(id => { const D = window.__dbg, s = D.WB1133.list.find(q => q.id === id), p = D.player; const y = Math.atan2(-(s.x - p.x), -(s.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, j1);
+          if (!(aim < 0.05)) wBad.push('거미줄 찾기 ' + aim);
+        }
+        const s1 = await spawn('spin'); await put(s1, 6);
+        await P(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); s.born -= 30; }, s1);
+        const sp0 = await page.waitForFunction(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); if (!s || s.prog <= 0.35 || s.prog >= 1) return null; const dr = s.W.geo.drawRange.count; return dr > s.W.radialV && dr < s.W.total ? { p: s.prog, dr, t: s.W.total } : null; }, s1, { timeout: 10000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        await P(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); s.born -= 200; }, s1);
+        const sp1 = await page.waitForFunction(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); return s && s.prog >= 1 && s.dew.visible ? { spun: window.__dbg.WB1133.n.spun, dr: s.W.geo.drawRange.count, t: s.W.total } : null; }, s1, { timeout: 10000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        wInfo.spin = [sp0, sp1];
+        if (!sp0 || !sp1 || sp1.spun < 1 || sp1.dr < sp1.t) wBad.push('그물 짜기 ' + JSON.stringify([sp0, sp1]));
+        if (vp.width > vp.height) {
+          await P(() => window.__dbg.travel('alps')); await sleep(3000);
+          const left = await P(() => window.__dbg.WB1133.list.length); if (left) wBad.push('지역 바꿔도 남음 ' + left);
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.wb1133 ? Object.keys(j.trk.wb1133.k || {}) : null; }); wInfo.sv = sv;
+        if (!sv || !sv.includes('tiger') || !sv.includes('garden')) wBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.WB1133.err); if (er) wBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) wBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { wBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`숲속 거미줄 관찰 (v1.133) ${tag}: 자동 점검에선 안 나오고, 나무 옆 거미줄 이름표(화면 안·버튼과 안 겹침), 3m 안 살펴보기(처음 🪙10·기록), 산왕거미 가운데로, 그물 짜는 거미가 조금씩 짜서 다 짬${vp.width > vp.height ? ', 길잡이·거미줄 찾기·지역 바꾸면 정리' : ''}`, !wBad.length, wBad.length ? wBad.slice(0, 4).join(' / ') : JSON.stringify(wInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
