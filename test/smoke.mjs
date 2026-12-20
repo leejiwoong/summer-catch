@@ -3174,8 +3174,9 @@ try {
           await P(() => { window.__dbg.FF1129.force = true; });
           const g = await P(() => window.__dbg.goals1129().map(x => x.k)); fInfo.g = g.slice(0, 2);
           if (!g.includes('ff1129')) fBad.push('길잡이 없음 ' + JSON.stringify(g.slice(0, 4)));
-          await P(() => { window.__dbg.player.yaw += 1.2; window.__dbg.goGo1129('ff1129'); });
-          const tt = await P(() => document.querySelector('#toast').textContent); if (!/반딧불이/.test(tt)) fBad.push('길잡이 이동 알림 ' + tt);
+          // 다른 알림(곤충 주간 축제 등)이 바로 덮어쓸 수 있어서, #toast 글 바뀜을 모두 기록해 그중에 반딧불이 안내가 있는지 봐요
+          await P(() => { window.__tl1129 = []; const el = document.querySelector('#toast'); new MutationObserver(() => window.__tl1129.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }); window.__dbg.player.yaw += 1.2; window.__dbg.goGo1129('ff1129'); });
+          const tt = await page.waitForFunction(() => [...(window.__tl1129 || []), document.querySelector('#toast').textContent].some(t => /반딧불이/.test(t)), null, { timeout: 3000 }).then(() => '').catch(() => P(() => JSON.stringify(window.__tl1129 || []))); if (tt) fBad.push('길잡이 이동 알림 ' + tt);
           await page.waitForFunction(() => { const D = window.__dbg, c = window.__ffc; return c && Math.abs(Math.atan2(Math.sin(D.player.yaw - Math.atan2(-(c.pos.x - D.player.x), -(c.pos.z - D.player.z))), 1)) < 0.2; }, null, { timeout: 3000 }).catch(() => fBad.push('길잡이가 반딧불이 쪽을 안 봄'));
           await P(() => { window.__dbg.player.pitch = 0; });
         }
