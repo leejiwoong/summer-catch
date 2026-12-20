@@ -3119,8 +3119,13 @@ try {
         // 오른쪽으로 돌면(나무가 왼쪽) 화면 왼쪽 ◀
         await P(() => { window.__dbg.SG1128.cue = null; window.__dbg.player.yaw -= 1.4; });
         await page.waitForFunction(() => Math.abs(window.__dbg.sgDir1128(window.__dbg.CS1126.list[0]).pan) > 0.5, null, { timeout: 4000 }).catch(() => {});
-        await P(() => window.__dbg.sgCue1128({ quiet: 1 }));
-        const v2 = await page.waitForFunction(() => window.__dbg.SG1128.vis && window.__dbg.SG1128.vis.mode !== 'in', null, { timeout: 5000 }).then(() => vis()).catch(() => vis()); sInfo.v2 = v2 && v2.t;
+        // 카메라는 다음 화면에 돌아서, 울린 그 순간엔 아직 앞(가운데가 막히면 화살표 없는 옆자리)일 수 있어요 → 화살표 ◀ 말풍선이 될 때까지 최대 3번 다시 울려요
+        let v2 = null;
+        for (let k = 0; k < 3 && !(v2 && v2.mode === 'edge' && /^◀/.test(v2.t)); k++) {
+          await P(() => { const D = window.__dbg; D.SG1128.cue = null; D.SG1128.obsT = 0; document.querySelector('#toast')?.classList.remove('on'); return D.sgCue1128({ quiet: 1 }); });
+          v2 = await page.waitForFunction(() => { const v = window.__dbg.SG1128.vis; return v && v.mode === 'edge' && /[◀▶]/.test(v.t); }, null, { timeout: 4000 }).then(() => vis()).catch(() => vis());
+        }
+        sInfo.v2 = v2 && v2.t;
         if (!v2 || v2.mode !== 'edge' || !/^◀/.test(v2.t) || v2.hit || !v2.inV || v2.r[0] > vp.width / 2) sBad.push('옆 말풍선 ' + JSON.stringify(v2));
         // 가까운 허물·날개돋이는 안 울음
         const near = await P(() => { const D = window.__dbg, keep = D.CS1126.list.slice(); D.CS1126.list.length = 0; D.csSpawn1126({ kind: 'mal', dist: 7, force: 1, max: 9 }); D.csSpawn1126({ kind: 'emerge', dist: 25, force: 1, min: 14 }); const pk = D.sgPick1128(); const extra = D.CS1126.list.slice(); D.csClear1126(); keep.forEach(s => D.CS1126.list.push(s)); return { pk: pk && pk.s.k.id, n: extra.length }; });
@@ -3347,7 +3352,7 @@ try {
         if (!b2.on || b2.mode !== 'back' || !/뒤에서/.test(b2.t) || b2.hit || !b2.inV) cBad.push('뒤 말풍선 ' + JSON.stringify(b2));
         await P(() => { window.__dbg.player.yaw -= Math.PI / 2; window.__dbg.CR1131.cue = null; });
         await sleep(400); await P(() => window.__dbg.crCue1131({ c: window.__crc, quiet: true }));
-        const b3 = await page.waitForFunction(() => window.__dbg.CR1131.vis?.mode === 'edge', null, { timeout: 4000 }).then(() => bub()).catch(() => bub()); cInfo.b3 = b3.t;
+        const b3 = await page.waitForFunction(() => window.__dbg.CR1131.vis?.mode === 'edge' && /[◀▶]/.test(window.__dbg.CR1131.vis.t), null, { timeout: 4000 }).then(() => bub()).catch(() => bub()); cInfo.b3 = b3.t;
         if (!b3.on || b3.mode !== 'edge' || !/[◀▶]/.test(b3.t) || b3.hit || !b3.inV) cBad.push('옆 말풍선 ' + JSON.stringify(b3));
         // 다시 곤충을 바라보고 7m 앞으로
         await P(() => { const D = window.__dbg, c = window.__crc; D.CR1131.cue = null; const dx = c.pos.x - D.player.x, dz = c.pos.z - D.player.z, d = Math.hypot(dx, dz); D.player.yaw = Math.atan2(-dx, -dz); D.player.pitch = -0.25; D.player.x = c.pos.x - dx / d * 7; D.player.z = c.pos.z - dz / d * 7; });
