@@ -7028,7 +7028,44 @@ try {
     check('그래픽 고도화 1단계(땅·물·시간대 빛·접지 그림자, 화질 3단계)', !gBad.length, (gBad.length ? gBad.join(' | ') + ' · ' : '') + JSON.stringify(gInfo).slice(0, 700));
     await ctx.close();
   }
-} catch (e) {
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.140 그래픽 고도화 2단계: 그림 스프라이트 바람·둥근 잎 출렁임 셰이더, 지역 환경 입자(나뭇잎·꽃가루 솜털·반딧불·모래 바람·물보라), 생물 그림 재질(광택·날개 반투명)이 세 화질에서 오류 없이 돌고, 저장 그대로
+    const gBad = [], gInfo = {};
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart'); await sleep(1500);
+      const P = (f, a) => page.evaluate(f, a);
+      const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { window.__dbg.cine.skip = true; } catch (e) { } });
+      const clear = () => P(() => { const D = window.__dbg; try { D.setWx('clear', true); D.WX.ck = 0; D.WX.rk = 0; D.WX.fk = 0; D.WX.t = 1e9; } catch (e) { } });
+      await closeAll(); await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await clear();
+      const n0 = errs.length;
+      const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+      const qs = [];
+      for (let i = 0; i < 3; i++) { await P(() => document.querySelector('#bQ').click()); await sleep(1800); qs.push(await P(() => window.__dbg.QL)); }
+      gInfo.qs = qs; await closeAll(); await sleep(800);
+      await P(() => window.__dbg.setNight(false)); await closeAll(); await sleep(2500); await closeAll();
+      const day = await P(() => { try { window.__dbg.gx2Frame(0.016); } catch (e) { } return Object.assign(window.__dbg.gx2Diag(), { t: +window.__dbg.GX2U.t.value.toFixed(1), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(',') }); }); gInfo.day = day;
+      if (!day || day.err || !(day.sw > 0) || !(day.fa > 0) || !(day.leaf > 0) || !(day.fluff > 0) || day.fly !== 0 || !(day.canopy > 0) || !(day.parts > 0)) gBad.push('낮 ' + JSON.stringify(day));
+      await P(() => window.__dbg.setNight(true)); await closeAll(); await sleep(2500); await closeAll();
+      const nt = await P(() => { try { window.__dbg.gx2Frame(0.016); } catch (e) { } return Object.assign(window.__dbg.gx2Diag(), { t: +window.__dbg.GX2U.t.value.toFixed(1), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(',') }); }); gInfo.night = { fly: nt.fly, fluff: nt.fluff, t: nt.t, ov: nt.ov };
+      if (!(nt.fly > 0) || nt.fluff > 0.05) gBad.push('밤 ' + JSON.stringify(nt));
+      await P(() => window.__dbg.setNight(false));
+      await P(() => window.__dbg.travel('desert')); await sleep(3000); await closeAll(); await clear(); await sleep(1500);
+      const ds = await P(() => { try { window.__dbg.gx2Frame(0.016); } catch (e) { } return window.__dbg.gx2Diag(); }); gInfo.desert = { sand: ds.sand, leaf: ds.leaf };
+      if (!(ds.sand > 0) || ds.leaf > 0) gBad.push('사막 ' + JSON.stringify(ds));
+      await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll();
+      const e = errDelta(errs, n0).filter(x => !/favicon/.test(x));
+      if (e.length) gBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      const g2 = await P(() => (window.__dbg.GX2.err || '') + (window.__dbg.GX1.err || ''));
+      if (g2) gBad.push('gx ' + g2.slice(0, 300));
+      const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+      try { const a = JSON.parse(sv0), b = JSON.parse(sv1); const diff = CORE.filter(k => k !== 'zn' && k in a && JSON.stringify(a[k]) !== JSON.stringify(b[k])); if (diff.length || b.v !== SAVE_V) gBad.push('저장 ' + diff.join(',') + ' v' + b.v); } catch (x) { gBad.push('저장 읽기 ' + x.message); }
+    } catch (x) { gBad.push('실행 ' + x.message.split('\n')[0]); }
+    check('그래픽 고도화 2단계(식생 바람·환경 입자·생물 재질, 화질 3단계)', !gBad.length, (gBad.length ? gBad.join(' | ') + ' · ' : '') + JSON.stringify(gInfo).slice(0, 700));
+    await ctx.close();
+  }} catch (e) {
   check('테스트 실행', false, e.message.split('\n')[0]);
 } finally {
   await browser.close(); srv.close();
