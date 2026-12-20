@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -3517,6 +3517,64 @@ try {
       } catch (e) { wBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`숲속 거미줄 관찰 (v1.133) ${tag}: 자동 점검에선 안 나오고, 나무 옆 거미줄 이름표(화면 안·버튼과 안 겹침), 3m 안 살펴보기(처음 🪙10·기록), 산왕거미 가운데로, 그물 짜는 거미가 조금씩 짜서 다 짬${vp.width > vp.height ? ', 길잡이·거미줄 찾기·지역 바꾸면 정리' : ''}`, !wBad.length, wBad.length ? wBad.slice(0, 4).join(' / ') : JSON.stringify(wInfo));
+    }
+  }
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.134 거미줄 노트: 거미줄을 보기 전엔 탭 없음, 살펴보면 본 수 c가 채워지고(옛 기록 그대로), 도감 '🕸️ 거미줄' 탭 4칸(본 2·못 본 2),
+    // 크게 보기(처음 본 날·본 수)·그물 짜는 순서 애니메이션, 근처 거미줄이면 '거미줄 찾기', 길잡이, 탭을 열어도 저장 그대로, 넘침 없음
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.csClear1126(); D.wbClear1133(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1134('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="wb1134"]')); if (t0) nBad.push('보기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1134()); await closeAll();
+        await P(() => { window.__dbg.save.trk.wb1133 = { k: { tiger: '2026-12-01' }, N: 2, d: '2000-01-01', n: 2 }; });
+        await P(() => { const D = window.__dbg, s = D.wbSpawn1133({ kind: 'joro', dist: 8, face: 1, force: 1 }), p = D.player, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); p.x = s.x + dx / d * 1.8; p.z = s.z + dz / d * 1.8; });
+        const r1 = await page.waitForFunction(() => { const r = window.__dbg.save.trk.wb1133; return r && r.k && r.k.joro ? JSON.parse(JSON.stringify(r)) : null; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.r1 = r1;
+        if (!r1 || r1.k.tiger !== '2026-12-01' || !r1.c || r1.c.joro !== 1 || r1.c.tiger || r1.N !== 3) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1134().filter(x => x.k === 'wnbook1134').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/거미줄 노트 2\/4\|dex:wb1134/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await P(() => { const D = window.__dbg; D.wbClear1133(); D.csStand1126(9); D.wbSpawn1133({ kind: 'garden', dist: 12, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1134('dex:wb1134'));
+        const box = await page.waitForFunction(() => { if (!document.querySelector('#dex.on .wnIntro')) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.wnC1134').length, ok: document.querySelectorAll('.wnC1134.ok').length, tab: !!document.querySelector('#dTabs [data-r="wb1134"].on'), go: !!document.querySelector('[data-wn1134go]'), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await page.click('.wnC1134[data-wn1134="1"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.wnBig1134.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && big.slice(0, 60);
+        if (!big || !/무당거미 그물/.test(big) || !/본 수 1번/.test(big) || !/처음 본 날 \d+월 \d+일/.test(big)) nBad.push('크게 보기 ' + big);
+        await page.click('[data-wnd1134]');
+        const dr = await page.waitForFunction(() => { const b = document.querySelector('.wnBig1134.draw'); if (!b) return null; const o = parseFloat(getComputedStyle(b.querySelector('.wnRad')).strokeDashoffset); return o > 0.5 && o < 99.5 ? o : null; }, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.draw = dr; if (dr == null) nBad.push('그물 짜는 순서 안 그려짐');
+        await page.click('.wnC1134[data-wn1134="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.wnBig1134.no'), draw: !!document.querySelector('[data-wnd1134]') }));
+        if (!b3.no || b3.draw) nBad.push('못 본 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('wb1134on'), intro: !!document.querySelector('.wnIntro') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="wb1134"]')?.click()); await sleep(300);
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1')); if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
+        if (vp.width > vp.height) {
+          const y0 = await P(() => { window.__dbg.player.yaw += 2; return window.__dbg.player.yaw; });
+          await page.click('[data-wn1134go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.WB1133.list[0], p = D.player, y = Math.atan2(-(s.x - p.x), -(s.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05)) nBad.push('거미줄 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.WN1134.err || window.__dbg.WB1133.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`거미줄 노트 (v1.134) ${tag}: 보기 전 탭 없음, 살펴보면 본 수 기록(옛 기록 그대로), 도감 거미줄 탭 4칸·크게 보기(처음 본 날·본 수)·그물 짜는 순서, 못 본 칸 힌트, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 거미줄 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
     }
   }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
