@@ -201,7 +201,8 @@ try {
       await sleep(1500);
       if (await page.evaluate(() => document.querySelector('#att').classList.contains('on'))) { await page.click('#bAtt').catch(() => {}); await sleep(800); }
       await page.evaluate(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.FH.delay = 1; });
-      await page.waitForFunction(() => __dbg.FH.on && __dbg.FH.c && !__dbg.FH.c.gone, null, { timeout: 60000 });
+      // 출석·축제 안내 같은 창이 늦게 떠서 게임이 멈추면 도우미가 시작을 못 해요(CI 세 번 60초 시간 초과) → 기다리는 동안 창을 계속 닫고, 실패하면 상태를 기록해요
+      await page.waitForFunction(() => { if (__dbg.FH.on && __dbg.FH.c && !__dbg.FH.c.gone) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); const ov = [...document.querySelectorAll('.ov.on')].filter(o => o.id !== 'start'); window.__fh1 = { on: !!__dbg.FH.on, c: !!__dbg.FH.c, done: __dbg.FH.done, delay: __dbg.FH.delay, ov: ov.map(o => o.id).join(','), cine: !!(__dbg.cine && __dbg.cine.t > 0) }; ov.forEach(o => o.classList.remove('on')); if (__dbg.cine && __dbg.cine.t > 0) __dbg.cine.skip = true; return false; }, null, { timeout: 60000, polling: 500 }).catch(async e => { info.fh = await page.evaluate(() => window.__fh1 || null).catch(() => null); throw e; });
       info.coach = await page.evaluate(() => document.querySelector('#cText').innerText.split('\n')[0]);
       info.target = await page.evaluate(() => __dbg.FH.c.sp.id);
       // 친구 1.4m 앞으로 옮겨 바라보고 잡기 (느린 CI라 걷기 대신 순간 이동)
