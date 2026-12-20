@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.139.0';
+const APP_VER='1.139.1';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -20308,7 +20308,7 @@ function gx1Blobs(){const m=GX1S.m;if(!m)return;let k=0;
       _gxQ.setFromUnitVectors(_up,_gxN);_gxM.compose(_gxP.set(p.x,gy+0.035,p.z),_gxQ,_gxS.set(s,1,s*0.85));m.setMatrixAt(k,_gxM);GX1S.a.array[k]=st;k++;}}}catch(e){gx1Err(e);}
   m.count=k;GX1.blobs=k;if(k){m.instanceMatrix.needsUpdate=true;GX1S.a.needsUpdate=true;}m.material.uniforms.uK.value=1-nf*0.45;}
 /* 예전 작은 원 그림자(shadowIM) 대신 새 접지 그림자 */
-{updShadows=function(){try{if(typeof shadowIM!=='undefined'&&shadowIM){shadowIM.count=0;}}catch(e){}gx1Blobs();};}
+{updShadows=function(){try{if(typeof shadowIM!=='undefined'&&shadowIM){shadowIM.count=0;}}catch(e){}gx1Blobs();if(typeof fshUpdate==='function'){try{fshUpdate();}catch(e){if(typeof FSH!=='undefined'&&!FSH.err){FSH.err=String(e);console.warn('fish shadow',e);}}}};}
 /* ---- 연결 ---- */
 {const _br=buildRegion;buildRegion=function(id,a){_br.apply(this,arguments);try{GX1.bakeDirty=true;gx1Bake();world.traverse(o=>{if(o.isInstancedMesh&&o.material&&!Array.isArray(o.material))gx1Grass(o.material);});}catch(e){gx1Err(e);}};}
 {const _ux=uxFrame;uxFrame=function(dt){_ux.apply(this,arguments);try{if(GX1.bakeDirty)gx1Bake();}catch(e){gx1Err(e);}};}
