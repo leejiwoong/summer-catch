@@ -3943,7 +3943,10 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="at1137"]')?.click()); await sleep(200);
         await P(() => document.querySelector('#dTabs button[data-r="pd1141"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('pd1141on'), intro: !!document.querySelector('.pbIntro') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1')); if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
+        // 탭을 여는 동안 게임의 다른 자동 저장(시간 기록 등)이 끼어들 수 있어요(CI에서 한 번) → 나비 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('pd1138') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
           await P(() => { window.__dbg.player.yaw += 2; });
           await page.click('[data-pb1141go]'); await sleep(400);
