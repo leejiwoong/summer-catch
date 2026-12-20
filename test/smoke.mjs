@@ -3622,10 +3622,17 @@ try {
           const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.at1135; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
           const c1 = await P(() => window.__dbg.save.coins); aInfo.rec = rec; aInfo.dc = c1 - c0;
           if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || c1 - c0 < 15) aBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
-          const lab2 = await page.waitForFunction(k => { const l = window.__dbg.AT1135.lab; return l && l.done ? l.t : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          // 성공 이름표: 먹이 쪽 끝을 보고(방향이 옆이면 화면 밖), 성공 알림·첫 안내 창이 가리면 닫으며 최대 20초 기다려요
+          await P(() => { const D = window.__dbg, s = D.AT1135.list[0], c = s.P.cp[23], c2 = s.P.cp[19], p = D.player; p.x = c2.x; p.z = c2.z; p.yaw = Math.atan2(-(c.x - p.x), -(c.z - p.z)); p.pitch = -0.3; });
+          let lab2 = null;
+          for (let k = 0; k < 20 && !lab2; k++) {
+            lab2 = await page.waitForFunction(() => { const l = window.__dbg.AT1135.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+            if (!lab2) await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); });
+          }
+          if (!lab2) aInfo.lab2why = await P(() => { const D = window.__dbg, s = D.AT1135.list[0], el = document.querySelector('#at1135'); return { done: s && s.done, hide: D.AT1135.hudHide, cls: el && el.className, toast: (document.querySelector('#toast') || {}).textContent, ov: [...document.querySelectorAll('.ov.on')].map(o => o.id) }; });
           aInfo.lab2 = lab2;
           if (vp.width > vp.height) {
-            if (!lab2 || !/과자 부스러기 나르기 ✓/.test(lab2)) aBad.push('성공 이름표 ' + lab2);
+            if (!lab2 || !/과자 부스러기 나르기 ✓/.test(lab2)) aBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(aInfo.lab2why));
             const s2 = await P(() => { const s = window.__dbg.atSpawn1135({ kind: 'seed', dist: 14, force: 1 }); return s ? s.id : 0; });
             const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'at1135').map(x => x.t + '|' + x.go)); aInfo.goal = goal;
             if (!s2 || goal.length !== 1 || !/개미 행렬 1\/2\|at1135/.test(goal[0])) aBad.push('길잡이 ' + JSON.stringify(goal));
