@@ -3577,6 +3577,75 @@ try {
       check(`거미줄 노트 (v1.134) ${tag}: 보기 전 탭 없음, 살펴보면 본 수 기록(옛 기록 그대로), 도감 거미줄 탭 4칸·크게 보기(처음 본 날·본 수)·그물 짜는 순서, 못 본 칸 힌트, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 거미줄 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 15)) {
+    // v1.135 개미 행렬 따라가기: 자동 점검에선 저절로 안 나오고, 내 앞 땅에 개미 행렬(이름표 '개미 행렬이 있어요'·화면 안·버튼/왼쪽 위와 안 겹침), 개미가 움직임,
+    // 행렬을 따라 걸으면 체크포인트·개미집 ✓, 두 끝을 다 보고 3/4 넘게 따라가면 성공(처음 🪙15·기록 k·c), 길잡이·개미 행렬 찾기, 지역 바꾸면 정리
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const aBad = [], aInfo = {}, tag = vp.width + 'x' + vp.height, kind = vp.width > vp.height ? 'crumb' : 'aphid';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.AT1135.list.length, noAuto: window.__dbg.AT1135.noAuto }));
+        if (auto.n || !auto.noAuto) aBad.push('자동 ' + JSON.stringify(auto));
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.atSpawn1135({ kind: k, dist: 7, face: 1, force: 1 }); if (!s) return null; D.atAim1135(s); D.player.pitch = -0.35; return { id: s.id, L: Math.round(s.P.L * 10) / 10, N: s.N }; }, kind);
+        aInfo.sp = sp;
+        if (!sp || sp.N < 16 || !(sp.L > 8)) aBad.push('행렬 ' + JSON.stringify(sp));
+        else {
+          const lab = await page.waitForFunction(() => { const D = window.__dbg, l = D.AT1135.lab, el = document.querySelector('#at1135.on'); if (!l || !el) return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          aInfo.lab = lab;
+          if (!lab || !/개미 행렬이 있어요/.test(lab.t) || lab.r[0] < 0 || lab.r[1] < 0 || lab.r[2] > vp.width || lab.r[3] > vp.height) aBad.push('이름표 ' + JSON.stringify(lab));
+          else { const hit = await P(r => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl')]) { if (!q || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, lab.r); if (hit.length) aBad.push('이름표 겹침 ' + hit.join(',')); }
+          // 개미가 움직여요(느린 CI는 게임 시간이 느려서 조금만 움직여도 인정)
+          const m0 = await P(() => window.__dbg.AT1135.list[0].moved);
+          const m1 = await page.waitForFunction(m0 => { const s = window.__dbg.AT1135.list[0]; return s && s.moved > m0 + 0.01 ? s.moved : null; }, m0, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          aInfo.moved = [m0, m1]; if (m1 == null) aBad.push('개미가 안 움직임 ' + m0);
+          // 행렬을 따라 걸어요(체크포인트 24개)
+          let miss = -1, mid = null;
+          for (let i = 0; i < 24; i++) {
+            await P(i => { const D = window.__dbg, s = D.AT1135.list[0], c = s.P.cp[i]; D.player.x = c.x + 0.8; D.player.z = c.z; }, i);
+            const ok = await page.waitForFunction(i => { const s = window.__dbg.AT1135.list[0]; return s && (s.vis[i] || s.done) ? true : null; }, i, { timeout: 10000, polling: 100 }).then(() => true).catch(() => false);
+            if (!ok) { miss = i; break; }
+            if (await P(() => window.__dbg.AT1135.list[0].done)) { aInfo.doneAt = i; break; }
+            if (i === 12) mid = await P(() => { const s = window.__dbg.AT1135.list[0]; return { vc: s.vc, endN: s.endN, endF: s.endF, done: s.done }; });
+          }
+          aInfo.mid = mid;
+          if (miss >= 0) aBad.push('따라가기 멈춤 ' + miss + ' ' + JSON.stringify(await P(() => { const D = window.__dbg, s = D.AT1135.list[0]; return s ? { vc: s.vc, p: [D.player.x, D.player.z], y: D.camera.position.y } : null; })));
+          if (!mid || mid.vc < 13 || mid.vc >= 24 || !mid.endN || mid.endF || mid.done) aBad.push('중간 ' + JSON.stringify(mid));
+          const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.at1135; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          const c1 = await P(() => window.__dbg.save.coins); aInfo.rec = rec; aInfo.dc = c1 - c0;
+          if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || c1 - c0 < 15) aBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+          const lab2 = await page.waitForFunction(k => { const l = window.__dbg.AT1135.lab; return l && l.done ? l.t : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          aInfo.lab2 = lab2;
+          if (vp.width > vp.height) {
+            if (!lab2 || !/과자 부스러기 나르기 ✓/.test(lab2)) aBad.push('성공 이름표 ' + lab2);
+            const s2 = await P(() => { const s = window.__dbg.atSpawn1135({ kind: 'seed', dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'at1135').map(x => x.t + '|' + x.go)); aInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/개미 행렬 1\/2\|at1135/.test(goal[0])) aBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1127('at1135'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.AT1135.list.find(q => q.id === id), p = D.player; let bd = 1e9, bc = null; s.P.cp.forEach((c, i) => { if (s.vis[i]) return; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; bc = c; } });
+              const y = Math.atan2(-(bc.x - p.x), -(bc.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) aBad.push('개미 행렬 찾기 ' + aim);
+            await P(() => window.__dbg.travel('alps')); await sleep(3000);
+            const left = await P(() => window.__dbg.AT1135.list.length); if (left) aBad.push('지역 바꿔도 남음 ' + left);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.at1135 ? Object.keys(j.trk.at1135.k || {}) : null; }); aInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) aBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.AT1135.err); if (er) aBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) aBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { aBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`개미 행렬 따라가기 (v1.135) ${tag}: 자동 점검에선 안 나오고, 내 앞 땅 개미 행렬 이름표(화면 안·버튼과 안 겹침), 개미가 움직임, 따라 걸으면 개미집 ✓, 두 끝+3/4 따라가면 성공(처음 🪙15·기록)${vp.width > vp.height ? ', 길잡이·개미 행렬 찾기·지역 바꾸면 정리' : ''}`, !aBad.length, aBad.length ? aBad.slice(0, 4).join(' / ') : JSON.stringify(aInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
