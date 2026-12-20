@@ -3873,7 +3873,7 @@ try {
           let lab2 = null;
           for (let k = 0; k < 15 && !lab2; k++) {
             lab2 = await page.waitForFunction(() => { const l = window.__dbg.PD1138.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
-            if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.PD1138.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 9 ? 4.5 : 3.4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } D.pdAim1138(s); }, k);
+            if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.PD1138.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 9 ? 4.5 : 3.4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } D.pdAim1138(s); if (k >= 2) { if (k % 2) p.pitch = Math.max(-1.2, p.pitch - 0.28); else p.yaw += (k % 4 ? -0.4 : 0.4); } }, k);
           }
           pInfo.lab2 = lab2;
           if (!lab2 || !new RegExp((wide ? '호랑나비' : '부전나비') + ' 물 마시기 ✓').test(lab2)) pBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.PD1138.hudHide, cls: document.querySelector('#pd1138').className, toast: (document.querySelector('#toast') || {}).textContent, why: window.__dbg.PD1138.hidWhy }))));
