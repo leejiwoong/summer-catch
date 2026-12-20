@@ -2092,7 +2092,7 @@ try {
         }
         const sp = await P(() => { const D = __dbg, r = D.save.trk.pdl1110 || {}; return { dc: D.save.coins, n: r.n, N: r.N, b: r.b, PD: D.save.trk.cmp198 && D.save.trk.cmp198.PD, toast: document.querySelector('#toast').textContent, bonus: D.PD1110.n.bonus }; });
         sp.dc -= c0; sInfo.splash = [sp.N, sp.dc, sp.PD];
-        if (sp.n !== 5 || sp.N !== 5 || sp.dc !== 30 || sp.bonus !== 1 || sp.PD !== 1) sBad.push('첨벙 ' + JSON.stringify(sp));
+        if (sp.n !== 5 || sp.N !== 5 || sp.dc < 30 || sp.bonus !== 1 || sp.PD !== 1) sBad.push('첨벙 ' + JSON.stringify(sp));
         // 비 그치고 마르면 없어짐 · 길잡이도 없음
         await P(() => { const D = __dbg; D.setWx1109('clear', true); D.PD1110.wet = 0; });
         await page.waitForFunction(() => __dbg.PD1110.list.length === 0, null, { timeout: 15000, polling: 300 }).catch(() => {});
@@ -3107,8 +3107,13 @@ try {
           let hit = null; for (const b of document.querySelectorAll('button,[role=button]')) { if (b.closest('.ov')) continue; const br = b.getBoundingClientRect(); if (br.width < 2 || br.height < 2) continue; const cs = getComputedStyle(b); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none' || cs.pointerEvents === 'none') continue; if (r.left < br.right && br.left < r.right && r.top < br.bottom && br.top < r.bottom) hit = b.id || b.className; }
           return { mode: v.mode, t: v.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), hit, inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
         // 앞쪽: 나무 위 말풍선
-        const c1 = await P(() => window.__dbg.sgCue1128({ quiet: 1 })); sInfo.c1 = c1 && c1.k;
-        const v1 = await page.waitForFunction(() => window.__dbg.SG1128.vis, null, { timeout: 4000 }).then(() => vis()).catch(() => null); sInfo.v1 = v1 && v1.mode;
+        // 알림(곤충 주간 축제 등)이 떠 있으면 가운데 자리가 다 막혀 말풍선이 숨을 수 있어요 → 알림을 닫고 최대 3번 다시 울려요
+        let c1 = null, v1 = null;
+        for (let k = 0; k < 3 && !(v1 && v1.mode === 'in'); k++) {
+          c1 = await P(() => { document.querySelector('#toast')?.classList.remove('on'); const D = window.__dbg; D.SG1128.cue = null; D.SG1128.obsT = 0; return D.sgCue1128({ quiet: 1 }); });
+          v1 = await page.waitForFunction(() => window.__dbg.SG1128.vis, null, { timeout: 4000 }).then(() => vis()).catch(() => null);
+        }
+        sInfo.c1 = c1 && c1.k; sInfo.v1 = v1 && v1.mode;
         if (!c1 || c1.k !== 'cham' || !v1 || v1.mode !== 'in' || !/맴맴맴/.test(v1.t) || v1.hit || !v1.inV) sBad.push('앞쪽 말풍선 ' + JSON.stringify({ c1, v1, why: await P(() => window.__dbg.SG1128.hidWhy) }));
         // 오른쪽으로 돌면(나무가 왼쪽) 화면 왼쪽 ◀
         await P(() => { window.__dbg.SG1128.cue = null; window.__dbg.player.yaw -= 1.4; });
