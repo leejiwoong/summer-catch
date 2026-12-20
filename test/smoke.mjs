@@ -3272,8 +3272,10 @@ try {
         await sleep(400); { const b = await box(); await page.mouse.click(b.cx, b.cy); }
         const s1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'rshow', null, { timeout: 3000 }).then(() => P(() => ({ seq: window.__dbg.FF11300.seq.join(''), hold: !!window.__ffc.ffHold1129 }))).catch(() => null); rInfo.seq1 = s1 && s1.seq;
         if (!s1 || !/^(SL|LS)$/.test(s1.seq) || !s1.hold) rBad.push('박자 시작 ' + JSON.stringify({ s1, st: await P(() => window.__dbg.FF1129.st) }));
-        const sh = await page.waitForFunction(() => { const el = document.querySelector('#ff1129'); if (window.__dbg.FF1129.st !== 'rshow' || !el.classList.contains('on') || el.querySelectorAll('.dots i.u').length) return false;
-          const r = el.getBoundingClientRect(); return { bars: el.querySelectorAll('.dots i').length, longs: el.querySelectorAll('.dots i.l').length, inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; }, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+        // 느린 CI는 한 화면이 길어 '박자를 다 보여 준 순간'을 폴링으로 놓칠 수 있어요 → 말풍선이 바뀔 때마다(MutationObserver) 확인해 기록해요
+        await P(() => { window.__shRec = null; const el = document.querySelector('#ff1129'); const f = () => { if (window.__shRec) return; if (window.__dbg.FF1129.st !== 'rshow' || !el.classList.contains('on') || el.querySelectorAll('.dots i.u').length) return; const n = el.querySelectorAll('.dots i').length; if (!n) return; const r = el.getBoundingClientRect(); window.__shRec = { bars: n, longs: el.querySelectorAll('.dots i.l').length, inV: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; };
+          if (window.__shObs) window.__shObs.disconnect(); window.__shObs = new MutationObserver(f); window.__shObs.observe(el, { subtree: true, childList: true, attributes: true, characterData: true }); f(); });
+        const sh = await page.waitForFunction(() => window.__shRec, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
         if (!sh || sh.bars !== 2 || sh.longs !== 1 || !sh.inV) rBad.push('박자 보여 주기 ' + JSON.stringify({ sh, b: await box() }));
         const w1 = await page.waitForFunction(() => window.__dbg.FF1129.st === 'rwait', null, { timeout: 8000 }).then(() => sleep(200)).then(() => box()).catch(() => box());
         if (!w1.on || w1.st !== 'rwait' || !/내 차례/.test(w1.t) || w1.hit || !w1.inV) rBad.push('내 차례 ' + JSON.stringify(w1));
