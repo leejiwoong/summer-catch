@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.133.0';
+const APP_VER='1.133.1';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -19267,7 +19267,7 @@ function wbSpawn1133(o){o=o||{};try{if(!wbPlaceOk1133()&&!o.force)return null;if
       for(let i=0;i<n;i++){const o1=(i%2?amp:-amp),o0=(i%2?-amp:amp),bx=ca*Rw*0.1+ca*seg*(i+1)+px*o1,by=sa*Rw*0.1+sa*seg*(i+1)+py*o1,ax0=(i===0?x0:ca*Rw*0.1+ca*seg*i+px*o0),ay0=(i===0?y0:sa*Rw*0.1+sa*seg*i+py*o0);
         const m=new T.Mesh(zg,WB_ZIG1133),dl=Math.hypot(bx-ax0,by-ay0);m.scale.set(dl*1.08,Rw*0.026,1);m.position.set((ax0+bx)/2,(ay0+by)/2,0.002);m.rotation.z=Math.atan2(by-ay0,bx-ax0);grp.add(m);}}}
   const sp=wbSpider1133(K);sp.position.set(0,0,0.006);grp.add(sp);
-  const s={id:++WB1133.id,k:K,t,x,y,z,grp,lines,dew,sp,W:W1,R:Rw,born:now,obs:false,shake:-1,run:-1,prog:K.rare?0:1};
+  const s={id:++WB1133.id,k:K,t,x,y,z,grp,lines,dew,sp,W:W1,R:Rw,born:now,obs:false,shake:-1,run:null,prog:K.rare?0:1};
   if(K.edge){const a=Math.PI*0.75+R(-0.25,0.25);s.home=[Math.cos(a)*Rw*0.88,Math.sin(a)*Rw*0.88];sp.position.set(s.home[0],s.home[1],0.006);sp.rotation.z=a+Math.PI/2;}
   if(K.rare){W1.geo.setDrawRange(0,0);dew.visible=false;veil.visible=false;}
   scene.add(grp);WB1133.list.push(s);WB1133.n.spawn++;return s;}catch(e){wbErr1133(e);return null;}}
@@ -19301,7 +19301,7 @@ function wbFrame1133(dt){try{if(!started)return;const ok=wbPlaceOk1133();
       W1.geo.setDrawRange(0,s.prog>=1?tv:cnt);s.sp.position.set(sx,sy,0.006);s.sp.rotation.z=Math.atan2(sy,sx)+Math.PI/2;
       if(s.prog>=1){s.dew.visible=true;s.grp.children.forEach(m=>{m.visible=true;});s.sp.position.set(0,0,0.006);s.sp.rotation.z=0;WB1133.n.spun++;}}
     if(s.shake>=0){const k=now-s.shake;if(k>1.4){s.shake=-1;s.lines.position.z=0;s.dew.position.z=0;}else{const zz=Math.sin(k*28)*0.025*(1-k/1.4);s.lines.position.z=zz;s.dew.position.z=zz;}}
-    if(s.run>=0&&s.home){const k=Math.min(1,(now-s.run)/1.4),e=k*k*(3-2*k);s.sp.position.set(s.home[0]*(1-e),s.home[1]*(1-e),0.006);s.sp.rotation.z=(Math.atan2(s.home[1],s.home[0])+Math.PI/2)*(1-e);if(k>=1)s.run=-1;}
+    if(s.run!=null&&s.home){const k=Math.min(1,(now-s.run)/1.4),e=k*k*(3-2*k);s.sp.position.set(s.home[0]*(1-e),s.home[1]*(1-e),0.006);s.sp.rotation.z=(Math.atan2(s.home[1],s.home[0])+Math.PI/2)*(1-e);if(k>=1)s.run=null;}
     if(!ok||!onG)continue;
     if(!s.obs&&d<WB_SEE1133)wbSee1133(s);}}catch(e){wbErr1133(e);}}
 {const _uf1133=updFx;updFx=function(dt,t){const o=_uf1133.apply(this,arguments);wbFrame1133(dt);return o;};}
