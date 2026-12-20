@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.131.2';
+const APP_VER='1.131.3';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -18806,7 +18806,7 @@ function frStart11300(c,seq){try{const G=FF1129;c=c||G.cand||(ffPick1129()||{}).
   G.st='rshow';G.c=c;G.pos=null;G.obsT=0;G.pat=seq.length;G.taps=0;try{document.getElementById('toast').classList.remove('on');toastT=0;}catch(e){}
   const t=performance.now();F.st0=t;F.t0=t+intro;F.starts=[];let a=0;for(const k of seq){F.starts.push(a);a+=(k==='L'?FR_L11300:FR_S11300)+FR_GAP11300;}F.total=a-FR_GAP11300;
   c.ffHold1129=c.pos.clone();
-  F.played=0;F.lastTick=t;F.hidMs=0;
+  F.played=0;F.lastTick=t;F.hidMs=0;F.allAt=0;
   frText11300();try{ffShow1129();}catch(e){}return {seq:seq.join('')};}catch(e){frErr11300(e);return null;}}
 /* v1.129 시작을 감싸기: 수를 정해 부르면(점검·예전 방식) 그대로, 아니면 가끔 박자 신호 */
 {const _st11300=ffStart1129;ffStart1129=function(c,pat){try{if(!pat&&frWant11300()){const r=frStart11300(c);if(r)return r;}else if(!pat&&FF11300.fail>=2){FF11300.fail=0;FF11300.n.back++;}}catch(e){frErr11300(e);}
@@ -18834,7 +18834,9 @@ function frTick11300(){try{const G=FF1129,F=FF11300,t=performance.now();
     /* 말풍선이 자리를 못 잡아 숨어 있는 동안에는 박자도 멈춰 둬요(못 본 박자를 맞히라고 하지 않게). 3초 넘게 숨으면 그만해요 */
     if(!(el&&el.classList.contains('on'))){F.t0+=dtt;F.hidMs+=dtt;F.n.pause=(F.n.pause||0)+1;if(F.hidMs>3000){ffReset1129('blocked',2500);return;}}
     while(F.played<F.seq.length&&t-F.t0>=F.starts[F.played]){const k=F.seq[F.played++];try{if(typeof v145==='function'&&soundOn)v145([2100,2300],k==='L'?0.9:0.14,{v:0.018,type:'sine',t0:0,a:0.01,r:k==='L'?0.12:0.08});}catch(e){}}
-    if(t-F.t0>F.total+350){G.st='rwait';F.wt0=t;F.inp=[];F.down=0;F.lastUp=0;}}
+    /* v1.131.3: 느린 폰에서 한 화면이 길면 마지막 박자 칸이 그려지기 전에 내 차례로 넘어갈 수 있어요 → 전부 그린 뒤 0.25초는 보여 주고 넘어가요 */
+    if(frShown11300(t)>=F.seq.length&&!F.allAt)F.allAt=t;
+    if(t-F.t0>F.total+350&&F.allAt&&t-F.allAt>=250){G.st='rwait';F.wt0=t;F.inp=[];F.down=0;F.lastUp=0;}}
   if(G.st==='rwait'&&!F.down){if(F.inp.length&&(t-F.lastUp>FR_JUDGE11300||(F.inp.length>=F.seq.length&&t-F.lastUp>FR_JOK11300))){frJudge11300();return;}
     if(!F.inp.length&&t-F.wt0>FR_WAIT11300){F.n.timeout++;ffReset1129('timeout',2500);return;}}
   if(G.st==='rwait'&&F.down&&t-F.down>6000)frEndPress11300(false);
