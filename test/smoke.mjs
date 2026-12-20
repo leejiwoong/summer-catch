@@ -3122,12 +3122,12 @@ try {
         await page.waitForFunction(() => Math.abs(window.__dbg.sgDir1128(window.__dbg.CS1126.list[0]).pan) > 0.5, null, { timeout: 4000 }).catch(() => {});
         // 카메라는 다음 화면에 돌아서, 울린 그 순간엔 아직 앞(가운데가 막히면 화살표 없는 옆자리)일 수 있어요 → 화살표 ◀ 말풍선이 될 때까지 최대 3번 다시 울려요
         let v2 = null;
-        for (let k = 0; k < 3 && !(v2 && v2.mode === 'edge' && /^◀/.test(v2.t)); k++) {
+        for (let k = 0; k < 5 && !(v2 && v2.mode === 'edge' && /^◀/.test(v2.t)); k++) { // v1.133: 느린 CI에서 3번 모두 숨은 적 있어 5번·6초
           await P(() => { const D = window.__dbg; D.SG1128.cue = null; D.SG1128.obsT = 0; document.querySelector('#toast')?.classList.remove('on'); return D.sgCue1128({ quiet: 1 }); });
-          v2 = await page.waitForFunction(() => { const v = window.__dbg.SG1128.vis; return v && v.mode === 'edge' && /[◀▶]/.test(v.t); }, null, { timeout: 4000 }).then(() => vis()).catch(() => vis());
+          v2 = await page.waitForFunction(() => { const v = window.__dbg.SG1128.vis; return v && v.mode === 'edge' && /[◀▶]/.test(v.t); }, null, { timeout: 6000 }).then(() => vis()).catch(() => vis());
         }
         sInfo.v2 = v2 && v2.t;
-        if (!v2 || v2.mode !== 'edge' || !/^◀/.test(v2.t) || v2.hit || !v2.inV || v2.r[0] > vp.width / 2) sBad.push('옆 말풍선 ' + JSON.stringify(v2));
+        if (!v2 || v2.mode !== 'edge' || !/^◀/.test(v2.t) || v2.hit || !v2.inV || v2.r[0] > vp.width / 2) sBad.push('옆 말풍선 ' + JSON.stringify({ v2, why: await P(() => window.__dbg.SG1128.hidWhy), pan: await P(() => window.__dbg.sgDir1128(window.__dbg.CS1126.list[0]).pan) }));
         // 가까운 허물·날개돋이는 안 울음
         const near = await P(() => { const D = window.__dbg, keep = D.CS1126.list.slice(); D.CS1126.list.length = 0; D.csSpawn1126({ kind: 'mal', dist: 7, force: 1, max: 9 }); D.csSpawn1126({ kind: 'emerge', dist: 25, force: 1, min: 14 }); const pk = D.sgPick1128(); const extra = D.CS1126.list.slice(); D.csClear1126(); keep.forEach(s => D.CS1126.list.push(s)); return { pk: pk && pk.s.k.id, n: extra.length }; });
         sInfo.near = near; if (near.pk || near.n < 1) sBad.push('가까운·날개돋이 ' + JSON.stringify(near));
@@ -3483,9 +3483,13 @@ try {
         const g1 = await spawn('garden'); await put(g1, 5); await sleep(400);
         const e0 = await P(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); return s ? Math.hypot(s.sp.position.x, s.sp.position.y) : -1; }, g1);
         await put(g1, 1.8);
+        // 느린 CI(소프트웨어 WebGL)는 게임 시간이 아주 느리게 가요 → 달려오기 시작(run)·조금 움직임을 본 뒤, 남은 달리기는 시간을 당겨 끝까지
+        const eR = await page.waitForFunction(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); if (!s || !s.obs) return null; return s.run != null || Math.hypot(s.sp.position.x, s.sp.position.y) < 0.02 ? { run: s.run != null } : null; }, g1, { timeout: 15000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        const eM = eR ? await page.waitForFunction(([id, e0]) => { const s = window.__dbg.WB1133.list.find(q => q.id === id); const d = Math.hypot(s.sp.position.x, s.sp.position.y); return d < e0 - 0.01 ? d + 0.001 : null; }, [g1, e0], { timeout: 20000, polling: 100 }).then(h => h.jsonValue()).catch(() => null) : null;
+        await P(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); if (s && s.run != null) s.run -= 5; }, g1);
         const e1 = await page.waitForFunction(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); if (!s || !s.obs) return null; const d = Math.hypot(s.sp.position.x, s.sp.position.y); return d < 0.02 ? d + 0.001 : null; }, g1, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
-        wInfo.edge = [e0, e1];
-        if (!(e0 > 0.5) || e1 == null) wBad.push('산왕거미 ' + JSON.stringify([e0, e1]));
+        wInfo.edge = [e0, eR, eM, e1];
+        if (!(e0 > 0.5) || !eR || eM == null || e1 == null) wBad.push('산왕거미 ' + JSON.stringify([e0, eR, eM, e1, await P(id => { const s = window.__dbg.WB1133.list.find(q => q.id === id); return s ? { obs: s.obs, run: s.run, now: window.__dbg.now } : null; }, g1)]));
         if (vp.width > vp.height) {
           await P(() => window.__dbg.WB1133.list.forEach(s => { if (!s.obs) s.obs = true; }));
           const j1 = await P(() => { const s = window.__dbg.wbSpawn1133({ kind: 'joro', dist: 14, force: 1 }); return s ? s.id : 0; });
