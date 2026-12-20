@@ -3392,6 +3392,64 @@ try {
       check(`밤 귀뚜라미 소리 따라가기 (v1.131) ${tag}: 자동 점검에선 안 울고, 노래하면 말풍선(앞·뒤·옆, 화면 안·버튼과 안 겹침), ${vp.width > vp.height ? '10m 안에서 뛰면 노래 멈춤(쉿)' : '살금살금 다가가기'}, 잡으면 기록·처음 🪙20 ✨1`, !cBad.length, cBad.length ? cBad.slice(0, 4).join(' / ') : JSON.stringify(cInfo));
     }
   }
+  if (!QUICK && (!PART || PART === 14)) {
+    // v1.132 곤충 노래 수첩: 노래를 듣기 전엔 탭 없음, 매미(낮)·귀뚜라미(밤) 노래가 울리면 처음 들은 날 h, 소리 따라 찾으면 f·c, 길잡이 '노래 수첩 n/6',
+    // 도감 '🎵 노래' 탭 6칸(들은 2·찾은 1), ▶ 들어 보기 → 막대 움직임(.play)·저장 그대로, 크게 보기(처음 들은 날·이야기)·못 들은 칸 힌트·화면 안·가로 넘침 없음
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => window.__dbg.goGo1127('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => ({ dex: !!document.querySelector('#dex.on'), tab: !!document.querySelector('#dTabs [data-r="sn1132"]') })); await P(() => window.__dbg.closeDex1127()); await closeAll();
+        if (!t0.dex || t0.tab) nBad.push('처음 ' + JSON.stringify(t0));
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.CR1131.noAuto = true; D.csClear1126(); }); await sleep(400);
+        const sg = await P(() => { const D = window.__dbg; const s = D.csSpawn1126({ kind: 'mal', dist: 20, force: 1 }); if (!s) return null; return D.sgCue1132({ s, quiet: 1 }); });
+        await P(() => window.__dbg.setNight(true)); await sleep(400);
+        const cr = await P(() => { const D = window.__dbg; const c = D.crSpawn1131('cricket', 12, 0); if (!c) return null; const r = D.crCue1132({ c, quiet: 1 }); const f = D.crFound1132(c); return { r, f: !!f }; });
+        const rec = await P(() => JSON.parse(JSON.stringify(window.__dbg.save.trk.sn1132 || null)));
+        nInfo.rec = rec;
+        const dre = /^\d{4}-\d{2}-\d{2}$/;
+        if (!sg || sg.k !== 'mal' || !cr || !cr.r || cr.r.id !== 'cricket' || !rec || !dre.test((rec.h || {}).mal || '') || !dre.test((rec.h || {}).cricket || '') || !dre.test((rec.f || {}).cricket || '') || (rec.c || {}).cricket !== 1 || (rec.f || {}).mal || Object.keys(rec.h || {}).length !== 2)
+          nBad.push('기록 ' + JSON.stringify({ sg, cr, rec }));
+        const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'snbook1132').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/노래 수첩 2\/6/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(2500); await closeAll(); await P(() => window.__dbg.goGo1127('dex:sn1132'));
+        await page.waitForFunction(() => !!document.querySelector('#dex.on .snIntro'), null, { timeout: 15000 }).catch(() => {});
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const a = await P(() => ({ cards: document.querySelectorAll('.snC1132').length, ok: document.querySelectorAll('.snC1132.ok').length, got: document.querySelectorAll('.snC1132.got').length, play: document.querySelectorAll('.snC1132 .snP').length,
+          tab: !!document.querySelector('#dTabs [data-r="sn1132"].on'), stat: document.querySelector('#dStat').textContent, sw: document.querySelector('#dGrid').scrollWidth, cw: document.querySelector('#dGrid').clientWidth }));
+        nInfo.a = a;
+        if (a.cards !== 6 || a.ok !== 2 || a.got !== 1 || a.play !== 2 || !a.tab || !/노래 2\/6/.test(a.stat) || a.sw > a.cw + 1) nBad.push('수첩 ' + JSON.stringify(a));
+        await page.click('.snC1132[data-snc="3"] .snP');
+        const pl = await page.waitForFunction(() => { const c = document.querySelector('.snC1132[data-snc="3"]'); return c && c.classList.contains('play') ? window.__dbg.SN1132.n.play : 0; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => 0);
+        nInfo.play = pl; if (pl !== 1) nBad.push('들어 보기 ' + pl);
+        await page.click('.snC1132[data-snc="1"] .snO');
+        await page.waitForFunction(() => { const b = document.querySelector('.snBig1132'); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+        const c = await P(() => { const b = document.querySelector('.snBig1132'), r = b && b.getBoundingClientRect(); return { t: b && b.innerText.replace(/\n/g, ' '), r: r && [r.left, r.top, r.right, r.bottom].map(Math.round), p: !!(b && b.querySelector('[data-snp1132]')) }; });
+        nInfo.c = c.r;
+        if (!c.t || !/말매미/.test(c.t) || !/처음 들은 날/.test(c.t) || !/가장 큰 매미/.test(c.t) || !c.p) nBad.push('크게 보기 ' + JSON.stringify(c));
+        else if (c.r[1] < 0 || c.r[3] > vp.height + 1 || c.r[0] < 0 || c.r[2] > vp.width) nBad.push('크게 보기 화면 밖 ' + JSON.stringify(c.r));
+        await page.click('.snC1132[data-snc="5"] .snO');
+        const d = await P(() => { const b = document.querySelector('.snBig1132'); return b && b.innerText.replace(/\n/g, ' '); });
+        if (!d || !/아직 못 들은 노래/.test(d) || !/뉴질랜드/.test(d) || /들어 보기/.test(d)) nBad.push('못 들은 칸 ' + d);
+        await page.click('.snBig1132 [data-snx1132]');
+        if (await P(() => !!document.querySelector('.snBig1132'))) nBad.push('닫기 안 됨');
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 && sv1) { const j0 = JSON.parse(sv0), j1 = JSON.parse(sv1); if (JSON.stringify(j0.trk && j0.trk.sn1132) !== JSON.stringify(j1.trk && j1.trk.sn1132) || j0.coins !== j1.coins) nBad.push('수첩 열었는데 저장 바뀜'); }
+        const er = await P(() => window.__dbg.SN1132.err || window.__dbg.CR1131.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`곤충 노래 수첩 (v1.132) ${tag}: 들은 뒤 도감 '노래' 탭·6칸·처음 들은 날·소리 따라 찾은 수·길잡이, 들어 보기(막대 움직임·저장 그대로), 크게 보기(이야기)·못 들은 칸 힌트·화면 안·닫기`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
