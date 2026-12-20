@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -3895,6 +3895,66 @@ try {
       } catch (e) { pBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`물웅덩이 나비 (v1.138) ${tag}: 자동 점검에선 안 나오고, 내 앞 젖은 흙 나비 무리 이름표(화면 안·버튼과 안 겹침), 날개가 움직임${wide ? ', 뛰면 놀라 날아갔다 돌아옴' : ''}, 살금살금 다가가 멈추면 관찰 성공(처음 🪙15·기록)${wide ? ', 길잡이·나비 웅덩이 찾기·지역 바꾸면 정리' : ''}`, !pBad.length, pBad.length ? pBad.slice(0, 4).join(' / ') : JSON.stringify(pInfo));
+    }
+  }
+
+  if (!QUICK && (!PART || PART === 16)) {
+    // v1.141 나비 웅덩이 노트: 관찰 전엔 탭 없음, 관찰하면 기록(옛 기록 그대로·관찰 수), 도감 '🦋 웅덩이' 탭 4칸(본 2·못 본 2)·놀라 날아간 수,
+    // 크게 보기(나비 이름·관찰 수·처음 본 날)·날개 펴고 접기(그림 속 날개 움직임), 못 본 칸 힌트, 근처 웅덩이면 '나비 웅덩이 찾기', 길잡이, 탭을 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.PD1138.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1141('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="pd1141"]')); if (t0) nBad.push('관찰 전 탭 있음');
+        await P(() => window.__dbg.closeDex1141()); await closeAll();
+        await P(() => { window.__dbg.save.trk.pd1138 = { k: { sulphur: '2026-12-01' }, c: { sulphur: 2 }, N: 2, d: '2000-01-01', n: 2, f: 3 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.pdSpawn1138({ kind: 'swallow', dist: 8, face: 1, force: 1 }); if (!s) return null; D.pdDone1138(s); return JSON.parse(JSON.stringify(D.save.trk.pd1138)); });
+        nInfo.r1 = r1;
+        if (!r1 || r1.k.sulphur !== '2026-12-01' || !r1.k.swallow || !r1.c || r1.c.swallow !== 1 || r1.c.sulphur !== 2 || r1.N !== 3 || r1.f !== 3) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1141().filter(x => x.k === 'pdbook1141').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/나비 웅덩이 노트 2\/4\|dex:pd1141/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await P(() => { const D = window.__dbg; D.pdClear1138(); D.csStand1126(9); D.pdSpawn1138({ kind: 'blue', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1141('dex:pd1141'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .pbIntro'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.pbC1141').length, ok: document.querySelectorAll('.pbC1141.ok').length, tab: !!document.querySelector('#dTabs [data-r="pd1141"].on'), go: !!document.querySelector('[data-pb1141go]'), f: /놀라 날아간 적 3번/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await page.click('.pbC1141[data-pb1141="0"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.pbBig1141.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && big.slice(0, 60);
+        if (!big || !/호랑나비 물 마시기/.test(big) || !/관찰 1번/.test(big) || !/처음 본 날 \d+월 \d+일/.test(big)) nBad.push('크게 보기 ' + big);
+        await page.click('[data-pbf1141]');
+        const fl = await page.waitForFunction(() => { const b = document.querySelector('.pbBig1141.flap'); if (!b) return null; const w = [...b.querySelectorAll('.pbW')]; if (!w.length) return null; const cs = w.map(e => getComputedStyle(e)); const moving = cs.filter(c => c.transform && c.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(c.transform)).length; return cs[0].animationName === 'pbFlap1141' && moving ? { n: w.length, moving } : null; }, null, { timeout: 8000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.flap = fl; if (!fl) nBad.push('날개 펴고 접기 안 움직임');
+        await page.click('.pbC1141[data-pb1141="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.pbBig1141.no'), m: !!document.querySelector('[data-pbf1141]'), tm: window.__dbg.PB1141.tm, flap: !!document.querySelector('.pbBig1141.flap'), t: (document.querySelector('.pbBig1141.no') || {}).innerText }));
+        if (!b3.no || b3.m || b3.tm || b3.flap || !/보랏빛/.test(b3.t || '')) nBad.push('못 본 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('pd1141on'), intro: !!document.querySelector('.pbIntro') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="at1137"]')?.click()); await sleep(200);
+        await P(() => document.querySelector('#dTabs button[data-r="pd1141"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('pd1141on'), intro: !!document.querySelector('.pbIntro') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1')); if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
+        if (vp.width > vp.height) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-pb1141go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.PD1138.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05)) nBad.push('나비 웅덩이 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.PB1141.err || window.__dbg.PD1138.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`나비 웅덩이 노트 (v1.141) ${tag}: 관찰 전 탭 없음, 관찰하면 기록(옛 기록 그대로·관찰 수), 도감 웅덩이 탭 4칸·놀라 날아간 수·크게 보기(나비·관찰 수·처음 본 날)·날개 펴고 접기, 못 본 칸 힌트, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 나비 웅덩이 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
     }
   }
 
