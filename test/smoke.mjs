@@ -526,12 +526,12 @@ try {
         await closeAll();
         await P(() => { const s = __dbg.save; s.gear.own.bino = 1; s.tips.bino134 = 1; localStorage.removeItem(__dbg.phKey184()); });
         // 시작 직후 연출 등으로 paused()면 쌍안경이 안 들려요 → 들릴 때까지 다시
-        await page.waitForFunction(() => { if (document.body.classList.contains('bino134')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.binoOn134(); return false; }, null, { timeout: 45000, polling: 700 }).catch(() => {});
+        await page.waitForFunction(() => { if (document.body.classList.contains('bino134')) return true; const s = __dbg.save; s.gear = s.gear || {}; s.gear.own = s.gear.own || {}; s.gear.own.bino = s.gear.own.bino || 1; s.tips.bino134 = 1; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); if (__dbg.cine) __dbg.cine.skip = true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const r = __dbg.binoOn134(); window.__bw184 = { r, n: ((window.__bw184 || {}).n || 0) + 1, own: s.gear.own.bino, why: typeof __dbg.binoWhy134 === 'function' ? __dbg.binoWhy134() : '?', toast: document.querySelector('#toast').textContent.slice(0, 40), ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(',') }; return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
         await sleep(600);
         const b0 = await P(() => { const b = document.querySelector('#binoP'), r = b.getBoundingClientRect(), x = document.querySelector('#binoX').getBoundingClientRect(); const ov = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
           return { bino: document.body.classList.contains('bino134'), disp: getComputedStyle(b).display, w: b.offsetWidth, h: b.offsetHeight, x: r.x + r.width / 2, y: r.y + r.height / 2, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, ovX: ov(r, x), aud: __dbg.hudBtnAudit1700().bad, hud: __dbg.hudAudit1220 ? __dbg.hudAudit1220().bad : [], hit: (document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) || {}).closest?.('#binoP') ? 1 : 0 }; });
         zInfo.btn = { w: b0.w, h: b0.h, in: b0.in, hit: b0.hit };
-        if (!b0.bino || b0.disp === 'none' || b0.w < 48 || b0.h < 48 || !b0.in || b0.ovX || b0.aud.length || (b0.hud || []).length || !b0.hit) zBad.push('사진 버튼 ' + JSON.stringify(b0));
+        if (!b0.bino || b0.disp === 'none' || b0.w < 48 || b0.h < 48 || !b0.in || b0.ovX || b0.aud.length || (b0.hud || []).length || !b0.hit) zBad.push('사진 버튼 ' + JSON.stringify(b0) + ' 켜기 ' + JSON.stringify(await P(() => window.__bw184 || null)));
         // 찰칵: 버튼을 눌러요(느린 PC는 다음 화면이 그려질 때 찍혀요)
         await page.mouse.click(b0.x, b0.y);
         await page.waitForFunction(() => __dbg.PH184.shots >= 1 || __dbg.PH184.blank || __dbg.PH184.err, null, { timeout: 30000 }).catch(() => {});
