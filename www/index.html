@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.144.0';
+const APP_VER='1.144.1';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -20103,6 +20103,9 @@ function pdLabel1138(){const el=$('#pd1138');if(!el)return;try{if(!started||paus
   const vis=q=>{const e2=document.querySelector(q);if(!e2)return null;const cs=getComputedStyle(e2);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.05)return null;const r=e2.getBoundingClientRect();return r.width>1&&r.height>1?r:null;};
   const hit=(a,r)=>a.left<r.right&&r.left<a.right&&a.top<r.bottom&&r.top<a.bottom;
   /* 곤충 이름표(#tlabel, '살금살금 더 가까이')와 겹치면 그 위로 올려요 */
+  /* v1.144.1: 겹치면 화면의 빈자리로 옮겨요(lbPlace1144, 세로 폰 '성공 이름표가 곤충 이름표에 가려 숨김 h5' 고침). 없으면 예전 방식 */
+  if(typeof lbPlace1144==='function'){const pr=lbPlace1144(el);if(!pr.ok){PD1138.hudHide++;PD1138.hidWhy='p:'+pr.why;return pdHide1138(el);}if(pr.moved)PD1138.moved++;
+    PD1138.lab={id:s.id,st,done:s.done,t:el.querySelector('b').textContent,s:el.querySelector('small').textContent};return;}
   {const tr=vis('#tlabel'),lr0=el.getBoundingClientRect();if(tr&&hit(lr0,tr)){el.style.top=Math.round(tr.top-2)+'px';PD1138.up=(PD1138.up||0)+1;if(el.getBoundingClientRect().top<4){PD1138.hudHide++;PD1138.hidWhy='h1';return pdHide1138(el);}}}
   {let lr0=el.getBoundingClientRect(),low=0;for(const q of ['#tl','#toast']){const r=vis(q);if(r&&hit(lr0,r))low=Math.max(low,r.bottom);}
     if(low){const top=Math.round(low+lr0.height+14);if(top>innerHeight*0.8){PD1138.hudHide++;PD1138.hidWhy='h2';return pdHide1138(el);}el.style.top=top+'px';PD1138.moved++;lr0=el.getBoundingClientRect();
@@ -21165,6 +21168,27 @@ const _dfV1144=new T.Vector3();
 function dfNear1144(o){o=o||{};let b=null,bd=1e9;for(const s of DF1144.list){if(o.undone&&s.done)continue;const d=Math.hypot(s.P.x-player.x,s.P.z-player.z);if(d<bd){bd=d;b=s;}}return b?{s:b,d:bd}:null;}
 function dfScr1144(s,h){_dfV1144.set(s.P.x,s.P.y+(h||0.9),s.P.z).project(camera);if(_dfV1144.z>1||_dfV1144.z<-1)return null;
   const x=(_dfV1144.x+1)/2*innerWidth,y=(1-_dfV1144.y)/2*innerHeight;if(x<10||x>innerWidth-10||y<30||y>innerHeight-10)return null;return {x,y};}
+/* v1.144.1 이름표 빈자리 찾기(여러 이름표가 같이 씁니다): 버튼·지도·알림·곤충 이름표·다른 이름표·조이스틱과 겹치면 그것들의 위·아래·옆 끝 자리 중
+   아무것도 안 가리는 가장 가까운 곳으로 옮겨요(1차 o.extra도 피함, 2차 extra 없이, 3차 곤충 이름표는 가려도 됨). 못 찾으면 제자리로 돌리고 ok:0.
+   이름표는 width:max-content여야 해요(화면 끝에서 폭이 줄면 후보가 다 탈락). */
+const LB_OBS1144=['#tl','#toast','#tlabel','#ws1142.on','#pd1138.on','#df1144.on','#joy'];
+function lbPlace1144(el,o){o=o||{};
+  const vis=q=>{const e2=document.querySelector(q);if(!e2||e2===el)return null;const cs=getComputedStyle(e2);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.05)return null;const r=e2.getBoundingClientRect();return r.width>1&&r.height>1?r:null;};
+  const hit=(a,r)=>a.left<r.right&&r.left<a.right&&a.top<r.bottom&&r.top<a.bottom;
+  let lr=el.getBoundingClientRect();const obs=[];
+  for(const b of document.querySelectorAll('button,[role=button]')){if(b===el||el.contains(b)||b.closest('.ov'))continue;const br=b.getBoundingClientRect();if(br.width<2||br.height<2)continue;const cs=getComputedStyle(b);if(cs.visibility==='hidden'||+cs.opacity===0||cs.display==='none'||cs.pointerEvents==='none')continue;obs.push({r:br,n:b.id||b.className});}
+  for(const q of LB_OBS1144){const x=vis(q);if(x)obs.push({r:x,n:q});}
+  const ex=(o.extra||[]).filter(z=>z&&z.r);const all=obs.concat(ex);
+  const w=all.find(z=>hit(lr,z.r));if(!w&&lr.top>=2&&lr.bottom<=innerHeight-1)return {ok:1,moved:0,pass:0};
+  const r0=lr,W=r0.width,H=r0.height,t0=parseFloat(el.style.top)||0,l0=parseFloat(el.style.left)||0;
+  const PS=ex.length?[all,obs,obs.filter(z=>z.n!=='#tlabel')]:[obs,obs.filter(z=>z.n!=='#tlabel')];
+  for(let pi=0;pi<PS.length;pi++){const ob=PS[pi],Ys=[r0.top,innerHeight-2-H,4],Xs=[r0.left,4,innerWidth-4-W,(innerWidth-W)/2];
+    for(const z of ob){Ys.push(z.r.top-6-H,z.r.bottom+6);Xs.push(z.r.left-6-W,z.r.right+6);}
+    const Cs=[];for(const Y of Ys){if(Y<4||Y+H>innerHeight-2)continue;for(const X of Xs){if(X<2||X+W>innerWidth-2)continue;const c={left:X,top:Y,right:X+W,bottom:Y+H};if(ob.some(z=>hit(c,z.r)))continue;c.d=Math.hypot(X-r0.left,(Y-r0.top)*1.2);Cs.push(c);}}
+    Cs.sort((p,q)=>p.d-q.d);
+    for(const c of Cs.slice(0,10)){el.style.left=Math.round(l0+c.left-r0.left)+'px';el.style.top=Math.round(t0+c.top-r0.top)+'px';const r2=el.getBoundingClientRect();
+      if(r2.width<W-2||r2.height>H+2||ob.some(z=>hit(r2,z.r))||r2.top<2||r2.bottom>innerHeight-1||r2.left<1||r2.right>innerWidth-1)continue;return {ok:1,moved:1,pass:pi+1,d:Math.round(c.d)};}}
+  el.style.left=Math.round(l0)+'px';el.style.top=Math.round(t0)+'px';return {ok:0,why:w?w.n:'edge'};}
 /* 잠자리가 날 수 있는 곳(연못 가운데 둘레, 물 위 0.1~0.9m)의 화면 사각형 */
 function dfZone1144(s){const r=s.R*0.62;let l=1e9,t=1e9,rr=-1e9,b=-1e9,n=0;for(let i=0;i<8;i++){const a=i*Math.PI/4;for(const h of [0.08,0.95]){_dfV1144.set(s.P.x+Math.cos(a)*r,s.P.y+h,s.P.z+Math.sin(a)*r).project(camera);if(_dfV1144.z>1||_dfV1144.z<-1)continue;
   const x=(_dfV1144.x+1)/2*innerWidth,y=(1-_dfV1144.y)/2*innerHeight;l=Math.min(l,x);rr=Math.max(rr,x);t=Math.min(t,y);b=Math.max(b,y);n++;}}
@@ -21226,6 +21250,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="df1144s">
 #df1144 .ch button:active{background:#ffe9a0}
 @keyframes df1144p{0%,100%{box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 0 rgba(111,176,74,.45)}50%{box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 7px rgba(111,176,74,0)}}
 @media (max-width:520px){#df1144{max-width:196px}}
+#pd1138{width:max-content;box-sizing:border-box}
 </style>`);
 /* 같이 다니는 친구(하루 한 번) */
 function dfFriendTick1144(){try{if(typeof cmpPet198!=='function'||DF1144.saidD===dstr())return;const p=cmpPet198();if(!p||!CMP198.shown||!CMP198.hi)return;
@@ -21248,7 +21273,7 @@ if(window.__dbg){try{Object.defineProperties(window.__dbg,{DF1144:{get:()=>DF114
   dfFrame1144:{value:dfFrame1144,configurable:true},dfN1144:{value:dfN1144,configurable:true},dfKinds1144:{value:dfKinds1144,configurable:true},dfToday1144:{value:dfToday1144,configurable:true},
   dfNear1144:{value:dfNear1144,configurable:true},dfAim1144:{value:dfAim1144,configurable:true},dfLabel1144:{value:dfLabel1144,configurable:true},dfWatch1144:{value:dfWatch1144,configurable:true},
   dfAnswer1144:{value:dfAnswer1144,configurable:true},dfDone1144:{value:dfDone1144,configurable:true},dfPlaceOk1144:{value:dfPlaceOk1144,configurable:true},dfFriend1144:{value:dfFriendTick1144,configurable:true},
-  DFK1144:{value:DFK1144,configurable:true},dfScare1144:{value:dfScare1144,configurable:true},dfChoices1144:{value:dfChoices1144,configurable:true}});}catch(e){}}
+  DFK1144:{value:DFK1144,configurable:true},lbPlace1144:{value:lbPlace1144,configurable:true},dfScare1144:{value:dfScare1144,configurable:true},dfChoices1144:{value:dfChoices1144,configurable:true}});}catch(e){}}
 /* END v11440 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;

@@ -147,6 +147,9 @@ function pdLabel1138(){const el=$('#pd1138');if(!el)return;try{if(!started||paus
   const vis=q=>{const e2=document.querySelector(q);if(!e2)return null;const cs=getComputedStyle(e2);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.05)return null;const r=e2.getBoundingClientRect();return r.width>1&&r.height>1?r:null;};
   const hit=(a,r)=>a.left<r.right&&r.left<a.right&&a.top<r.bottom&&r.top<a.bottom;
   /* 곤충 이름표(#tlabel, '살금살금 더 가까이')와 겹치면 그 위로 올려요 */
+  /* v1.144.1: 겹치면 화면의 빈자리로 옮겨요(lbPlace1144, 세로 폰 '성공 이름표가 곤충 이름표에 가려 숨김 h5' 고침). 없으면 예전 방식 */
+  if(typeof lbPlace1144==='function'){const pr=lbPlace1144(el);if(!pr.ok){PD1138.hudHide++;PD1138.hidWhy='p:'+pr.why;return pdHide1138(el);}if(pr.moved)PD1138.moved++;
+    PD1138.lab={id:s.id,st,done:s.done,t:el.querySelector('b').textContent,s:el.querySelector('small').textContent};return;}
   {const tr=vis('#tlabel'),lr0=el.getBoundingClientRect();if(tr&&hit(lr0,tr)){el.style.top=Math.round(tr.top-2)+'px';PD1138.up=(PD1138.up||0)+1;if(el.getBoundingClientRect().top<4){PD1138.hudHide++;PD1138.hidWhy='h1';return pdHide1138(el);}}}
   {let lr0=el.getBoundingClientRect(),low=0;for(const q of ['#tl','#toast']){const r=vis(q);if(r&&hit(lr0,r))low=Math.max(low,r.bottom);}
     if(low){const top=Math.round(low+lr0.height+14);if(top>innerHeight*0.8){PD1138.hudHide++;PD1138.hidWhy='h2';return pdHide1138(el);}el.style.top=top+'px';PD1138.moved++;lr0=el.getBoundingClientRect();
