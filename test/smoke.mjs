@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -4127,6 +4127,131 @@ try {
     }
   }
 
+
+  if (!QUICK && (!PART || PART === 17)) {
+    // v1.144 잠자리 알 낳기 관찰: 자동 점검에선 저절로 안 나오고, 내 앞 작은 연못 위에 잠자리(멀리선 이름표 '연못 위를 맴돌아요'), 잠자리가 날아다니며 가끔 꼬리로 물을 톡(물결),
+    // 5m 안에선 '알 낳기 지켜보기' 버튼(화면 안·다른 버튼과 안 겹침) → 누르면 꼬리로 3~6번 톡톡(톡마다 물결) → '몇 번 톡톡 쳤을까요?' 답 버튼 3개(화면 안·48px 이상)
+    // (가로 폰) 틀린 답 → '아쉬워요! n번이었어요' 뒤 다시 지켜보기, (세로 폰) 지켜보는 중 걸으면 놀라 날아오름 → 다시, 맞는 답 → 관찰 성공(처음 🪙15·기록 k·c·e), 성공 이름표, (가로 폰) 길잡이·잠자리 연못 찾기·지역 바꾸면 정리
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const pBad = [], pInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height, kind = wide ? 'red' : 'giant';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.PD1138.noAuto = true; D.WS1142.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.DF1144.list.length, noAuto: window.__dbg.DF1144.noAuto }));
+        if (auto.n || !auto.noAuto) pBad.push('자동 ' + JSON.stringify(auto));
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.dfSpawn1144({ kind: k, dist: 9, face: 1, force: 1 }); if (!s) return null; D.dfAim1144(s); return { id: s.id, k: s.k.id, R: s.R }; }, kind);
+        pInfo.sp = sp;
+        if (!sp || sp.k !== kind) pBad.push('연못 ' + JSON.stringify(sp));
+        else {
+          const far = await page.waitForFunction(() => { const l = window.__dbg.DF1144.lab, el = document.querySelector('#df1144.on'); if (!l || !el) return null; return { st: l.st, t: l.t, pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.far = far;
+          if (!far || far.st !== 'far' || !/연못 위를 맴돌아요/.test(far.t) || far.pe !== 'none') pBad.push('먼 이름표 ' + JSON.stringify(far));
+          // 혼자서도 날아다니고 가끔 꼬리로 물을 톡(실제 시간 기준이라 느린 화면에서도 물결이 생겨요)
+          const amb = await page.waitForFunction(() => { const s = window.__dbg.DF1144.list[0]; if (!s) return null; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return s.ringN > 0 && s.moved > 0.02 ? { ring: s.ringN, mv: s.moved } : null; }, null, { timeout: 20000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.amb = amb;
+          if (!amb) pBad.push('혼자 톡·날기 ' + JSON.stringify(await P(() => { const D = window.__dbg, s = D.DF1144.list[0]; return { ring: s.ringN, mv: s.moved, vis: s.grp.visible, d: s.dmin, fr: D.DF1144.fr, n: D.DF1144.n }; })));
+          // 가까이: 버튼
+          await P(() => { const D = window.__dbg, s = D.DF1144.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = s.R + 2.6; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; D.dfAim1144(s); });
+          await closeAll(); await sleep(300);
+          const waitTap = async () => {
+            let b = null;
+            for (let k = 0; k < 10 && !b; k++) {
+              b = await page.waitForFunction(() => { const l = window.__dbg.DF1144.lab, el = document.querySelector('#df1144.on.tap'); if (!l || !el || l.st !== 'tap') return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 1500, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!b) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.DF1144.list[0]; if (k >= 1) { try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } } D.dfAim1144(s); }, k);
+            }
+            return b;
+          };
+          const overlap = r => P(r => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl')]) { if (!q || q.closest('#df1144') || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, r);
+          // 지켜보기 → 다 세면 답 버튼(중간에 창이 떠 멈추면 다시 눌러요)
+          const watchToChoose = async (label, scare) => {
+            for (let a = 0; a < 3; a++) {
+              const b = await waitTap();
+              if (!b) { pBad.push(label + ' 버튼 ' + JSON.stringify(await P(() => ({ why: window.__dbg.DF1144.hidWhy, st: window.__dbg.DF1144.list[0] && window.__dbg.DF1144.list[0].st })))); return null; }
+              if (a === 0 && label === '첫') { pInfo.btn = b; if (!/알 낳기 지켜보기/.test(b.t) || b.pe !== 'auto' || b.r[0] < 0 || b.r[1] < 0 || b.r[2] > vp.width || b.r[3] > vp.height) pBad.push('버튼 ' + JSON.stringify(b)); const h = await overlap(b.r); if (h.length) pBad.push('버튼 겹침 ' + h.join(',')); }
+              await page.mouse.click((b.r[0] + b.r[2]) / 2, (b.r[1] + b.r[3]) / 2);
+              const w = await page.waitForFunction(() => { const s = window.__dbg.DF1144.list[0]; return s && s.st === 'watch' ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+              if (!w) continue;
+              if (scare) {
+                const wl = await P(() => { const l = window.__dbg.DF1144.lab, el = document.querySelector('#df1144'); return l ? { st: l.st, t: l.t, pe: getComputedStyle(el).pointerEvents } : null; }); pInfo.wl = wl;
+                if (!wl || wl.st !== 'watch' || !/몇 번 칠까/.test(wl.t) || wl.pe !== 'none' || /\d/.test(wl.t)) pBad.push('지켜보기 이름표 ' + JSON.stringify(wl));
+                await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__dbg.DF1144.n.scare > 0 ? true : null, null, { timeout: 3000, polling: 50 }).catch(() => {}); await page.keyboard.up('KeyW');
+                const sc = await P(() => ({ n: window.__dbg.DF1144.n.scare, st: window.__dbg.DF1144.list[0].st }));
+                pInfo.scare = sc;
+                if (!(sc.n > 0)) pBad.push('놀람 ' + JSON.stringify(sc));
+                const sl = await page.waitForFunction(() => { const l = window.__dbg.DF1144.lab; return l && l.st === 'scare' ? l.t : null; }, null, { timeout: 2000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+                if (sc.n > 0 && !/놀랐어요/.test(sl || '')) pBad.push('놀람 이름표 ' + sl);
+                // 원래 자리(4m 안)로 돌아가 다시
+                await P(() => { const D = window.__dbg, s = D.DF1144.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = s.R + 2.6; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; D.dfAim1144(s); });
+                await sleep(1500); scare = false; a--; continue;
+              }
+              const ch = await page.waitForFunction(() => { const s = window.__dbg.DF1144.list[0]; if (!s) return null; if (s.st === 'idle' || s.st === 'scare') return { back: s.st }; if (s.st !== 'choose') return null; const l = window.__dbg.DF1144.lab, bs = [...document.querySelectorAll('#df1144.on.cho .ch button')]; if (!l || l.st !== 'choose' || bs.length !== 3) return null; return { ans: s.ans, cnt: s.cnt, rings: s.ringN - s.ring0, ch: s.ch, bs: bs.map(b => { const r = b.getBoundingClientRect(); return { n: +b.dataset.n, r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; }) }; }, null, { timeout: 20000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+              if (ch && ch.back) continue;
+              return ch;
+            }
+            return null;
+          };
+          let ch = await watchToChoose('첫', !wide);
+          pInfo.ch = ch;
+          if (!ch) pBad.push('답 고르기 안 나옴 ' + JSON.stringify(await P(() => { const s = window.__dbg.DF1144.list[0]; return s ? { st: s.st, cnt: s.cnt, plan: s.plan && s.plan.length, n: window.__dbg.DF1144.n } : null; })));
+          else {
+            if (!(ch.ans >= 3 && ch.ans <= 6) || ch.cnt !== ch.ans || ch.rings < ch.ans || !ch.ch.includes(ch.ans)) pBad.push('톡톡 ' + JSON.stringify(ch));
+            for (const b of ch.bs) { if (b.r[0] < 0 || b.r[1] < 0 || b.r[2] > vp.width || b.r[3] > vp.height || b.r[3] - b.r[1] < 46 || b.r[2] - b.r[0] < 46) pBad.push('답 버튼 ' + JSON.stringify(b)); }
+            const h = await overlap([Math.min(...ch.bs.map(b => b.r[0])), Math.min(...ch.bs.map(b => b.r[1])), Math.max(...ch.bs.map(b => b.r[2])), Math.max(...ch.bs.map(b => b.r[3]))]); if (h.length) pBad.push('답 버튼 겹침 ' + h.join(','));
+            if (wide) {
+              const wb = ch.bs.find(b => b.n !== ch.ans);
+              await page.mouse.click((wb.r[0] + wb.r[2]) / 2, (wb.r[1] + wb.r[3]) / 2);
+              const wr = await page.waitForFunction(() => { const l = window.__dbg.DF1144.lab, s = window.__dbg.DF1144.list[0]; return s && s.st === 'wrong' && l && l.st === 'wrong' ? { t: l.t, w: window.__dbg.save.trk.df1144 && window.__dbg.save.trk.df1144.w, done: s.done } : null; }, null, { timeout: 3000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+              pInfo.wrong = wr;
+              if (!wr || !new RegExp('아쉬워요! ' + ch.ans + '번이었어요').test(wr.t) || wr.w !== 1 || wr.done) pBad.push('틀린 답 ' + JSON.stringify(wr));
+              ch = await watchToChoose('다시', false);
+              pInfo.ch2 = ch && { ans: ch.ans, cnt: ch.cnt };
+              if (!ch) pBad.push('다시 지켜보기 안 됨');
+            }
+          }
+          if (ch) {
+            const cb = ch.bs.find(b => b.n === ch.ans);
+            await page.mouse.click((cb.r[0] + cb.r[2]) / 2, (cb.r[1] + cb.r[3]) / 2);
+            const done = await page.waitForFunction(() => window.__dbg.DF1144.list[0] && window.__dbg.DF1144.list[0].done ? true : null, null, { timeout: 3000, polling: 100 }).then(() => true).catch(() => false);
+            if (!done) pBad.push('맞는 답 ' + JSON.stringify(await P(() => window.__dbg.DF1144.list[0].st)));
+            const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.df1144; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+            const c1 = await P(() => window.__dbg.save.coins); pInfo.rec = rec; pInfo.dc = c1 - c0;
+            if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || rec.e !== ch.ans || c1 - c0 < 15) pBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+            let lab2 = null;
+            for (let k = 0; k < 12 && !lab2; k++) {
+              lab2 = await page.waitForFunction(() => { const l = window.__dbg.DF1144.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.DF1144.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = s.R + (k >= 8 ? 4 : 3); p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } D.dfAim1144(s); }, k);
+            }
+            pInfo.lab2 = lab2;
+            if (!lab2 || !new RegExp((wide ? '고추잠자리' : '장수잠자리') + ' ✓').test(lab2)) pBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.DF1144.hudHide, cls: document.querySelector('#df1144').className, why: window.__dbg.DF1144.hidWhy }))));
+          }
+          if (wide) {
+            const s2 = await P(() => { const s = window.__dbg.dfSpawn1144({ kind: 'wander', dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1127().filter(x => x.k === 'df1144').map(x => x.t + '|' + x.go)); pInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/잠자리 알 낳기 1\/2\|df1144/.test(goal[0])) pBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1127('df1144'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.DF1144.list.find(q => q.id === id), p = D.player; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) pBad.push('잠자리 연못 찾기 ' + aim);
+            await P(() => window.__dbg.travel('alps')); await sleep(3000);
+            const left = await P(() => window.__dbg.DF1144.list.length); if (left) pBad.push('지역 바꿔도 남음 ' + left);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.df1144 ? Object.keys(j.trk.df1144.k || {}) : null; }); pInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) pBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.DF1144.err); if (er) pBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) pBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { pBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`잠자리 알 낳기 관찰 (v1.144) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표·잠자리가 날며 가끔 꼬리로 톡(물결), 가까이선 '알 낳기 지켜보기' 버튼(화면 안·버튼과 안 겹침), 누르면 꼬리로 3~6번 톡톡·답 버튼 3개(화면 안·48px)${wide ? ', 틀린 답 → 몇 번이었는지 알려 주고 다시 지켜보기' : ', 지켜보는 중 걸으면 놀라 날아오름 → 다시'}, 맞는 답 → 관찰 성공(처음 🪙15·기록)${wide ? ', 길잡이·잠자리 연못 찾기·지역 바꾸면 정리' : ''}`, !pBad.length, pBad.length ? pBad.slice(0, 4).join(' / ') : JSON.stringify(pInfo));
+    }
+  }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
