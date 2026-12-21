@@ -4950,6 +4950,141 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 18)) {
+    // v1.152 애벌레 먹이 맞히기 + 관찰 자리가 활주로 피하기: 자동 점검에선 저절로 안 나오고, 내 앞 줄기(멀리선 '줄기에 애벌레가 있어요'), 4m 안에선 '애벌레에게 잎 주기' 버튼(화면 안·버튼과 안 겹침)
+    // → 누르면 잎 카드 3장 창(화면 안·버튼·지도·조이스틱과 안 겹침, 카드 48px 이상, 맞는 잎 1장 포함) → 틀린 잎이면 '안 먹어요'·흔들림·틀린 수 기록
+    // → (세로 폰) 두 번 틀리면 맞는 잎이 반짝 → 맞는 잎이면 냠냠(처음 🪙15·기록 k·c·w), 줄기에 잎이 생겨 먹고 애벌레가 커짐, 창 닫힌 뒤 성공 이름표,
+    // (가로 폰) 길잡이·애벌레 찾기·지역 바꾸면 정리, 활주로 위 점은 거부·활주로 쪽을 보고 만든 웅덩이·연못이 활주로에 안 걸침
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const cBad = [], cInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height, kind = wide ? 'yswal' : 'tail', knm = wide ? '산호랑나비 애벌레' : '꼬리명주나비 애벌레', leaf = wide ? 'car' : 'ari';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.CP1152.list.length, noAuto: window.__dbg.CP1152.noAuto }));
+        if (auto.n || !auto.noAuto) cBad.push('자동 ' + JSON.stringify(auto));
+        if (wide) {
+          const rw = await P(() => { const D = window.__dbg, W = D.W, pl = D.player; const ax = W.plane.x, az = W.plane.z, ry = Math.atan2(-ax, -az), cs = Math.cos(ry), sn = Math.sin(ry);
+            const L = (lx, lz) => [ax + lx * cs + lz * sn, az - lx * sn + lz * cs], inRw = (x, z, r) => { const dx = x - ax, dz = z - az, lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; return Math.abs(lx) < 2.6 + r && lz > -16.2 - r && lz < 8.2 + r; };
+            const hit = [[0, -4], [0, -15], [2, 6]].map(([lx, lz]) => { const [x, z] = L(lx, lz); return D.rwHit1152(x, z, 0) && !D.wsGroundOk1152(x, z, 1.4) && !D.fgGroundOk1152(x, z, 1.4); });
+            const sx = L(0, -24), tx = L(0, -6); const keep = { x: pl.x, z: pl.z, yaw: pl.yaw }; pl.x = sx[0]; pl.z = sx[1]; pl.yaw = Math.atan2(-(tx[0] - sx[0]), -(tx[1] - sx[1]));
+            let on = 0, made = 0; for (let i = 0; i < 12; i++) { D.wsClear1142(); D.fgClear1150(); D.cpClear1152(); for (const s of [D.wsSpawn1142({}), D.fgSpawn1150({}), D.cpSpawn1152({})]) if (s) { made++; if (inRw(s.P.x, s.P.z, s.R || 0.6)) on++; } }
+            D.wsClear1142(); D.fgClear1150(); D.cpClear1152(); pl.x = keep.x; pl.z = keep.z; pl.yaw = keep.yaw; return { hit, made, on, n: D.RW1152.n }; });
+          cInfo.rw = rw;
+          if (rw.hit.some(h => !h) || rw.made < 10 || rw.on) cBad.push('활주로 피하기 ' + JSON.stringify(rw));
+        }
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.cpSpawn1152({ kind: k, dist: 8, face: 1, force: 1 }); if (!s) return null; D.cpAim1152(s); return { id: s.id, k: s.k.id, segs: s.bug.segs.length }; }, kind);
+        cInfo.sp = sp;
+        if (!sp || sp.k !== kind || sp.segs !== 9) cBad.push('줄기 ' + JSON.stringify(sp));
+        else {
+          const far = await page.waitForFunction(() => { const l = window.__dbg.CP1152.lab, el = document.querySelector('#cp1152.on'); if (!l || !el) return null; return { st: l.st, t: l.t, pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          cInfo.far = far;
+          if (!far || far.st !== 'far' || !/줄기에 애벌레가 있어요/.test(far.t) || far.pe !== 'none') cBad.push('먼 이름표 ' + JSON.stringify(far));
+          const near = (r) => P(r => { const D = window.__dbg, s = D.CP1152.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z); p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; D.cpAim1152(s); }, r);
+          await near(3); await closeAll(); await sleep(300);
+          const waitTap = async () => {
+            let b = null;
+            for (let k = 0; k < 12 && !b; k++) {
+              b = await page.waitForFunction(() => { const l = window.__dbg.CP1152.lab, el = document.querySelector('#cp1152.on.tap'); if (!l || !el || l.st !== 'tap') return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 1500, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!b) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.CP1152.list[0], p = D.player; if (k >= 6) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 9 ? 2.2 : 2.6; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } if (k >= 1) { try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } } D.cpAim1152(s); }, k);
+            }
+            return b;
+          };
+          const overlap = (r, self) => P(([r, self]) => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl'), document.querySelector('#joy')]) { if (!q || q.closest(self) || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, [r, self]);
+          const cards = () => P(() => { const el = document.querySelector('#cp1152p.on'); if (!el) return null; const r = el.getBoundingClientRect(); return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), b: el.querySelector('b').textContent, st: el.dataset.st, cs: [...el.querySelectorAll('.cs button[data-l]')].map(b => { const q = b.getBoundingClientRect(); return { l: b.dataset.l, r: [q.left, q.top, q.right, q.bottom].map(Math.round), c: b.className }; }) }; });
+          const click = async (l) => {
+            for (let t = 0; t < 3; t++) {
+              const cs = await cards(); if (!cs) return; const c = cs.cs.find(x => x.l === l); if (!c) return; const x = (c.r[0] + c.r[2]) / 2, y = (c.r[1] + c.r[3]) / 2;
+              const hit = await P(([x, y]) => { const e = document.elementFromPoint(x, y); const b = e && e.closest('#cp1152p button[data-l]'); return b ? b.dataset.l : (e ? (e.id || e.className || e.tagName) + '' : null); }, [x, y]);
+              if (hit !== l) { (cInfo.miss = cInfo.miss || []).push([l, hit]); await sleep(200); continue; }
+              const n0 = await P(() => window.__dbg.CP1152.n.pick); await page.mouse.click(x, y); await sleep(150);
+              if ((await P(() => window.__dbg.CP1152.n.pick)) > n0) return; (cInfo.miss = cInfo.miss || []).push([l, 'nopick']);
+            }
+          };
+          let ok = false;
+          for (let a = 0; a < 3 && !ok; a++) {
+            const b = await waitTap();
+            if (!b) { cBad.push('잎 주기 버튼 ' + JSON.stringify(await P(() => ({ why: window.__dbg.CP1152.hidWhy, st: window.__dbg.CP1152.list[0] && window.__dbg.CP1152.list[0].st })))); break; }
+            if (a === 0) { cInfo.btn = b; if (!/애벌레에게 잎 주기/.test(b.t) || b.pe !== 'auto' || b.r[0] < 0 || b.r[1] < 0 || b.r[2] > vp.width || b.r[3] > vp.height) cBad.push('버튼 ' + JSON.stringify(b)); const h = await overlap(b.r, '#cp1152'); if (h.length) cBad.push('버튼 겹침 ' + h.join(',')); }
+            await page.mouse.click((b.r[0] + b.r[2]) / 2, (b.r[1] + b.r[3]) / 2);
+            ok = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0]; return s && s.st === 'choose' && document.querySelector('#cp1152p.on') ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+          }
+          if (!ok) cBad.push('잎 카드 창 안 열림');
+          else {
+            await sleep(300);
+            const cs = await cards(); cInfo.pan = cs && { r: cs.r, b: cs.b, ch: cs.cs.map(c => c.l) };
+            if (!cs || !/무슨 잎을 먹을까요/.test(cs.b) || cs.cs.length !== 3 || !cs.cs.some(c => c.l === leaf) || cs.r[0] < 0 || cs.r[1] < 0 || cs.r[2] > vp.width || cs.r[3] > vp.height) cBad.push('카드 창 ' + JSON.stringify(cs));
+            else {
+              const h = await overlap(cs.r, '#cp1152p'); if (h.length) cBad.push('카드 창 겹침 ' + h.join(',') + ' ' + JSON.stringify(cs.r) + ' ' + JSON.stringify(await P(() => ({ pass: window.__dbg.CP1152.pass, why: window.__dbg.CP1152.why }))));
+              for (const c of cs.cs) if (c.r[2] - c.r[0] < 48 || c.r[3] - c.r[1] < 48 || c.r[0] < 0 || c.r[2] > vp.width || c.r[3] > vp.height) cBad.push('카드 크기 ' + JSON.stringify(c));
+              const wrongs = cs.cs.filter(c => c.l !== leaf).map(c => c.l);
+              await click(wrongs[0]);
+              const wr = await page.waitForFunction(l => { const el = document.querySelector('#cp1152p.on'), r = window.__dbg.save.trk.cp1152; const b = el && el.querySelector('.cs button[data-l="' + l + '"]'); return el && b ? { b: el.querySelector('b').textContent, no: b.classList.contains('no'), w: r && r.w } : null; }, wrongs[0], { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+              cInfo.wrong = wr;
+              if (!wr || !/안 먹어요/.test(wr.b) || !wr.no || wr.w !== 1) cBad.push('틀린 잎 ' + JSON.stringify(wr) + ' ' + JSON.stringify(cInfo.miss || []));
+              if (!wide) {
+                await click(wrongs[1]);
+                const hi = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0], b = document.querySelector('#cp1152p.on .cs button.hint'); return s && s.hint && b ? 'l' + b.dataset.l : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+                cInfo.hint = hi;
+                if (hi !== 'l' + leaf) cBad.push('반짝 힌트 ' + hi + ' ' + JSON.stringify(await P(() => ({ pan: window.__dbg.CP1152.pan, n: window.__dbg.CP1152.n }))) + ' ' + JSON.stringify(cInfo.miss || []));
+              }
+              await click(leaf);
+            }
+          }
+          const done = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0], el = document.querySelector('#cp1152p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          cInfo.done = done;
+          if (!done || !/냠냠/.test(done)) cBad.push('맞힘 ' + JSON.stringify(await P(() => ({ st: window.__dbg.CP1152.list[0] && window.__dbg.CP1152.list[0].st, n: window.__dbg.CP1152.n }))));
+          else {
+            const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.cp1152; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+            const c1 = await P(() => window.__dbg.save.coins); cInfo.rec = rec; cInfo.dc = c1 - c0;
+            if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || (+rec.w || 0) !== (wide ? 1 : 2) || c1 - c0 < 15) cBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+            // 줄기에 잎이 생기고 먹기 시작(느린 CI: 시작·잎 줄어듦만 보고 시간을 당겨 끝을 봐요)
+            const eat0 = await P(() => { const s = window.__dbg.CP1152.list[0]; return { leaf: !!s.leaf, eat: !!s.eat }; });
+            await P(() => { const s = window.__dbg.CP1152.list[0]; if (s.eat) s.eat.t0 -= 1500; });
+            const mid = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0]; return s.leaf && s.leaf.scale.x < 1.45 ? 'm' + s.leaf.scale.x.toFixed(3) : null; }, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).then(v => +v.slice(1)).catch(() => null);
+            await P(() => { const s = window.__dbg.CP1152.list[0]; if (s.eat) s.eat.t0 -= 10000; });
+            const eat = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0]; return s.eat && s.eat.end ? { grow: s.grow, vis: s.leaf ? s.leaf.visible : null } : null; }, null, { timeout: 8000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+            cInfo.eat = { eat0, mid, eat };
+            if (!eat0.leaf || !eat0.eat || !(mid > 0 && mid < 1.5) || !eat || !(eat.grow > 1.1) || eat.vis !== false) cBad.push('냠냠 ' + JSON.stringify(cInfo.eat));
+            await P(() => { window.__dbg.CP1152.list[0].untilMs = 0; });
+            const cl = await page.waitForFunction(() => !document.querySelector('#cp1152p.on') && window.__dbg.CP1152.list[0].st === 'done' ? true : null, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+            if (!cl) cBad.push('창 안 닫힘');
+            let lab2 = null;
+            for (let k = 0; k < 12 && !lab2; k++) {
+              lab2 = await page.waitForFunction(() => { const l = window.__dbg.CP1152.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.CP1152.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 8 ? 5 : 4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } D.cpAim1152(s); }, k);
+            }
+            cInfo.lab2 = lab2;
+            if (!lab2 || !new RegExp(knm + ' ✓').test(lab2)) cBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.CP1152.hudHide, cls: document.querySelector('#cp1152').className, why: window.__dbg.CP1152.hidWhy }))));
+          }
+          if (wide) {
+            const s2 = await P(() => { const s = window.__dbg.cpSpawn1152({ kind: 'cabw', dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1152().filter(x => x.k === 'cp1152').map(x => x.t + '|' + x.go)); cInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/애벌레 먹이 1\/2\|cp1152/.test(goal[0])) cBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1152('cp1152'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.CP1152.list.find(q => q.id === id), p = D.player; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) cBad.push('애벌레 찾기 ' + aim);
+            await P(() => window.__dbg.travel('alps')); await sleep(3000);
+            const left = await P(() => window.__dbg.CP1152.list.length); if (left) cBad.push('지역 바꿔도 남음 ' + left);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.cp1152 ? Object.keys(j.trk.cp1152.k || {}) : null; }); cInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) cBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.CP1152.err); if (er) cBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) cBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { cBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`애벌레 먹이 맞히기 (v1.152) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '애벌레에게 잎 주기' 버튼(화면 안·버튼과 안 겹침), 누르면 잎 카드 3장 창(화면 안·안 겹침·48px·맞는 잎 포함), 틀린 잎이면 안 먹어요·흔들림·틀린 수${wide ? '' : ', 두 번 틀리면 맞는 잎 반짝'}, 맞히면 냠냠(처음 🪙15·기록)·줄기에 잎이 생겨 먹고 애벌레가 커짐·창 닫힘·성공 이름표${wide ? ', 길잡이·애벌레 찾기·지역 바꾸면 정리, 활주로 위 점 거부·활주로 쪽을 보고 만든 웅덩이·연못·줄기가 활주로에 안 걸침' : ''}`, !cBad.length, cBad.length ? cBad.slice(0, 4).join(' / ') : JSON.stringify(cInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
