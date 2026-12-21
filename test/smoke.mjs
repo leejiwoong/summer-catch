@@ -4387,10 +4387,16 @@ try {
             if (!wb || !/올라오면 톡/.test(wb.t) || !/○○○/.test(wb.s) || wb.pe !== 'auto' || wb.r[0] < 0 || wb.r[1] < 0 || wb.r[2] > vp.width || wb.r[3] > vp.height || wb.r[3] - wb.r[1] < 46) pBad.push('톡 버튼 ' + JSON.stringify(wb));
             else { const h = await overlap(wb.r); if (h.length) pBad.push('톡 버튼 겹침 ' + h.join(',')); }
             if (wide && wb) {
-              await page.mouse.click((wb.r[0] + wb.r[2]) / 2, (wb.r[1] + wb.r[3]) / 2);
-              const ms = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab, s = window.__dbg.DB1146.list[0]; return s && s.miss === 1 && l && l.fx === 'miss' ? { t: l.t, st: s.st, hits: s.hits } : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
-              pInfo.miss = ms;
-              if (!ms || !/아직 물속이에요/.test(ms.t) || ms.st !== 'watch' || ms.hits !== 0) pBad.push('물속일 때 톡 ' + JSON.stringify(ms));
+              // 느린 러너에선 이름표가 읽은 뒤 움직여 톡이 빗나갈 때가 있어요(CI store #467: 톡이 안 들어가 m 0) → 누르기 직전 자리를 다시 읽고, 안 들어갔으면 최대 3번
+              let ms = null; const mTry = [];
+              for (let a = 0; a < 3 && !ms; a++) {
+                const b2 = (await wtBox()) || wb, x = (b2.r[0] + b2.r[2]) / 2, y = (b2.r[1] + b2.r[3]) / 2;
+                mTry.push(await P(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.closest('#db1146') ? 'db' : (e.id || String(e.className) || e.tagName)) : null; }, [x, y]));
+                await page.mouse.click(x, y);
+                ms = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab, s = window.__dbg.DB1146.list[0]; return s && s.miss >= 1 && l && l.fx === 'miss' ? { t: l.t, st: s.st, hits: s.hits, miss: s.miss } : null; }, null, { timeout: 2500, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+              }
+              pInfo.miss = ms; pInfo.mTry = mTry;
+              if (!ms || !/아직 물속이에요/.test(ms.t) || ms.st !== 'watch' || ms.hits !== 0) pBad.push('물속일 때 톡 ' + JSON.stringify(ms) + ' ' + JSON.stringify(mTry) + ' ' + JSON.stringify(await P(() => { const s = window.__dbg.DB1146.list[0]; return s ? { st: s.st, miss: s.miss, hits: s.hits, n: window.__dbg.DB1146.n } : null; })));
             }
             if (!wide) {
               await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__dbg.DB1146.n.scare > 0 ? true : null, null, { timeout: 3000, polling: 50 }).catch(() => {}); await page.keyboard.up('KeyW');
