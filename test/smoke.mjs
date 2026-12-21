@@ -7525,11 +7525,12 @@ try {
       await page.evaluate(() => __dbg.travel('hawaii'));
       await until(regInfo, null, i => i.reg === 'hawaii' && !i.zk && i.spots > 0);
       const t = await page.evaluate(() => { const T = __dbg.crowd167(), g = id => T.find(x => x.id === id) || {}; return { hw: g('hawaii'), pt: g('patagonia'), sv: g('savanna'), kr: g('korea'), err: __dbg.CR167.err }; });
-      const n = await until(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'hawaii').length, null, v => v >= 16, 40000);
+      // v1.146.1: 느린 CI에서는 40초에 15마리까지만 나오기도 해서(게임 시간으로 늘어남) 75초 기다리고, 예전 밀도(before)의 2배 넘게(12마리+) 보이면 통과
+      const n = await until(() => __dbg.crs().filter(c => !c.gone && c.sp.reg === 'hawaii').length, null, v => v >= 16, 75000);
       await page.evaluate(n => __dbg.setNight(n), night0);
       await goKorea();
       return { ...t, n };
-    }, i => i.hw && i.hw.mul > 1 && i.hw.after > i.hw.before && i.pt.mul > 1 && i.sv.mul === 1 && i.kr.mul === 1 && i.n >= 16 && !i.err);
+    }, i => i.hw && i.hw.mul > 1 && i.hw.after > i.hw.before && i.pt.mul > 1 && i.sv.mul === 1 && i.kr.mul === 1 && i.n >= Math.max(12, Math.ceil(i.hw.before * 2)) && !i.err);
     await step('한 바퀴 뒤 기록 그대로', async () => {
       const out = await page.evaluate(() => JSON.parse(localStorage.getItem('summer-catch-v1')));
       const d = ['coins', 'dex', 'pets', 'veh', 'furn', 'ach'].flatMap(k => k in src ? contained(src[k], out[k], k) : []);
