@@ -4659,6 +4659,80 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 18)) {
+    // v1.149 꿀벌 노트: 꽃밭 찾기 전엔 탭 없음, 찾으면 기록(옛 기록 그대로·찾은 수·틀린 수), 도감 '🐝 꿀벌' 탭 4칸(찾은 2·못 찾은 2)·다시 고른 화살표 수,
+    // 크게 보기(이름·찾은 수·처음 찾은 날·꽃 키·이 꽃밭을 알리는 춤 방향)·8자 춤 보기(흔들며 꽃밭 쪽으로 감, JS 타이머로 움직임), 못 찾은 칸 힌트,
+    // 근처 벌통이면 '벌통 찾기', 물방개 탭과 오가기, 길잡이, 탭을 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1149('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="bw1149"]')); if (t0) nBad.push('찾기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1149()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.bw1148 = { k: { clover: '2026-12-01' }, c: { clover: 2 }, N: 2, d: '2000-01-01', n: 0, w: 1 }; D.save.trk.db1146 = { k: { small: '2026-12-01' }, c: { small: 1 }, N: 1, d: '2000-01-01', n: 1, h: 3, m: 0 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.bwSpawn1148({ kind: 'sun', dist: 9, face: 1, force: 1 }); if (!s) return null; D.bwWatch1148(s, { k: 3 }); s.st = 'choose'; s.ch = [3, 6, 0]; const ok = D.bwAnswer1148(s, 3); return { ok, r: JSON.parse(JSON.stringify(D.save.trk.bw1148)) }; });
+        nInfo.r1 = r1;
+        if (!r1 || !r1.ok || r1.r.k.clover !== '2026-12-01' || !r1.r.k.sun || r1.r.c.sun !== 1 || r1.r.c.clover !== 2 || r1.r.N !== 3 || r1.r.w !== 1) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1149().filter(x => x.k === 'bwbook1149').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/꿀벌 노트 2\/4\|dex:bw1149/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await P(() => { const D = window.__dbg; D.bwClear1148(); D.csStand1126(9); D.bwSpawn1148({ kind: 'rape', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1149('dex:bw1149'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .bnIntro1149'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.bnC1149').length, ok: document.querySelectorAll('.bnC1149.ok').length, tab: !!document.querySelector('#dTabs [data-r="bw1149"].on'), go: !!document.querySelector('[data-bn1149go]'), f: /찾은 꽃밭 3곳/.test(i.textContent) && /다시 고른 화살표 1번/.test(i.textContent) && /위쪽 = 해 쪽/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await P(() => document.querySelector('.bnC1149[data-bn1149="2"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.bnC1149[data-bn1149="2"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.bnBig1149.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && big.slice(0, 60);
+        if (!big || !/해바라기밭/.test(big) || !/1번 찾음/.test(big) || !/처음 찾은 날 \d+월 \d+일/.test(big) || !/키 큰 꽃/.test(big) || !/해 쪽에서 오른쪽으로 비스듬히/.test(big)) nBad.push('크게 보기 ' + big);
+        // 춤 모양: 흔드는 동안(1.1초) 벌이 꽃밭 쪽(해바라기 = 해 쪽에서 오른쪽 45°)으로 가 있어요
+        const pose = await P(() => { const q = window.__dbg.bnAt1149(1100), D = document.querySelector('.bnD1149'); if (!q) return null; const th = q.k * Math.PI / 4; return { k: q.k, wag: q.wag, along: +(q.x * Math.sin(th) - q.y * Math.cos(th)).toFixed(1), tf: D ? D.getAttribute('transform') : '' }; });
+        nInfo.pose = pose;
+        if (!pose || pose.k !== 1 || !pose.wag || !(pose.along > 10) || !/translate\(/.test(pose.tf)) nBad.push('춤 모양 ' + JSON.stringify(pose));
+        // 세로 폰에선 버튼이 목록 아래 끝에 걸칠 수 있어요 → 가운데로 굴린 뒤 눌러요
+        await P(() => document.querySelector('[data-bnp1149]')?.scrollIntoView({ block: 'center' })); await sleep(400);
+        await page.click('[data-bnp1149]');
+        const pl = await page.waitForFunction(() => { const b = document.querySelector('.bnBig1149.lay'), p = window.__dbg.BN1149.pos; if (!b || !p || p.ms < 150) return null; return { ms: p.ms, x: p.x, y: p.y, step: window.__dbg.BN1149.n.step }; }, null, { timeout: 9000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        if (!pl) nInfo.plRec = await P(() => ({ lay: !!document.querySelector('.bnBig1149.lay'), n: window.__dbg.BN1149.n, pos: window.__dbg.BN1149.pos, tm: !!window.__dbg.BN1149.tm }));
+        nInfo.play = pl; if (!pl || (pl.x === 0 && pl.y === 0)) nBad.push('8자 춤 보기 안 움직임 ' + JSON.stringify(nInfo.plRec || pl));
+        await P(() => document.querySelector('.bnC1149[data-bn1149="3"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.bnC1149[data-bn1149="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.bnBig1149.no'), m: !!document.querySelector('[data-bnp1149]'), tm: window.__dbg.BN1149.tm, lay: !!document.querySelector('.bnBig1149.lay'), t: (document.querySelector('.bnBig1149.no') || {}).innerText }));
+        if (!b3.no || b3.m || b3.tm || b3.lay || !/보랏빛/.test(b3.t || '')) nBad.push('못 찾은 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('bw1149on'), intro: !!document.querySelector('.bnIntro1149') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="db1147"]')?.click()); await sleep(300);
+        const k3 = await P(() => ({ on: document.body.classList.contains('bw1149on'), db: document.body.classList.contains('db1147on'), dn: !!document.querySelector('.dbnIntro1147') })); if (k3.on || !k3.db || !k3.dn) nBad.push('물방개 탭 ' + JSON.stringify(k3));
+        await P(() => document.querySelector('#dTabs button[data-r="bw1149"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('bw1149on'), db: document.body.classList.contains('db1147on'), intro: !!document.querySelector('.bnIntro1149') })); if (!k2.on || k2.db || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 꿀벌 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('bw1148') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
+        if (vp.width > vp.height) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-bn1149go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.BW1148.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: window.__dbg.BN1149.tm }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05) || go.tm) nBad.push('벌통 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.BN1149.err || window.__dbg.BW1148.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`꿀벌 노트 (v1.149) ${tag}: 찾기 전 탭 없음, 꽃밭 찾으면 기록(옛 기록 그대로·찾은 수·틀린 수), 도감 꿀벌 탭 4칸·다시 고른 화살표 수·춤 읽는 법·크게 보기(이름·찾은 수·처음 찾은 날·꽃 키·춤 방향)·8자 춤 보기(흔들며 꽃밭 쪽으로·움직임), 못 찾은 칸 힌트, 물방개 탭과 오가기, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 벌통 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
@@ -5370,8 +5444,16 @@ try {
             gotN.q182 = await P(() => __dbg.save.q.list.map(m => m.k + ':' + m.n).join());
             if (gotN.obs.has && !/bino:[1-9],nbino:[1-9]/.test(gotN.q182)) badB.push('탐험 미션 살펴보기(v1.82) ' + gotN.q182);
             // v1.80 밤 눈빛: 겨눈 친구(밤에 깨어 있는 땅 친구)의 눈이 렌즈 안에서 반짝이고, 위쪽에 '반짝이는 눈 n'
-            await page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } const e = __dbg.eye180(); return e.list.some(x => x.id === id) && e.vis >= 1 && e.cls; }, gotN.cr.id, { timeout: 20000, polling: 300 }).catch(() => {});
-            gotN.eye = await P(id => { const e = __dbg.eye180(); return { n: e.n, vis: e.vis, has: e.list.some(x => x.id === id), cls: e.cls, txt: e.txt, gone: !!(window.__t178 && window.__t178.gone) }; }, gotN.cr.id);
+            // v1.149 보강: 친구가 덤불·굴에 숨으면(h127.hid) 눈빛이 없으니 건너뛰고, 언덕·나무에 가렸거나 너무 가까워졌으면 친구 둘레 9m 다른 자리로 옮겨 다시 겨눠요(최대 3곳)
+            const eyeWait = (ms) => page.waitForFunction(id => { const c = window.__t178; if (c && !c.gone) { const p = c.mesh.position.clone().setFromMatrixPosition(c.mesh.matrixWorld); __dbg.binoAim134(p.x, p.y + (c.h || 0.3) * 0.45, p.z); } const e = __dbg.eye180(); return (c && (c.gone || (c.h127 && c.h127.hid))) || (e.list.some(x => x.id === id) && e.vis >= 1 && e.cls); }, gotN.cr.id, { timeout: ms, polling: 300 }).catch(() => {});
+            const eyeGet = () => P(id => { const e = __dbg.eye180(), c = window.__t178, pl = __dbg.player; return { n: e.n, vis: e.vis, has: e.list.some(x => x.id === id), cls: e.cls, txt: e.txt, gone: !!(c && (c.gone || (c.h127 && c.h127.hid))), d: c ? Math.round(Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z)) : -1, k: c && __dbg.eyeKind180 ? __dbg.eyeKind180(c) : -1, mv: c ? !!c.mesh.visible : null, night: __dbg.night178, on: __dbg.B134.on }; }, gotN.cr.id);
+            await eyeWait(20000); gotN.eye = await eyeGet();
+            for (const da of [0, 2.1, -2.1]) {
+              if (gotN.eye.gone || gotN.eye.has) break;
+              (gotN.eyeTry = gotN.eyeTry || []).push(gotN.eye);
+              await P(da => { const c = window.__t178, pl = __dbg.player; if (!c || c.gone) return; const a = Math.atan2(pl.z - c.pos.z, pl.x - c.pos.x) + da; pl.x = c.pos.x + Math.cos(a) * 9; pl.z = c.pos.z + Math.sin(a) * 9; __dbg.binoOn134(); }, da);
+              await eyeWait(12000); gotN.eye = await eyeGet();
+            }
             if (!gotN.eye.gone && (!gotN.eye.has || gotN.eye.vis < 1 || !gotN.eye.cls || !/반짝이는 눈 \d+/.test(gotN.eye.txt))) badB.push('밤 눈빛 ' + JSON.stringify(gotN.eye));
             // v1.81 눈빛 따라가기: 눈빛을 1초 겨누면 표시 → 쌍안경을 내려도 그 눈만 반짝 + 위쪽 화살표·거리 → 가까이 가면 만남(+🪙15, 저장 trk.eyeF)
             if (!gotN.eye.gone) {
