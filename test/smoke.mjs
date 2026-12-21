@@ -1295,7 +1295,8 @@ try {
         // 얼굴 칸 톡
         await page.click('#cmp198'); await sleep(300);
         const t1 = await P(() => ({ tap: __dbg.CMP198.n.tap, say: __dbg.CMP198.last }));
-        if (t1.tap !== 1 || !/10마리/.test(t1.say || '')) cBad.push('톡 ' + JSON.stringify(t1));
+        // 오늘 친구 부탁이 '🤚 쓰다듬기'인 날(날짜로 정해짐, 12/21 CI)은 v1.99부터 얼굴 칸 톡이 쓰다듬기 → '간지러워'도 맞아요
+        if (t1.tap !== 1 || !/10마리|간지러워/.test(t1.say || '')) cBad.push('톡 ' + JSON.stringify(t1));
         // 업적
         const ac = await P(() => { __dbg.save.trk.cmp198.N = 30; __dbg.achCheck(true); return !!__dbg.save.achSeen.cmp30; });
         if (!ac) cBad.push('업적 cmp30');
