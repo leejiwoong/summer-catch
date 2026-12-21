@@ -4583,7 +4583,7 @@ try {
             if (!pb || !/8자 춤/.test(pb.b) || pb.r[0] < 0 || pb.r[1] < 0 || pb.r[2] > vp.width || pb.r[3] > vp.height) pBad.push('춤 창 ' + JSON.stringify(pb));
             else { const h = await overlap(pb.r, '#bw1148p'); if (h.length) pBad.push('춤 창 겹침 ' + h.join(',') + ' ' + JSON.stringify(pb.r) + ' ' + JSON.stringify(await P(() => ({ pass: window.__dbg.BW1148.pass, why: window.__dbg.BW1148.why, tl: document.querySelector('#tl').getBoundingClientRect().bottom })))); }
             // 춤추는 꿀벌이 움직여요(창 안 그림 위치가 바뀜)
-            const q1 = await P(() => window.__dbg.BW1148.pan); await sleep(450); const q2 = await P(() => window.__dbg.BW1148.pan);
+            const q1 = await P(() => window.__dbg.BW1148.pan); await sleep(450); await page.waitForFunction(q => { const p = window.__dbg.BW1148.pan; return !q || (p && (p.x !== q.x || p.y !== q.y)) ? true : null; }, q1, { timeout: 5000, polling: 100 }).catch(() => {}); /* 느린 CI에선 창 그림이 늦게 바뀌어요(최대 5초) */ const q2 = await P(() => window.__dbg.BW1148.pan);
             pInfo.dance = [q1 && [q1.x, q1.y], q2 && [q2.x, q2.y]];
             if (!q1 || !q2 || (q1.x === q2.x && q1.y === q2.y)) pBad.push('춤 안 움직임 ' + JSON.stringify(pInfo.dance));
             if (!wide) {
