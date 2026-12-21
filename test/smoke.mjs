@@ -1563,7 +1563,8 @@ try {
         if (!(sInfo.crs.n >= 6) || !(sInfo.crs.kinds >= 3)) sBad.push('친구 나오기 ' + JSON.stringify(sInfo.crs));
         // 조개 캐기: 숨구멍 앞에서 '조개 캐기' → 8번 넘게 새 조개가 없었으면 못 만난 조개가 꼭 나와요
         await P(() => { const D = __dbg, s = D.CLM.spots.find(x => !x.gold), Pl = D.player; D.clamTrk().p = 8; Pl.x = s.x; Pl.z = s.z + 0.6; Pl.yaw = 0; Pl.pitch = -0.5; });
-        await page.waitForFunction(() => /조개/.test(document.querySelector('#act').textContent), null, { timeout: 15000 }).catch(() => {});
+        // 구멍 옆에 다른 친구가 있으면 버튼이 '잡기'가 돼요(12/21 CI store 한 번) → 기다리는 동안 7m 안 친구는 치워요
+        await page.waitForFunction(() => { const D = __dbg, p = D.player; try { for (const c of [...D.crs()]) if (c.mesh && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7) D.removeCreature(c); } catch (e) {} return /조개/.test(document.querySelector('#act').textContent); }, null, { timeout: 15000, polling: 200 }).catch(() => {});
         sInfo.btn = await P(() => document.querySelector('#act').textContent);
         await shot('v1103-clam-hole');
         await P(() => document.querySelector('#act').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })));
@@ -4091,9 +4092,15 @@ try {
         const big = await page.waitForFunction(() => { const b = document.querySelector('.sjBig1143.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
         if (!big || !/소금쟁이/.test(big) || !/모은 1번/.test(big) || !/처음 본 날 \d+월 \d+일/.test(big)) nBad.push('크게 보기 ' + big);
+        // 느린 CI(소프트웨어 WebGL)에선 화면이 몇 초에 한 번만 그려져 CSS 움직임 시간이 거의 안 흘러요(로컬에서도 재현) →
+        // 움직임이 붙었는지 보고, 그 움직임의 시각을 2.6초(소금쟁이가 물결 쪽에 모인 때)·0.3초(고리 퍼질 때)로 옮겨 모양을 확인해요
         await page.click('[data-sjr1143]');
-        const fl = await page.waitForFunction(() => { const b = document.querySelector('.sjBig1143.rip'); if (!b) return null; const w = [...b.querySelectorAll('.sjM')], rg = [...b.querySelectorAll('.sjRg')]; if (!w.length || !rg.length) return null; const cs = w.map(e => getComputedStyle(e)); const moving = cs.filter(c => c.transform && c.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(c.transform)).length; const ring = rg.filter(e => +getComputedStyle(e).opacity > 0.05).length; return cs[0].animationName === 'sjCome1143' && moving && ring ? { n: w.length, moving, ring } : null; }, null, { timeout: 8000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
-        nInfo.rip = fl; if (!fl) nBad.push('톡! 물결 보내기 안 움직임');
+        const fl = await page.waitForFunction(() => { const b = document.querySelector('.sjBig1143.rip'); if (!b) return null; const A = b.getAnimations({ subtree: true }), come = A.filter(a => a.animationName === 'sjCome1143'), ring = A.filter(a => a.animationName === 'sjRing1143'); if (!come.length || !ring.length) return null;
+          for (const a of come) a.currentTime = 2600; for (const a of ring) a.currentTime = 300; const w = [...b.querySelectorAll('.sjM')], rg = [...b.querySelectorAll('.sjRg')];
+          const moving = w.filter(e => { const t = getComputedStyle(e).transform; return t && t !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t); }).length, rv = rg.filter(e => +getComputedStyle(e).opacity > 0.05).length;
+          return moving && rv ? { n: w.length, moving, ring: rv, anims: come.length + '/' + ring.length } : null; }, null, { timeout: 9000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        if (!fl) nInfo.ripRec = await P(() => { const b = document.querySelector('.sjBig1143'); return b ? { rip: b.classList.contains('rip'), an: b.getAnimations({ subtree: true }).map(a => a.animationName).slice(0, 12) } : null; });
+        nInfo.rip = fl; if (!fl) nBad.push('톡! 물결 보내기 안 움직임 ' + JSON.stringify(nInfo.ripRec));
         await page.click('.sjC1143[data-sj1143="3"]'); await sleep(300);
         const b3 = await P(() => ({ no: !!document.querySelector('.sjBig1143.no'), m: !!document.querySelector('[data-sjr1143]'), tm: window.__dbg.SJ1143.tm, flap: !!document.querySelector('.sjBig1143.rip'), t: (document.querySelector('.sjBig1143.no') || {}).innerText }));
         if (!b3.no || b3.m || b3.tm || b3.flap || !/커다란 소금쟁이/.test(b3.t || '')) nBad.push('못 본 칸 ' + JSON.stringify(b3));
