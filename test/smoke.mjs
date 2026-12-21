@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -4517,6 +4517,145 @@ try {
       } catch (e) { nBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`물방개 노트 (v1.147) ${tag}: 관찰 전 탭 없음, 관찰하면 기록(옛 기록 그대로·본 수·맞힌 톡·틀린 톡), 도감 물방개 탭 4칸·맞힌 톡 수·크게 보기(이름·본 수·처음 본 날·숨 쉬는 곳·한살이)·숨쉬기 보기(올라옴·물결·숨!), 못 본 칸 힌트, 잠자리 탭과 오가기, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 물방개 연못 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
+
+  if (!QUICK && (!PART || PART === 18)) {
+    // v1.148 꿀벌 8자 춤: 자동 점검에선 저절로 안 나오고, 내 앞 벌통(멀리선 이름표 '벌통에 꿀벌이 붕붕'), 5m 안에선 '꿀벌 춤 보기' 버튼(화면 안·다른 버튼과 안 겹침)
+    // → 누르면 벌집 안 창(화면 안·버튼·지도·조이스틱과 안 겹침)에서 꿀벌이 8자 춤(움직임) → (세로 폰) 지켜보는 중 걸으면 벌들이 놀라 창 닫힘 → 다시
+    // → 춤이 끝나면 화살표 3개(48px 이상) → (가로 폰) 틀린 화살표면 '아쉬워요' 뒤 다시 춤 → 맞는 화살표면 꽃밭 성공(처음 🪙15·기록 k·c·w),
+    // 춤 방향(해 쪽 기준)으로 꽃밭이 생기고 벌 4마리가 오감, 성공 이름표, (가로 폰) 길잡이·벌통 찾기·지역 바꾸면 정리
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const pBad = [], pInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height, kind = wide ? 'sun' : 'clover';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.BW1148.list.length, noAuto: window.__dbg.BW1148.noAuto }));
+        if (auto.n || !auto.noAuto) pBad.push('자동 ' + JSON.stringify(auto));
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.bwSpawn1148({ kind: k, dist: 9, face: 1, force: 1 }); if (!s) return null; D.bwAim1148(s); return { id: s.id, k: s.k.id }; }, kind);
+        pInfo.sp = sp;
+        if (!sp || sp.k !== kind) pBad.push('벌통 ' + JSON.stringify(sp));
+        else {
+          const far = await page.waitForFunction(() => { const l = window.__dbg.BW1148.lab, el = document.querySelector('#bw1148.on'); if (!l || !el) return null; return { st: l.st, t: l.t, pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.far = far;
+          if (!far || far.st !== 'far' || !/꿀벌이 붕붕/.test(far.t) || far.pe !== 'none') pBad.push('먼 이름표 ' + JSON.stringify(far));
+          const near = () => P(() => { const D = window.__dbg, s = D.BW1148.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = 3.4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; D.bwAim1148(s); });
+          await near(); await closeAll(); await sleep(300);
+          const waitTap = async () => {
+            let b = null;
+            for (let k = 0; k < 12 && !b; k++) {
+              b = await page.waitForFunction(() => { const l = window.__dbg.BW1148.lab, el = document.querySelector('#bw1148.on.tap'); if (!l || !el || l.st !== 'tap') return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 1500, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!b) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.BW1148.list[0]; if (k >= 1) { try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } } D.bwAim1148(s); }, k);
+            }
+            return b;
+          };
+          const overlap = (r, self) => P(([r, self]) => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl'), document.querySelector('#joy')]) { if (!q || q.closest(self) || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, [r, self]);
+          const panBox = () => P(() => { const el = document.querySelector('#bw1148p.on'); if (!el) return null; const r = el.getBoundingClientRect(); return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), b: el.querySelector('b').textContent, st: el.dataset.st }; });
+          const startWatch = async (first) => {
+            for (let a = 0; a < 3; a++) {
+              const b = await waitTap();
+              if (!b) { pBad.push('춤 보기 버튼 ' + JSON.stringify(await P(() => ({ why: window.__dbg.BW1148.hidWhy, st: window.__dbg.BW1148.list[0] && window.__dbg.BW1148.list[0].st })))); return false; }
+              if (first && a === 0) { pInfo.btn = b; if (!/꿀벌 춤 보기/.test(b.t) || b.pe !== 'auto' || b.r[0] < 0 || b.r[1] < 0 || b.r[2] > vp.width || b.r[3] > vp.height) pBad.push('버튼 ' + JSON.stringify(b)); const h = await overlap(b.r, '#bw1148'); if (h.length) pBad.push('버튼 겹침 ' + h.join(',')); }
+              await page.mouse.click((b.r[0] + b.r[2]) / 2, (b.r[1] + b.r[3]) / 2);
+              const w = await page.waitForFunction(() => { const s = window.__dbg.BW1148.list[0]; return s && s.st === 'watch' && document.querySelector('#bw1148p.on') ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+              if (w) return true;
+            }
+            return false;
+          };
+          let ok = await startWatch(true);
+          if (ok) {
+            await sleep(500);
+            const pb = await panBox(); pInfo.pan = pb;
+            if (!pb || !/8자 춤/.test(pb.b) || pb.r[0] < 0 || pb.r[1] < 0 || pb.r[2] > vp.width || pb.r[3] > vp.height) pBad.push('춤 창 ' + JSON.stringify(pb));
+            else { const h = await overlap(pb.r, '#bw1148p'); if (h.length) pBad.push('춤 창 겹침 ' + h.join(',') + ' ' + JSON.stringify(pb.r) + ' ' + JSON.stringify(await P(() => ({ pass: window.__dbg.BW1148.pass, why: window.__dbg.BW1148.why, tl: document.querySelector('#tl').getBoundingClientRect().bottom })))); }
+            // 춤추는 꿀벌이 움직여요(창 안 그림 위치가 바뀜)
+            const q1 = await P(() => window.__dbg.BW1148.pan); await sleep(450); const q2 = await P(() => window.__dbg.BW1148.pan);
+            pInfo.dance = [q1 && [q1.x, q1.y], q2 && [q2.x, q2.y]];
+            if (!q1 || !q2 || (q1.x === q2.x && q1.y === q2.y)) pBad.push('춤 안 움직임 ' + JSON.stringify(pInfo.dance));
+            if (!wide) {
+              await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__dbg.BW1148.n.scare > 0 ? true : null, null, { timeout: 3000, polling: 50 }).catch(() => {}); await page.keyboard.up('KeyW');
+              const sc = await P(() => ({ n: window.__dbg.BW1148.n.scare, st: window.__dbg.BW1148.list[0].st, pan: !!document.querySelector('#bw1148p.on') }));
+              pInfo.scare = sc;
+              if (!(sc.n > 0) || sc.pan) pBad.push('놀람 ' + JSON.stringify(sc));
+              const sl = await page.waitForFunction(() => { const l = window.__dbg.BW1148.lab; return l && l.st === 'scare' ? l.t : null; }, null, { timeout: 2500, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+              if (sc.n > 0 && !/놀랐어요/.test(sl || '')) pBad.push('놀람 이름표 ' + sl);
+              await near(); await sleep(3200);
+              ok = await startWatch(false);
+              if (!ok) pBad.push('다시 춤 보기 안 됨');
+            }
+          } else pBad.push('춤 보기 안 됨');
+          // 춤이 끝나면 화살표 3개
+          const choose = async () => {
+            await P(() => { window.__dbg.BW1148.list[0].untilMs = 0; });
+            return page.waitForFunction(() => { const s = window.__dbg.BW1148.list[0]; if (!s || s.st !== 'choose') return null; const bs = [...document.querySelectorAll('#bw1148p.on.cho .ch button[data-k]')]; if (bs.length !== 3) return null; return { ans: s.ans, bs: bs.map(b => { const r = b.getBoundingClientRect(); return { k: +b.dataset.k, r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; }) }; }, null, { timeout: 4000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+          };
+          let ch = ok ? await choose() : null;
+          pInfo.ch = ch;
+          if (ok && !ch) pBad.push('화살표 ' + JSON.stringify(await P(() => ({ st: window.__dbg.BW1148.list[0].st, pan: window.__dbg.BW1148.pan }))));
+          if (ch) {
+            for (const b of ch.bs) if (b.r[2] - b.r[0] < 48 || b.r[3] - b.r[1] < 44 || b.r[0] < 0 || b.r[2] > vp.width || b.r[3] > vp.height) pBad.push('화살표 크기 ' + JSON.stringify(b));
+            if (!ch.bs.some(b => b.k === ch.ans)) pBad.push('정답 화살표 없음 ' + JSON.stringify(ch));
+            if (wide) {
+              const wb = ch.bs.find(b => b.k !== ch.ans);
+              await page.mouse.click((wb.r[0] + wb.r[2]) / 2, (wb.r[1] + wb.r[3]) / 2);
+              const wr = await page.waitForFunction(() => { const s = window.__dbg.BW1148.list[0], el = document.querySelector('#bw1148p.on'); return s && s.st === 'wrong' && el ? { b: el.querySelector('b').textContent, w: window.__dbg.save.trk.bw1148 && window.__dbg.save.trk.bw1148.w } : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+              pInfo.wrong = wr;
+              if (!wr || !/아쉬워요/.test(wr.b) || wr.w !== 1) pBad.push('틀린 화살표 ' + JSON.stringify(wr));
+              await P(() => { window.__dbg.BW1148.list[0].untilMs = 0; });
+              const rw = await page.waitForFunction(() => { const s = window.__dbg.BW1148.list[0]; return s && s.st === 'watch' ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+              if (!rw) pBad.push('틀린 뒤 다시 춤 안 됨');
+              ch = await choose(); pInfo.ch2 = ch;
+              if (!ch) pBad.push('다시 화살표 안 됨');
+            }
+          }
+          if (ch) {
+            const rb = ch.bs.find(b => b.k === ch.ans);
+            await page.mouse.click((rb.r[0] + rb.r[2]) / 2, (rb.r[1] + rb.r[3]) / 2);
+          }
+          const done = await page.waitForFunction(() => window.__dbg.BW1148.list[0] && window.__dbg.BW1148.list[0].done ? true : null, null, { timeout: 3000, polling: 100 }).then(() => true).catch(() => false);
+          if (!done) pBad.push('맞는 화살표 ' + JSON.stringify(await P(() => ({ st: window.__dbg.BW1148.list[0].st, n: window.__dbg.BW1148.n }))));
+          else {
+            const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.bw1148; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+            const c1 = await P(() => window.__dbg.save.coins); pInfo.rec = rec; pInfo.dc = c1 - c0;
+            if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || (+rec.w || 0) !== (wide ? 1 : 0) || c1 - c0 < 15) pBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+            // 꽃밭이 춤 방향(해 쪽 기준)으로 생기고 벌 4마리가 오가요
+            const fp = await P(() => { const D = window.__dbg, s = D.BW1148.list[0]; if (!s.fp || !s.patch) return null; const dv = D.bwDirXZ1148(s.ans), a = Math.atan2(s.fp.z - s.P.z, s.fp.x - s.P.x), b = Math.atan2(dv.z, dv.x); return { d: +Math.hypot(s.fp.x - s.P.x, s.fp.z - s.P.z).toFixed(2), da: +Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))).toFixed(3), vis: s.patch.visible, fly: s.bees.filter(q => q.fly).length, pan: !!document.querySelector('#bw1148p.on') }; });
+            pInfo.fp = fp;
+            if (!fp || fp.d < 3.9 || fp.d > 9.1 || fp.da > 0.05 || !fp.vis || fp.fly !== 4 || fp.pan) pBad.push('꽃밭 ' + JSON.stringify(fp));
+            let lab2 = null;
+            for (let k = 0; k < 12 && !lab2; k++) {
+              lab2 = await page.waitForFunction(() => { const l = window.__dbg.BW1148.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.BW1148.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 8 ? 5 : 4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } D.bwAim1148(s); }, k);
+            }
+            pInfo.lab2 = lab2;
+            if (!lab2 || !new RegExp((wide ? '해바라기' : '토끼풀꽃') + '밭을 찾았어요 ✓').test(lab2)) pBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.BW1148.hudHide, cls: document.querySelector('#bw1148').className, why: window.__dbg.BW1148.hidWhy }))));
+          }
+          if (wide) {
+            const s2 = await P(() => { const s = window.__dbg.bwSpawn1148({ kind: 'rape', dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1148().filter(x => x.k === 'bw1148').map(x => x.t + '|' + x.go)); pInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/꿀벌 춤 1\/2\|bw1148/.test(goal[0])) pBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1148('bw1148'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.BW1148.list.find(q => q.id === id), p = D.player; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) pBad.push('벌통 찾기 ' + aim);
+            await P(() => window.__dbg.travel('alps')); await sleep(3000);
+            const left = await P(() => window.__dbg.BW1148.list.length); if (left) pBad.push('지역 바꿔도 남음 ' + left);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.bw1148 ? Object.keys(j.trk.bw1148.k || {}) : null; }); pInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) pBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.BW1148.err); if (er) pBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) pBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { pBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`꿀벌 8자 춤 (v1.148) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '꿀벌 춤 보기' 버튼(화면 안·버튼과 안 겹침), 누르면 벌집 안 창(화면 안·안 겹침)에서 꿀벌 8자 춤${wide ? ', 틀린 화살표면 아쉬워요 → 다시 춤' : ', 지켜보는 중 걸으면 벌들이 놀람 → 다시'}, 화살표 3개(48px) 중 맞는 쪽 → 꽃밭 성공(처음 🪙15·기록), 춤 방향(해 쪽 기준)에 꽃밭·벌 4마리 오감, 성공 이름표${wide ? ', 길잡이·벌통 찾기·지역 바꾸면 정리' : ''}`, !pBad.length, pBad.length ? pBad.slice(0, 4).join(' / ') : JSON.stringify(pInfo));
     }
   }
 
