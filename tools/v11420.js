@@ -171,8 +171,13 @@ function wsLabel1142(){const el=$('#ws1142');if(!el)return;try{if(!started||paus
   {const tr=vis('#tlabel');if(tr&&hit(lr,tr)){const top=Math.round(tr.bottom+lr.height+12);let ok=top<=innerHeight-2;
     if(ok){el.style.top=top+'px';lr=el.getBoundingClientRect();for(const q of ['#tl','#toast','#tlabel']){const r=vis(q);if(r&&hit(lr,r))ok=false;}}
     if(!ok){WS1142.hudHide++;WS1142.hidWhy='h5';return wsHide1142(el);}WS1142.below=(WS1142.below||0)+1;}}
-  for(const b of document.querySelectorAll('button,[role=button]')){if(b===el||b.closest('.ov'))continue;const br=b.getBoundingClientRect();if(br.width<2||br.height<2)continue;const cs=getComputedStyle(b);if(cs.visibility==='hidden'||+cs.opacity===0||cs.display==='none'||cs.pointerEvents==='none')continue;
-    if(hit(lr,br)){WS1142.hudHide++;WS1142.hidWhy='btn:'+(b.id||b.className);return wsHide1142(el);}}
+  /* 버튼과 겹치면 버튼 위·옆·아래로 옮겨 봐요(v1.143.2: 세로 폰에서 성공 이름표가 도구 버튼에 가려 숨던 것). 다 막히면 숨겨요 */
+  {const btns=[];for(const b of document.querySelectorAll('button,[role=button]')){if(b===el||b.closest('.ov'))continue;const br=b.getBoundingClientRect();if(br.width<2||br.height<2)continue;const cs=getComputedStyle(b);if(cs.visibility==='hidden'||+cs.opacity===0||cs.display==='none'||cs.pointerEvents==='none')continue;btns.push({b,r:br});}
+    const bad=r=>{for(const o of btns)if(hit(r,o.r))return true;for(const q of ['#tl','#toast','#tlabel']){const x=vis(q);if(x&&hit(r,x))return true;}return r.top<4||r.bottom>innerHeight-2||r.left<2||r.right>innerWidth-2;};
+    const w=btns.find(o=>hit(lr,o.r));
+    if(w){const t0=parseFloat(el.style.top)||0,l0=parseFloat(el.style.left)||0,o=w.r;let ok=false;
+      for(const [dx,dy] of [[0,o.top-6-lr.bottom],[o.left-6-lr.right,0],[o.right+6-lr.left,0],[0,o.bottom+6-lr.top]]){el.style.left=Math.round(l0+dx)+'px';el.style.top=Math.round(t0+dy)+'px';const r2=el.getBoundingClientRect();if(!bad(r2)){ok=true;lr=r2;WS1142.btnMove=(WS1142.btnMove||0)+1;break;}}
+      if(!ok){el.style.left=Math.round(l0)+'px';el.style.top=Math.round(t0)+'px';WS1142.hudHide++;WS1142.hidWhy='btn:'+(w.b.id||w.b.className);return wsHide1142(el);}}}
   WS1142.lab={id:s.id,st,done:s.done,t:B.textContent,s:Sm.textContent};}catch(e){el.classList.remove('on','tap');wsErr1142(e);}}
 setInterval(wsLabel1142,200);
 {const el=$('#ws1142');const go=e=>{try{if(!el.classList.contains('tap'))return;e.preventDefault();e.stopPropagation();WS1142.n.tap++;const nr=wsNear1142({undone:true});if(nr&&nr.d<WS_NEAR1142+0.5){wsRipple1142(nr.s);wsLabel1142();}}catch(x){wsErr1142(x);}};
