@@ -5083,6 +5083,78 @@ try {
       await ctx.close();
       check(`애벌레 먹이 맞히기 (v1.152) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '애벌레에게 잎 주기' 버튼(화면 안·버튼과 안 겹침), 누르면 잎 카드 3장 창(화면 안·안 겹침·48px·맞는 잎 포함), 틀린 잎이면 안 먹어요·흔들림·틀린 수${wide ? '' : ', 두 번 틀리면 맞는 잎 반짝'}, 맞히면 냠냠(처음 🪙15·기록)·줄기에 잎이 생겨 먹고 애벌레가 커짐·창 닫힘·성공 이름표${wide ? ', 길잡이·애벌레 찾기·지역 바꾸면 정리, 활주로 위 점 거부·활주로 쪽을 보고 만든 웅덩이·연못·줄기가 활주로에 안 걸침' : ''}`, !cBad.length, cBad.length ? cBad.slice(0, 4).join(' / ') : JSON.stringify(cInfo));
     }
+    // v1.153 애벌레 노트: 먹이기 전엔 탭 없음, 맞는 잎을 주면 기록(옛 기록 그대로·먹인 수·틀린 수), 도감 '🐛 애벌레' 탭 4칸(만난 2·못 만난 2)·알아낸 먹이 짝·다시 고른 카드 수,
+    // 크게 보기(이름·먹는 잎·먹인 수·처음 먹인 날·한살이 동그라미 4단계)·나비가 되는 모습 보기(단계별로 불 켜짐·설명 바뀜, JS 타이머로 진행), 못 만난 칸 힌트,
+    // 근처 애벌레면 '애벌레 찾기', 개구리 탭과 오가기, 길잡이, 탭을 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1153('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="cp1153"]')); if (t0) nBad.push('먹이기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1153()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.cp1152 = { k: { cabw: '2026-12-01' }, c: { cabw: 2 }, N: 2, d: '2000-01-01', n: 0, w: 1 }; D.save.trk.fg1150 = { k: { cham: '2026-12-01' }, c: { cham: 1 }, N: 1, d: '2000-01-01', n: 0, w: 0 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.cpSpawn1152({ kind: 'swal', dist: 9, face: 1, force: 1 }); if (!s) return null; const o = D.cpOpen1152(s); const p = D.cpPick1152(s, 'cit'); return { o, p, r: JSON.parse(JSON.stringify(D.save.trk.cp1152)) }; });
+        nInfo.r1 = r1;
+        if (!r1 || !r1.o || r1.p !== true || r1.r.k.cabw !== '2026-12-01' || !r1.r.k.swal || r1.r.c.swal !== 1 || r1.r.c.cabw !== 2 || r1.r.N !== 3 || r1.r.w !== 1) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1153().filter(x => x.k === 'cpbook1153').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/애벌레 노트 2\/4\|dex:cp1153/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(3200);
+        await P(() => { const D = window.__dbg; D.cpClear1152(); D.csStand1126(9); D.cpSpawn1152({ kind: 'cabw', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1153('dex:cp1153'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .cnIntro1153'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.cnC1153').length, ok: document.querySelectorAll('.cnC1153.ok').length, tab: !!document.querySelector('#dTabs [data-r="cp1153"].on'), go: !!document.querySelector('[data-cn1153go]'), f: /먹인 애벌레 3마리/.test(i.textContent) && /다시 고른 카드 1번/.test(i.textContent) && /배추흰나비-배추/.test(i.textContent) && /호랑나비-귤나무/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await P(() => document.querySelector('.cnC1153[data-cn1153="1"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.cnC1153[data-cn1153="1"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.cnBig1153.ok'); return b ? { t: b.innerText.replace(/\n/g, ' '), st: b.querySelectorAll('.cnSt1153').length, aw: b.querySelectorAll('.cnAw1153').length } : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && { t: big.t.slice(0, 60), st: big.st, aw: big.aw };
+        if (!big || big.st !== 4 || big.aw !== 4 || !/호랑나비 애벌레/.test(big.t) || !/1번 먹임/.test(big.t) || !/처음 먹인 날 \d+월 \d+일/.test(big.t) || !/귤나무 잎/.test(big.t) || !/번데기/.test(big.t)) nBad.push('크게 보기 ' + JSON.stringify(big));
+        // 단계 모양: 2단계(번데기)면 그 칸만 켜지고 애벌레→번데기 화살표가 켜져요
+        const pose = await P(() => { const q = window.__dbg.cnAt1153(2), aw = [...document.querySelectorAll('.cnBig1153 .cnAw1153.on')].map(p => +p.dataset.a); window.__dbg.cnAt1153(-1); return q ? { on: q.on, cap: q.cap, aw } : null; });
+        nInfo.pose = pose;
+        if (!pose || pose.on.join() !== '2' || pose.aw.join() !== '1' || !/번데기/.test(pose.cap)) nBad.push('단계 모양 ' + JSON.stringify(pose));
+        // 세로 폰에선 버튼이 목록 아래 끝에 걸칠 수 있어요 → 가운데로 굴린 뒤 눌러요
+        await P(() => document.querySelector('[data-cnp1153]')?.scrollIntoView({ block: 'center' })); await sleep(400);
+        await page.click('[data-cnp1153]');
+        const pl = await page.waitForFunction(() => { const b = document.querySelector('.cnBig1153.lay'), F = window.__dbg.CN1153; if (!b || F.step < 1) return null; const on = [...b.querySelectorAll('.cnSt1153.on')].map(g => +g.dataset.g); return { step: F.step, on, cap: (b.querySelector('.cnCap1153') || {}).textContent }; }, null, { timeout: 15000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        if (!pl) nInfo.plRec = await P(() => ({ lay: !!document.querySelector('.cnBig1153.lay'), n: window.__dbg.CN1153.n, step: window.__dbg.CN1153.step, tm: !!window.__dbg.CN1153.tm }));
+        nInfo.play = pl; if (!pl || !pl.on.includes(pl.step === 4 ? 0 : pl.step) || !pl.cap) nBad.push('나비가 되는 모습 보기 안 움직임 ' + JSON.stringify(nInfo.plRec || pl));
+        await P(() => document.querySelector('.cnC1153[data-cn1153="3"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.cnC1153[data-cn1153="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.cnBig1153.no'), m: !!document.querySelector('[data-cnp1153]'), tm: window.__dbg.CN1153.tm, lay: !!document.querySelector('.cnBig1153.lay'), t: (document.querySelector('.cnBig1153.no') || {}).innerText }));
+        if (!b3.no || b3.m || b3.tm || b3.lay || !/주황 가시/.test(b3.t || '')) nBad.push('못 만난 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('cp1153on'), intro: !!document.querySelector('.cnIntro1153') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="fg1151"]')?.click()); await sleep(300);
+        const k3 = await P(() => ({ on: document.body.classList.contains('cp1153on'), fg: document.body.classList.contains('fg1151on'), fn: !!document.querySelector('.fnIntro1151') })); if (k3.on || !k3.fg || !k3.fn) nBad.push('개구리 탭 ' + JSON.stringify(k3));
+        await P(() => document.querySelector('#dTabs button[data-r="cp1153"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('cp1153on'), fg: document.body.classList.contains('fg1151on'), intro: !!document.querySelector('.cnIntro1153') })); if (!k2.on || k2.fg || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 애벌레 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('cp1152') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
+        if (vp.width > vp.height) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-cn1153go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.CP1152.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: window.__dbg.CN1153.tm }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05) || go.tm) nBad.push('애벌레 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.CN1153.err || window.__dbg.CP1152.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`애벌레 노트 (v1.153) ${tag}: 먹이기 전 탭 없음, 맞는 잎 주면 기록(옛 기록 그대로·먹인 수·틀린 수), 도감 애벌레 탭 4칸·먹이 짝·다시 고른 카드 수·크게 보기(이름·먹는 잎·먹인 수·처음 먹인 날·한살이 4단계)·나비가 되는 모습 보기(단계별 불 켜짐), 못 만난 칸 힌트, 개구리 탭과 오가기, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 애벌레 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
   }
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
