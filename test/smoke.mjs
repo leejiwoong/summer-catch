@@ -4449,6 +4449,77 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 17)) {
+    // v1.147 물방개 노트: 관찰 전엔 탭 없음, 관찰하면 기록(옛 기록 그대로·본 수·맞힌 톡·틀린 톡), 도감 '🫧 물방개' 탭 4칸(본 2·못 본 2)·맞힌 톡 수,
+    // 크게 보기(이름·본 수·처음 본 날·숨 쉬는 곳·한살이 한 줄)·숨쉬기 보기(올라옴·물결·'숨!'), 못 본 칸 힌트, 근처 연못이면 '물방개 연못 찾기', 잠자리 탭과 오가기, 길잡이, 탭을 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.PD1138.noAuto = true; D.WS1142.noAuto = true; D.DF1144.noAuto = true; D.DB1146.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1147('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="db1147"]')); if (t0) nBad.push('관찰 전 탭 있음');
+        await P(() => window.__dbg.closeDex1147()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.db1146 = { k: { small: '2026-12-01' }, c: { small: 2 }, N: 2, d: '2000-01-01', n: 2, h: 7, m: 1 }; D.save.trk.df1144 = { k: { red: '2026-12-01' }, c: { red: 1 }, N: 1, d: '2000-01-01', n: 1, e: 4, w: 0 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.dbSpawn1146({ kind: 'gengoro', dist: 8, face: 1, force: 1 }); if (!s) return null; s.hits = 3; s.missTot = 2; D.dbDone1146(s); return JSON.parse(JSON.stringify(D.save.trk.db1146)); });
+        nInfo.r1 = r1;
+        if (!r1 || r1.k.small !== '2026-12-01' || !r1.k.gengoro || !r1.c || r1.c.gengoro !== 1 || r1.c.small !== 2 || r1.N !== 3 || r1.h !== 10 || r1.m !== 3) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1147().filter(x => x.k === 'dbbook1147').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/물방개 노트 2\/4\|dex:db1147/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await P(() => { const D = window.__dbg; D.dbClear1146(); D.csStand1126(9); D.dbSpawn1146({ kind: 'hydro', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1147('dex:db1147'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .dbnIntro1147'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.dbnC1147').length, ok: document.querySelectorAll('.dbnC1147.ok').length, tab: !!document.querySelector('#dTabs [data-r="db1147"].on'), go: !!document.querySelector('[data-dbn1147go]'), f: /맞힌 톡 10번\(연못 하나에 평균 3\.3번\)/.test(i.textContent) && /물속일 때 누른 톡 3번/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await page.click('.dbnC1147[data-dbn1147="0"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.dbnBig1147.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && big.slice(0, 60);
+        if (!big || !/물방개/.test(big) || !/1번 관찰/.test(big) || !/처음 본 날 \d+월 \d+일/.test(big) || !/꽁무니로 숨/.test(big) || !/번데기/.test(big)) nBad.push('크게 보기 ' + big);
+        // 세로 폰에선 버튼이 목록 아래 끝에 걸칠 수 있어요 → 가운데로 굴린 뒤 눌러요
+        await P(() => document.querySelector('[data-dbnp1147]')?.scrollIntoView({ block: 'center' })); await sleep(400);
+        // 느린 CI에선 CSS 움직임 시간이 거의 안 흘러요 → 움직임이 붙었는지 보고, 시각을 물 위에 올라온 때(2초)·첫 물결(1.6+0.3초)로 옮겨 모양을 확인해요
+        await page.click('[data-dbnp1147]');
+        const fl = await page.waitForFunction(() => { const b = document.querySelector('.dbnBig1147.lay'); if (!b) return null; const A = b.getAnimations({ subtree: true }), rise = A.filter(a => a.animationName === 'dbnRise1147'), ring = A.filter(a => a.animationName === 'dbnRing1147'), tx = A.filter(a => a.animationName === 'dbnTxA1147'); if (!rise.length || ring.length < 2 || !tx.length) return null;
+          for (const a of rise) a.currentTime = 2000; for (const a of tx) a.currentTime = 2000; for (const a of ring) a.currentTime = (a.effect.getTiming().delay || 0) + 300; const m = b.querySelector('.dbnM1147'), rg = [...b.querySelectorAll('.dbnRg1147')], te = b.querySelector('.dbnTx1147');
+          const t = getComputedStyle(m).transform, moving = t && t !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t), rv = rg.filter(e => +getComputedStyle(e).opacity > 0.05).length, to = +getComputedStyle(te).opacity;
+          return moving && rv >= 2 && to > 0.5 ? { t, ring: rv, to, anims: rise.length + '/' + ring.length } : null; }, null, { timeout: 9000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        if (!fl) nInfo.layRec = await P(() => { const b = document.querySelector('.dbnBig1147'); return b ? { lay: b.classList.contains('lay'), play: window.__dbg.DBN1147.n.play, an: b.getAnimations({ subtree: true }).map(a => a.animationName).slice(0, 14) } : null; });
+        nInfo.lay = fl; if (!fl) nBad.push('숨쉬기 보기 안 움직임 ' + JSON.stringify(nInfo.layRec));
+        await page.click('.dbnC1147[data-dbn1147="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.dbnBig1147.no'), m: !!document.querySelector('[data-dbnp1147]'), tm: window.__dbg.DBN1147.tm, lay: !!document.querySelector('.dbnBig1147.lay'), t: (document.querySelector('.dbnBig1147.no') || {}).innerText }));
+        if (!b3.no || b3.m || b3.tm || b3.lay || !/커다란 물속 곤충/.test(b3.t || '')) nBad.push('못 본 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('db1147on'), intro: !!document.querySelector('.dbnIntro1147') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="df1145"]')?.click()); await sleep(300);
+        const k3 = await P(() => ({ on: document.body.classList.contains('db1147on'), df: document.body.classList.contains('df1145on'), dn: !!document.querySelector('.dnIntro1145') })); if (k3.on || !k3.df || !k3.dn) nBad.push('잠자리 탭 ' + JSON.stringify(k3));
+        await P(() => document.querySelector('#dTabs button[data-r="db1147"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('db1147on'), df: document.body.classList.contains('df1145on'), intro: !!document.querySelector('.dbnIntro1147') })); if (!k2.on || k2.df || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 물방개 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('db1146') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
+        if (vp.width > vp.height) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-dbn1147go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.DB1146.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05)) nBad.push('물방개 연못 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.DBN1147.err || window.__dbg.DB1146.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물방개 노트 (v1.147) ${tag}: 관찰 전 탭 없음, 관찰하면 기록(옛 기록 그대로·본 수·맞힌 톡·틀린 톡), 도감 물방개 탭 4칸·맞힌 톡 수·크게 보기(이름·본 수·처음 본 날·숨 쉬는 곳·한살이)·숨쉬기 보기(올라옴·물결·숨!), 못 본 칸 힌트, 잠자리 탭과 오가기, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 물방개 연못 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
