@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.152.0';
+const APP_VER='1.152.1';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -22790,9 +22790,9 @@ function spotClear1152(x,z,R,o){o=o||{};try{if(rwHit1152(x,z,R+0.8)){RW1152.n.rw
   if(!o.noPath&&typeof pathDist==='function'&&typeof PATHS!=='undefined'&&PATHS&&PATHS.length&&pathDist(x,z)<R+1.6){RW1152.n.path++;return false;}
   if(typeof VIL!=='undefined'&&VIL&&Math.hypot(x-VIL.x,z-VIL.z)<R+12){RW1152.n.vil++;return false;}
   if(typeof CAMP!=='undefined'&&CAMP&&Math.hypot(x-CAMP.x,z-CAMP.z)<R+7){RW1152.n.vil++;return false;}return true;}catch(e){return true;}}
-{const wrap=(nm,get,set,o)=>{try{const f=get();if(typeof f!=='function')return;set(function(x,z,R){if(!spotClear1152(x,z,typeof R==='number'?R:(o&&o.R)||0.6,o))return false;return f.apply(this,arguments);});}catch(e){}};
+{const wrap=(nm,get,set,o)=>{try{const f=get();if(typeof f!=='function')return;set(function(x,z,R){/* 개미 행렬의 '느슨하게 다시'(3번째 인자 true)는 예전처럼 물만 피해요 */if(!(o&&o.loose&&R===true)&&!spotClear1152(x,z,typeof R==='number'?R:(o&&o.R)||0.6,o))return false;return f.apply(this,arguments);});}catch(e){}};
   wrap('ws',()=>wsGroundOk1142,f=>{wsGroundOk1142=f;});wrap('pd',()=>pdGroundOk1138,f=>{pdGroundOk1138=f;},{R:1.2});
-  wrap('at',()=>atGroundOk1135,f=>{atGroundOk1135=f;},{R:0.3,noPath:1});wrap('df',()=>dfGroundOk1144,f=>{dfGroundOk1144=f;});
+  wrap('at',()=>atGroundOk1135,f=>{atGroundOk1135=f;},{R:0.3,noPath:1,loose:1});wrap('df',()=>dfGroundOk1144,f=>{dfGroundOk1144=f;});
   wrap('db',()=>dbGroundOk1146,f=>{dbGroundOk1146=f;});wrap('bw',()=>bwGroundOk1148,f=>{bwGroundOk1148=f;});wrap('fg',()=>fgGroundOk1150,f=>{fgGroundOk1150=f;});}
 /* ---------- 애벌레 먹이 맞히기 ---------- */
 const CP1152={list:[],id:0,next:0,reg:null,saidD:'',noAuto:!!navigator.webdriver,err:null,last:null,lab:null,pan:null,hudHide:0,hidWhy:'',why:'',fr:0,pass:0,
