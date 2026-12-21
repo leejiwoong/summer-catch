@@ -4322,6 +4322,133 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 17)) {
+    // v1.146 물방개 숨쉬기 관찰: 자동 점검에선 저절로 안 나오고, 내 앞 맑은 연못 속에 물속 곤충(멀리선 이름표 '물속 곤충이 헤엄쳐요'), 혼자서도 헤엄치며 가끔 물 위로 올라와 숨(물결),
+    // 5m 안에선 '숨쉬기 지켜보기' 버튼(화면 안·다른 버튼과 안 겹침) → 누르면 '올라오면 톡!' 버튼(화면 안·46px 이상) → (가로 폰) 물속일 때 누르면 '아직 물속이에요!'
+    // (세로 폰) 지켜보는 중 걸으면 놀라 숨음 → 다시, 올라와 숨 쉬는 순간에 세 번 누르면 관찰 성공(처음 🪙15·기록 k·c·h·m), 성공 이름표, (가로 폰) 길잡이·물방개 연못 찾기·지역 바꾸면 정리
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const pBad = [], pInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height, kind = wide ? 'gengoro' : 'hydro';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.PD1138.noAuto = true; D.WS1142.noAuto = true; D.DF1144.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.DB1146.list.length, noAuto: window.__dbg.DB1146.noAuto }));
+        if (auto.n || !auto.noAuto) pBad.push('자동 ' + JSON.stringify(auto));
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.dbSpawn1146({ kind: k, dist: 9, face: 1, force: 1 }); if (!s) return null; D.dbAim1146(s); return { id: s.id, k: s.k.id, R: s.R }; }, kind);
+        pInfo.sp = sp;
+        if (!sp || sp.k !== kind) pBad.push('연못 ' + JSON.stringify(sp));
+        else {
+          const far = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab, el = document.querySelector('#db1146.on'); if (!l || !el) return null; return { st: l.st, t: l.t, pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.far = far;
+          if (!far || far.st !== 'far' || !/물속 곤충이 헤엄쳐요/.test(far.t) || far.pe !== 'none') pBad.push('먼 이름표 ' + JSON.stringify(far));
+          // 혼자서도 헤엄치고 가끔 물 위로 올라와 숨(실제 시간 기준)
+          await P(() => { window.__dbg.DB1146.list[0].nextUpMs = 0; });
+          const amb = await page.waitForFunction(() => { const s = window.__dbg.DB1146.list[0]; if (!s) return null; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return s.upN > 0 && window.__dbg.DB1146.n.ring > 0 && s.moved > 0.02 ? { up: s.upN, ring: window.__dbg.DB1146.n.ring, mv: s.moved } : null; }, null, { timeout: 20000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          pInfo.amb = amb;
+          if (!amb) pBad.push('혼자 헤엄·숨 ' + JSON.stringify(await P(() => { const D = window.__dbg, s = D.DB1146.list[0]; return { up: s.upN, mv: s.moved, vis: s.grp.visible, d: s.dmin, fr: D.DB1146.fr, n: D.DB1146.n }; })));
+          const near = () => P(() => { const D = window.__dbg, s = D.DB1146.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = s.R + 2.6; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; D.dbAim1146(s); });
+          await near(); await closeAll(); await sleep(300);
+          const waitTap = async () => {
+            let b = null;
+            for (let k = 0; k < 12 && !b; k++) {
+              b = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab, el = document.querySelector('#db1146.on.tap'); if (!l || !el || l.st !== 'tap') return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 1500, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!b) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.DB1146.list[0]; if (k >= 1) { try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } } D.dbAim1146(s); }, k);
+            }
+            return b;
+          };
+          const overlap = r => P(r => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl')]) { if (!q || q.closest('#db1146') || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, r);
+          const wtBox = () => P(() => { const l = window.__dbg.DB1146.lab, el = document.querySelector('#db1146.on.wt'); if (!l || !el) return null; const r = el.getBoundingClientRect(); return { t: l.t, s: l.s, fx: l.fx, r: [r.left, r.top, r.right, r.bottom].map(Math.round), pe: getComputedStyle(el).pointerEvents }; });
+          // 지켜보기 시작(중간에 창이 떠 멈추면 다시 눌러요)
+          const startWatch = async (first) => {
+            for (let a = 0; a < 3; a++) {
+              const b = await waitTap();
+              if (!b) { pBad.push('지켜보기 버튼 ' + JSON.stringify(await P(() => ({ why: window.__dbg.DB1146.hidWhy, st: window.__dbg.DB1146.list[0] && window.__dbg.DB1146.list[0].st })))); return false; }
+              if (first && a === 0) { pInfo.btn = b; if (!/숨쉬기 지켜보기/.test(b.t) || b.pe !== 'auto' || b.r[0] < 0 || b.r[1] < 0 || b.r[2] > vp.width || b.r[3] > vp.height) pBad.push('버튼 ' + JSON.stringify(b)); const h = await overlap(b.r); if (h.length) pBad.push('버튼 겹침 ' + h.join(',')); }
+              await page.mouse.click((b.r[0] + b.r[2]) / 2, (b.r[1] + b.r[3]) / 2);
+              const w = await page.waitForFunction(() => { const s = window.__dbg.DB1146.list[0]; return s && s.st === 'watch' ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+              if (w) return true;
+            }
+            return false;
+          };
+          // 느린 화면에서도 점검이 올라온 순간을 놓치지 않게: 올라와 있는 시간 4초, (가로 폰) 첫 올라오기는 6초 뒤
+          await P(w => { const D = window.__dbg; D.DB1146.upMs = 4000; D.DB1146.first = w ? 6000 : null; }, wide);
+          let ok = await startWatch(true);
+          if (ok) {
+            // '올라오면 톡!' 버튼 확인
+            await sleep(400);
+            const wb = await wtBox(); pInfo.wt = wb;
+            if (!wb || !/올라오면 톡/.test(wb.t) || !/○○○/.test(wb.s) || wb.pe !== 'auto' || wb.r[0] < 0 || wb.r[1] < 0 || wb.r[2] > vp.width || wb.r[3] > vp.height || wb.r[3] - wb.r[1] < 46) pBad.push('톡 버튼 ' + JSON.stringify(wb));
+            else { const h = await overlap(wb.r); if (h.length) pBad.push('톡 버튼 겹침 ' + h.join(',')); }
+            if (wide && wb) {
+              await page.mouse.click((wb.r[0] + wb.r[2]) / 2, (wb.r[1] + wb.r[3]) / 2);
+              const ms = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab, s = window.__dbg.DB1146.list[0]; return s && s.miss === 1 && l && l.fx === 'miss' ? { t: l.t, st: s.st, hits: s.hits } : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+              pInfo.miss = ms;
+              if (!ms || !/아직 물속이에요/.test(ms.t) || ms.st !== 'watch' || ms.hits !== 0) pBad.push('물속일 때 톡 ' + JSON.stringify(ms));
+            }
+            if (!wide) {
+              await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__dbg.DB1146.n.scare > 0 ? true : null, null, { timeout: 3000, polling: 50 }).catch(() => {}); await page.keyboard.up('KeyW');
+              const sc = await P(() => ({ n: window.__dbg.DB1146.n.scare, st: window.__dbg.DB1146.list[0].st }));
+              pInfo.scare = sc;
+              if (!(sc.n > 0)) pBad.push('놀람 ' + JSON.stringify(sc));
+              const sl = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab; return l && l.st === 'scare' ? l.t : null; }, null, { timeout: 2000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+              if (sc.n > 0 && !/놀라서 숨었어요/.test(sl || '')) pBad.push('놀람 이름표 ' + sl);
+              await near(); await sleep(1500);
+              ok = await startWatch(false);
+              if (!ok) pBad.push('다시 지켜보기 안 됨');
+            }
+          } else pBad.push('지켜보기 안 됨');
+          // 올라와 숨 쉬는 순간에 세 번 톡
+          let hits = 0, tries = 0;
+          while (ok && hits < 3 && tries < 8) {
+            tries++;
+            const up = await page.waitForFunction(() => { const D = window.__dbg, s = D.DB1146.list[0]; if (!s || s.st !== 'watch') return s ? { st: s.st } : null; const f = s.f; if (!f.up) return null; const p = (performance.now() - f.up.t0) / (D.DB1146.upMs || 1800); if (p < 0.15 || p > 0.7 || !D.dbUpOk1146(s)) return null; const el = document.querySelector('#db1146.on.wt'); if (!el) return null; const r = el.getBoundingClientRect(); return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), p }; }, null, { timeout: 15000, polling: 40 }).then(h => h.jsonValue()).catch(() => null);
+            if (!up || up.st) { pInfo.upFail = up || await P(() => { const D = window.__dbg, s = D.DB1146.list[0]; return { st: s.st, cnt: s.cnt, plan: s.plan && s.plan.length, why: D.DB1146.hidWhy, hits: s.hits, miss: s.miss, lab: D.DB1146.lab, cls: document.querySelector('#db1146').className, hide: D.DB1146.hudHide, d: s.dmin }; }); break; }
+            await page.mouse.click((up.r[0] + up.r[2]) / 2, (up.r[1] + up.r[3]) / 2);
+            hits = await P(() => { const s = window.__dbg.DB1146.list[0]; return s.hits; });
+          }
+          pInfo.hits = hits; pInfo.tries = tries;
+          const done = await page.waitForFunction(() => window.__dbg.DB1146.list[0] && window.__dbg.DB1146.list[0].done ? true : null, null, { timeout: 3000, polling: 100 }).then(() => true).catch(() => false);
+          if (!done) pBad.push('세 번 톡 ' + JSON.stringify({ hits, tries, up: pInfo.upFail, n: await P(() => window.__dbg.DB1146.n) }));
+          else {
+            const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.db1146; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+            const c1 = await P(() => window.__dbg.save.coins); pInfo.rec = rec; pInfo.dc = c1 - c0;
+            if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.N !== 1 || rec.n !== 1 || !rec.c || rec.c[kind] !== 1 || rec.h !== 3 || rec.m !== (wide ? 1 : 0) || c1 - c0 < 15) pBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+            let lab2 = null;
+            for (let k = 0; k < 12 && !lab2; k++) {
+              lab2 = await page.waitForFunction(() => { const l = window.__dbg.DB1146.lab; return l && l.done ? l.t : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.DB1146.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = s.R + (k >= 8 ? 4 : 3); p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } D.dbAim1146(s); }, k);
+            }
+            pInfo.lab2 = lab2;
+            if (!lab2 || !new RegExp((wide ? '물방개' : '물땡땡이') + ' ✓').test(lab2)) pBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.DB1146.hudHide, cls: document.querySelector('#db1146').className, why: window.__dbg.DB1146.hidWhy }))));
+          }
+          if (wide) {
+            const s2 = await P(() => { const s = window.__dbg.dbSpawn1146({ kind: 'small', dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1146().filter(x => x.k === 'db1146').map(x => x.t + '|' + x.go)); pInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/물속 숨쉬기 1\/2\|db1146/.test(goal[0])) pBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1146('db1146'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.DB1146.list.find(q => q.id === id), p = D.player; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) pBad.push('물방개 연못 찾기 ' + aim);
+            await P(() => window.__dbg.travel('alps')); await sleep(3000);
+            const left = await P(() => window.__dbg.DB1146.list.length); if (left) pBad.push('지역 바꿔도 남음 ' + left);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.db1146 ? Object.keys(j.trk.db1146.k || {}) : null; }); pInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) pBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.DB1146.err); if (er) pBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) pBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { pBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물방개 숨쉬기 관찰 (v1.146) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표·혼자 헤엄치며 가끔 올라와 숨(물결), 가까이선 '숨쉬기 지켜보기' 버튼(화면 안·버튼과 안 겹침), 누르면 '올라오면 톡!' 버튼(화면 안·46px)${wide ? ', 물속일 때 누르면 아직 물속이에요' : ', 지켜보는 중 걸으면 놀라 숨음 → 다시'}, 올라와 숨 쉬는 순간에 세 번 톡 → 관찰 성공(처음 🪙15·기록)${wide ? ', 길잡이·물방개 연못 찾기·지역 바꾸면 정리' : ''}`, !pBad.length, pBad.length ? pBad.slice(0, 4).join(' / ') : JSON.stringify(pInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
