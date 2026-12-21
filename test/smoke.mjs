@@ -4011,6 +4011,8 @@ try {
             let done = false, taps = 0, ring = 0;
             for (let i = 0; i < 8 && !done; i++) {
               const r = await P(() => { const e = document.querySelector('#ws1142.on.tap'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+              // 마지막 물결 뒤 모임 판정이 2.5초보다 늦으면(느린 화면) 버튼이 이미 성공 이름표로 바뀌어 있어요 → 성공이면 끝
+              if (!r && await P(() => !!(window.__dbg.WS1142.list[0] && window.__dbg.WS1142.list[0].done))) { done = true; break; }
               if (!r) { await P(() => { const D = window.__dbg; D.wsAim1142(D.WS1142.list[0]); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); await sleep(600); continue; }
               await page.mouse.click(r[0], r[1]); taps++;
               const rg = await page.waitForFunction(() => { const s = window.__dbg.WS1142.list[0]; return s && (s.rings.length || s.done) ? s.rings.length : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => 0);
@@ -4053,6 +4055,70 @@ try {
       check(`소금쟁이 물결 신호 (v1.142) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표·가까이선 '톡! 물결 보내기' 버튼(화면 안·버튼과 안 겹침), 소금쟁이가 움직임, 누르면 물결이 퍼지고 모여 관찰 성공(처음 🪙15·기록)${wide ? ', 길잡이·소금쟁이 웅덩이 찾기·지역 바꾸면 정리' : ''}`, !pBad.length, pBad.length ? pBad.slice(0, 4).join(' / ') : JSON.stringify(pInfo));
     }
   }
+
+  if (!QUICK && (!PART || PART === 16)) {
+    // v1.143 소금쟁이 노트: 관찰 전엔 탭 없음, 관찰하면 기록(옛 기록 그대로·모은 수·물결 수), 도감 '💧 소금쟁이' 탭 4칸(본 2·못 본 2)·보낸 물결 수,
+    // 크게 보기(이름·모은 수·처음 본 날)·톡! 물결 보내기(물결 고리·소금쟁이가 다가옴), 못 본 칸 힌트, 근처 웅덩이면 '소금쟁이 웅덩이 찾기', 길잡이, 탭을 열어도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); D.CS1126.noAuto = true; D.WB1133.noAuto = true; D.AT1135.noAuto = true; D.PD1138.noAuto = true; D.WS1142.noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1143('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="ws1143"]')); if (t0) nBad.push('관찰 전 탭 있음');
+        await P(() => window.__dbg.closeDex1143()); await closeAll();
+        await P(() => { window.__dbg.save.trk.ws1142 = { k: { small: '2026-12-01' }, c: { small: 2 }, N: 2, d: '2000-01-01', n: 2, r: 5 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.wsSpawn1142({ kind: 'strider', dist: 8, face: 1, force: 1 }); if (!s) return null; s.rip = 3; D.wsDone1142(s); return JSON.parse(JSON.stringify(D.save.trk.ws1142)); });
+        nInfo.r1 = r1;
+        if (!r1 || r1.k.small !== '2026-12-01' || !r1.k.strider || !r1.c || r1.c.strider !== 1 || r1.c.small !== 2 || r1.N !== 3 || r1.r !== 8) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1143().filter(x => x.k === 'wsbook1143').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/소금쟁이 노트 2\/4\|dex:ws1143/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await P(() => { const D = window.__dbg; D.wsClear1142(); D.csStand1126(9); D.wsSpawn1142({ kind: 'redback', dist: 10, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1143('dex:ws1143'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .sjIntro'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.sjC1143').length, ok: document.querySelectorAll('.sjC1143.ok').length, tab: !!document.querySelector('#dTabs [data-r="ws1143"].on'), go: !!document.querySelector('[data-sj1143go]'), f: /보낸 물결 8번\(웅덩이 하나에 평균 2\.7번\)/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await page.click('.sjC1143[data-sj1143="0"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.sjBig1143.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && big.slice(0, 60);
+        if (!big || !/소금쟁이/.test(big) || !/모은 1번/.test(big) || !/처음 본 날 \d+월 \d+일/.test(big)) nBad.push('크게 보기 ' + big);
+        await page.click('[data-sjr1143]');
+        const fl = await page.waitForFunction(() => { const b = document.querySelector('.sjBig1143.rip'); if (!b) return null; const w = [...b.querySelectorAll('.sjM')], rg = [...b.querySelectorAll('.sjRg')]; if (!w.length || !rg.length) return null; const cs = w.map(e => getComputedStyle(e)); const moving = cs.filter(c => c.transform && c.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(c.transform)).length; const ring = rg.filter(e => +getComputedStyle(e).opacity > 0.05).length; return cs[0].animationName === 'sjCome1143' && moving && ring ? { n: w.length, moving, ring } : null; }, null, { timeout: 8000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.rip = fl; if (!fl) nBad.push('톡! 물결 보내기 안 움직임');
+        await page.click('.sjC1143[data-sj1143="3"]'); await sleep(300);
+        const b3 = await P(() => ({ no: !!document.querySelector('.sjBig1143.no'), m: !!document.querySelector('[data-sjr1143]'), tm: window.__dbg.SJ1143.tm, flap: !!document.querySelector('.sjBig1143.rip'), t: (document.querySelector('.sjBig1143.no') || {}).innerText }));
+        if (!b3.no || b3.m || b3.tm || b3.flap || !/커다란 소금쟁이/.test(b3.t || '')) nBad.push('못 본 칸 ' + JSON.stringify(b3));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('ws1143on'), intro: !!document.querySelector('.sjIntro') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="pd1141"]')?.click()); await sleep(200);
+        await P(() => document.querySelector('#dTabs button[data-r="ws1143"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('ws1143on'), intro: !!document.querySelector('.sjIntro') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        // 탭을 여는 동안 게임의 다른 자동 저장(시간 기록 등)이 끼어들 수 있어요 → 소금쟁이 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('ws1142') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
+        if (vp.width > vp.height) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-sj1143go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.WS1142.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))) }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05)) nBad.push('소금쟁이 웅덩이 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.SJ1143.err || window.__dbg.WS1142.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`소금쟁이 노트 (v1.143) ${tag}: 관찰 전 탭 없음, 관찰하면 기록(옛 기록 그대로·모은 수·물결 수), 도감 소금쟁이 탭 4칸·보낸 물결 수·크게 보기(이름·모은 수·처음 본 날)·톡! 물결 보내기(고리·다가옴), 못 본 칸 힌트, 길잡이, 탭 열어도 저장 그대로${vp.width > vp.height ? ', 소금쟁이 웅덩이 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
+
 
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
