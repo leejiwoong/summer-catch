@@ -4201,7 +4201,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.143.2';
+const APP_VER='1.143.3';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -20809,11 +20809,22 @@ function wsLabel1142(){const el=$('#ws1142');if(!el)return;try{if(!started||paus
     if(!ok){WS1142.hudHide++;WS1142.hidWhy='h5';return wsHide1142(el);}WS1142.below=(WS1142.below||0)+1;}}
   /* 버튼과 겹치면 버튼 위·옆·아래로 옮겨 봐요(v1.143.2: 세로 폰에서 성공 이름표가 도구 버튼에 가려 숨던 것). 다 막히면 숨겨요 */
   {const btns=[];for(const b of document.querySelectorAll('button,[role=button]')){if(b===el||b.closest('.ov'))continue;const br=b.getBoundingClientRect();if(br.width<2||br.height<2)continue;const cs=getComputedStyle(b);if(cs.visibility==='hidden'||+cs.opacity===0||cs.display==='none'||cs.pointerEvents==='none')continue;btns.push({b,r:br});}
-    const bad=r=>{for(const o of btns)if(hit(r,o.r))return true;for(const q of ['#tl','#toast','#tlabel']){const x=vis(q);if(x&&hit(r,x))return true;}return r.top<4||r.bottom>innerHeight-2||r.left<2||r.right>innerWidth-2;};
+    const obs=btns.map(o=>({r:o.r,n:o.b.id||o.b.className}));for(const q of ['#tl','#toast','#tlabel']){const x=vis(q);if(x)obs.push({r:x,n:q});}
     const w=btns.find(o=>hit(lr,o.r));
-    if(w){const t0=parseFloat(el.style.top)||0,l0=parseFloat(el.style.left)||0,o=w.r;let ok=false;
-      for(const [dx,dy] of [[0,o.top-6-lr.bottom],[o.left-6-lr.right,0],[o.right+6-lr.left,0],[0,o.bottom+6-lr.top]]){el.style.left=Math.round(l0+dx)+'px';el.style.top=Math.round(t0+dy)+'px';const r2=el.getBoundingClientRect();if(!bad(r2)){ok=true;lr=r2;WS1142.btnMove=(WS1142.btnMove||0)+1;break;}}
-      if(!ok){el.style.left=Math.round(l0)+'px';el.style.top=Math.round(t0)+'px';WS1142.hudHide++;WS1142.hidWhy='btn:'+(w.b.id||w.b.className);return wsHide1142(el);}}}
+    if(w){/* 겹치는 것들의 위·아래·왼쪽·오른쪽 끝에 붙인 자리들 중 아무것도 안 가리는 가장 가까운 자리로 옮겨요(계산만 하고 한 번 옮김) */
+      const r0=lr,W=r0.width,H=r0.height,t0=parseFloat(el.style.top)||0,l0=parseFloat(el.style.left)||0;let best=null;
+      /* 1차: 아무것도 안 가리는 자리, 2차: 곤충 이름표(#tlabel)만 살짝 가리는 자리(성공 이름표가 통째로 숨는 것보다 나아요) */
+      for(const ob of [obs,obs.filter(o=>o.n!=='#tlabel')]){if(best)break;const Ys=[r0.top],Xs=[r0.left,4,innerWidth-4-W,(innerWidth-W)/2];
+        for(const o of ob){Ys.push(o.r.top-6-H,o.r.bottom+6);Xs.push(o.r.left-6-W,o.r.right+6);}
+        const C=[];
+        for(const Y of Ys){if(Y<4||Y+H>innerHeight-2)continue;for(const X of Xs){if(X<2||X+W>innerWidth-2)continue;const c={left:X,top:Y,right:X+W,bottom:Y+H};
+          if(ob.some(o=>hit(c,o.r)))continue;c.d=Math.hypot(X-r0.left,(Y-r0.top)*1.2);C.push(c);}}
+        C.sort((p,q)=>p.d-q.d);
+        /* 옮긴 뒤 글이 좁아져 모양이 바뀌거나(화면 끝) 다시 겹치면 다음 자리 */
+        for(const c of C.slice(0,10)){el.style.left=Math.round(l0+c.left-r0.left)+'px';el.style.top=Math.round(t0+c.top-r0.top)+'px';const r2=el.getBoundingClientRect();
+          if(r2.width<W-2||r2.height>H+2||ob.some(o=>hit(r2,o.r))||r2.top<2||r2.bottom>innerHeight-1||r2.left<1||r2.right>innerWidth-1)continue;best=c;lr=r2;WS1142.btnMove=(WS1142.btnMove||0)+1;WS1142.btnD=Math.round(c.d);WS1142.btnPass=ob===obs?1:2;break;}}
+      if(!best){el.style.left=Math.round(l0)+'px';el.style.top=Math.round(t0)+'px';}
+      if(!best){WS1142.hudHide++;WS1142.hidWhy='btn:'+(w.b.id||w.b.className);return wsHide1142(el);}}}
   WS1142.lab={id:s.id,st,done:s.done,t:B.textContent,s:Sm.textContent};}catch(e){el.classList.remove('on','tap');wsErr1142(e);}}
 setInterval(wsLabel1142,200);
 {const el=$('#ws1142');const go=e=>{try{if(!el.classList.contains('tap'))return;e.preventDefault();e.stopPropagation();WS1142.n.tap++;const nr=wsNear1142({undone:true});if(nr&&nr.d<WS_NEAR1142+0.5){wsRipple1142(nr.s);wsLabel1142();}}catch(x){wsErr1142(x);}};
