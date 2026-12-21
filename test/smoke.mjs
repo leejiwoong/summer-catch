@@ -4616,8 +4616,8 @@ try {
               pInfo.wrong = wr;
               if (!wr || !/아쉬워요/.test(wr.b) || wr.w !== 1) pBad.push('틀린 화살표 ' + JSON.stringify(wr));
               await P(() => { window.__dbg.BW1148.list[0].untilMs = 0; });
-              const rw = await page.waitForFunction(() => { const s = window.__dbg.BW1148.list[0]; return s && s.st === 'watch' ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
-              if (!rw) pBad.push('틀린 뒤 다시 춤 안 됨');
+              const rw = await page.waitForFunction(() => { const s = window.__dbg.BW1148.list[0]; return s && s.st === 'watch' ? true : null; }, null, { timeout: 10000, polling: 50 }).then(() => true).catch(() => false); /* 느린 CI(APK 빌드 안 18부 동시 실행)에선 화면이 드물게 그려져 3초로는 모자랐어요 */
+              if (!rw) pBad.push('틀린 뒤 다시 춤 안 됨 ' + JSON.stringify(await P(() => { const s = window.__dbg.BW1148.list[0]; return s && { st: s.st, u: s.untilMs, fr: window.__dbg.BW1148.fr }; })));
               ch = await choose(); pInfo.ch2 = ch;
               if (!ch) pBad.push('다시 화살표 안 됨');
             }
