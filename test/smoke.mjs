@@ -5609,6 +5609,140 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 19)) {
+    // v1.158 달팽이 길 따라가기: 자동 점검에선 저절로 안 나오고, 낮에 내 앞 축축한 땅(멀리선 '땅에 반짝이는 길이 있어요'), 가까이선 '반짝이는 길 따라가기' 버튼(화면 안·버튼과 안 겹침)
+    // → 누르면 땅 창(화면 안·안 겹침) → 동그라미 밖에서 누르면 '노란 동그라미…' → (가로) 가짜 길/벗어나기 = 놓침 / (세로) 오래 멈추면 힌트 점
+    // → 끝까지 그으면 '찾았다!'·기록 k·c·N·n·w·처음 🪙15 → 창 닫힌 뒤 성공 이름표, (가로) 길잡이·반짝이는 길 찾기
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const sBad = [], sInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height, kind = wide ? 'deul' : 'dongyang';
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154', 'JG1156', 'SL1158']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); D.jgClear1156(); D.slClear1158(); }); await sleep(2500);
+        const auto = await P(() => ({ n: window.__dbg.SL1158.list.length, noAuto: window.__dbg.SL1158.noAuto }));
+        if (auto.n || !auto.noAuto) sBad.push('자동 ' + JSON.stringify(auto));
+        const c0 = await P(() => window.__dbg.save.coins);
+        const sp = await P(k => { const D = window.__dbg, s = D.slSpawn1158({ kind: k, dist: 7, face: 1, force: 1 }); if (!s) return null; D.slAim1158(s); return { id: s.id, k: s.K.id, n: s.pts.length, dec: !!s.decoy }; }, kind);
+        sInfo.sp = sp;
+        if (!sp || sp.k !== kind || sp.n < 30) sBad.push('반짝이는 길 ' + JSON.stringify(sp));
+        else {
+          const far = await page.waitForFunction(() => { const l = window.__dbg.SL1158.lab, el = document.querySelector('#sl1158.on'); if (!l || !el) return null; return { st: l.st, t: l.t, pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 12000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+          sInfo.far = far;
+          if (!far || far.st !== 'far' || !/땅에 반짝이는 길이 있어요/.test(far.t) || far.pe !== 'none') sBad.push('먼 이름표 ' + JSON.stringify(far));
+          const near = (r) => P(r => { const D = window.__dbg, s = D.SL1158.list[0], p = D.player; const a = Math.atan2(p.x - s.P.x, p.z - s.P.z); p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; D.slAim1158(s); }, r);
+          await near(3); await closeAll(); await sleep(300);
+          const waitTap = async () => {
+            let b = null;
+            for (let k = 0; k < 12 && !b; k++) {
+              b = await page.waitForFunction(() => { const l = window.__dbg.SL1158.lab, el = document.querySelector('#sl1158.on.tap'); if (!l || !el || l.st !== 'tap') return null; const r = el.getBoundingClientRect(); return { t: l.t, r: [r.left, r.top, r.right, r.bottom].map(Math.round), pe: getComputedStyle(el).pointerEvents }; }, null, { timeout: 1500, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+              if (b) { await sleep(250); const b2 = await P(() => { const el = document.querySelector('#sl1158.on.tap'); if (!el) return null; const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }); if (!b2) b = null; else b.r = b2; }
+              if (!b) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.SL1158.list[0], p = D.player; if (k >= 6) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 9 ? 2.2 : 2.6; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } if (k >= 1) { try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } } D.slAim1158(s); }, k);
+            }
+            return b;
+          };
+          const overlap = (r, self) => P(([r, self]) => { const out = []; for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl'), document.querySelector('#joy')]) { if (!q || q.closest(self) || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r[0] < b.right && b.left < r[2] && r[1] < b.bottom && b.top < r[3]) out.push(q.id || q.className); } return out; }, [r, self]);
+          const pan = () => P(() => { const el = document.querySelector('#sl1158p.on'); if (!el) return null; const r = el.getBoundingClientRect(), v = el.querySelector('.sv svg'), q = v ? v.getBoundingClientRect() : null; return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), v: q ? [q.left, q.top, q.width, q.height].map(Math.round) : null, b: el.querySelector('b').textContent, st: el.dataset.st }; });
+          let ok = false;
+          for (let a = 0; a < 3 && !ok; a++) {
+            const b = await waitTap();
+            if (!b) { sBad.push('따라가기 버튼 ' + JSON.stringify(await P(() => ({ why: window.__dbg.SL1158.hidWhy, st: window.__dbg.SL1158.list[0] && window.__dbg.SL1158.list[0].st })))); break; }
+            if (a === 0) { sInfo.btn = b; if (!/반짝이는 길 따라가기/.test(b.t) || b.pe !== 'auto' || b.r[0] < 0 || b.r[1] < 0 || b.r[2] > vp.width || b.r[3] > vp.height) sBad.push('버튼 ' + JSON.stringify(b)); const h = await overlap(b.r, '#sl1158'); if (h.length) sBad.push('버튼 겹침 ' + h.join(',')); }
+            await page.mouse.click((b.r[0] + b.r[2]) / 2, (b.r[1] + b.r[3]) / 2);
+            ok = await page.waitForFunction(() => { const s = window.__dbg.SL1158.list[0]; return s && s.st === 'look' && document.querySelector('#sl1158p.on') ? true : null; }, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+          }
+          if (!ok) sBad.push('땅 창 안 열림');
+          else {
+            await P(() => { window.__dbg.SL1158.hintMs = 60000; });
+            // 잠깐 뜨는 글('노란 동그라미…'·'놓쳤어요'·'찾았다!')은 미리 지켜봐요
+            await P(() => { window.__slSeen1158 = []; const el = document.querySelector('#sl1158p'); if (el) new MutationObserver(() => { const b = el.querySelector('b'); if (b) window.__slSeen1158.push(b.textContent); }).observe(el, { subtree: true, childList: true, characterData: true }); });
+            await sleep(600);
+            const p0 = await pan(); sInfo.pan = p0 && { r: p0.r, v: p0.v, b: p0.b };
+            if (!p0 || !/반짝이는 길 따라가기/.test(p0.b) || !p0.v || p0.r[0] < 0 || p0.r[1] < 0 || p0.r[2] > vp.width || p0.r[3] > vp.height) sBad.push('땅 창 ' + JSON.stringify(p0));
+            else {
+              const h = await overlap(p0.r, '#sl1158p'); if (h.length) sBad.push('창 겹침 ' + h.join(',') + ' ' + JSON.stringify(p0.r) + ' ' + JSON.stringify(await P(() => ({ pass: window.__dbg.SL1158.pass, why: window.__dbg.SL1158.why }))));
+              // 동그라미에서 먼 곳(그림 귀퉁이 쪽)을 누르면 시작 안 함
+              const away = await P(() => { const s = window.__dbg.SL1158.list[0], P0 = s.pts[0]; let best = null, bd = -1; for (const [x, y] of [[20, 20], [280, 20], [20, 150], [280, 150], [150, 20], [150, 150]]) { let m = 1e9; for (const p of s.pts) m = Math.min(m, Math.hypot(p[0] - x, p[1] - y)); if (s.decoy) for (const p of s.decoy.pts) m = Math.min(m, Math.hypot(p[0] - x, p[1] - y)); if (m > bd) { bd = m; best = [x, y]; } } return window.__dbg.slSvgXY1158(best[0], best[1]); });
+              await page.mouse.click(away[0], away[1]);
+              const st1 = await page.waitForFunction(() => (window.__slSeen1158 || []).some(t => /노란 동그라미/.test(t)) ? 'y' : null, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+              const dr1 = await P(() => ({ drag: window.__dbg.SL1158.list[0].drag, prog: window.__dbg.SL1158.list[0].prog }));
+              if (!st1 || dr1.drag || dr1.prog) sBad.push('동그라미 밖 ' + JSON.stringify({ st1, dr1, seen: await P(() => (window.__slSeen1158 || []).slice(-3)) }));
+              let lostWant = 0;
+              if (wide) {
+                // 길 앞부분을 마우스로 긋기 → 진행
+                const pts = await P(() => window.__dbg.slScrPts1158(0, 2));
+                await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down();
+                for (let i = 1; i < 8; i++) await page.mouse.move(pts[i][0], pts[i][1], { steps: 2 });
+                await page.mouse.up();
+                const pr = await P(() => window.__dbg.SL1158.list[0].prog); sInfo.pr = pr;
+                if (!(pr >= 10)) sBad.push('마우스 긋기 진행 ' + pr);
+                // 가짜 길(있으면) 또는 옆으로 벗어나기 → 놓침
+                const dp = await P(() => { const s = window.__dbg.SL1158.list[0]; if (!s.decoy || s.prog > s.decoy.i0) return null; const a = []; for (let j = s.prog; j < s.decoy.i0; j += 2) a.push(s.pts[j]); return a.concat(s.decoy.pts).map(p => window.__dbg.slSvgXY1158(p[0], p[1])); });
+                if (dp) { await page.mouse.move(dp[0][0], dp[0][1]); await page.mouse.down(); for (let i = 1; i < dp.length; i++) await page.mouse.move(dp[i][0], dp[i][1], { steps: 2 }); await page.mouse.up(); }
+                else { const q = await P(() => window.__dbg.slScrPts1158(null, 2)); await page.mouse.move(q[0][0], q[0][1]); await page.mouse.down(); await page.mouse.move(q[0][0], q[0][1] - 80, { steps: 10 }); await page.mouse.up(); }
+                const ls = await page.waitForFunction(dec => { const s = window.__dbg.SL1158.list[0]; return s && s.lost === 1 && !s.drag && (window.__slSeen1158 || []).some(t => dec ? /말라 버렸어요/.test(t) : /놓쳤어요/.test(t)) ? 'l' + s.decN : null; }, !!dp, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+                sInfo.lost = ls; lostWant = 1;
+                if (!ls || (dp && ls !== 'l1')) sBad.push('놓침 ' + JSON.stringify({ ls, dec: !!dp, pan: await P(() => window.__dbg.SL1158.pan), seen: await P(() => (window.__slSeen1158 || []).slice(-3)) }));
+                const tw0 = await P(() => window.__dbg.SL1158.list[0].tw); if (tw0) sBad.push('한 번 놓쳤는데 힌트');
+                // 이어서 끝까지
+                const rest = await P(() => window.__dbg.slScrPts1158(null, 2));
+                await page.mouse.move(rest[0][0], rest[0][1]); await page.mouse.down();
+                for (let i = 1; i < rest.length; i++) await page.mouse.move(rest[i][0], rest[i][1], { steps: 2 });
+                await page.mouse.up();
+              } else {
+                await P(() => { const s = window.__dbg.SL1158.list[0]; window.__dbg.SL1158.hintMs = 1500; s.lastProg = performance.now(); });
+                const tw = await page.waitForFunction(() => { const s = window.__dbg.SL1158.list[0]; return s && s.tw && document.querySelectorAll('#sl1158p.on .slHt circle').length >= 3 ? 'h' + document.querySelectorAll('#sl1158p.on .slHt circle').length : null; }, null, { timeout: 6000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+                sInfo.tw = tw;
+                if (!tw) sBad.push('오래 멈추면 힌트 ' + JSON.stringify(await P(() => window.__dbg.SL1158.pan)));
+                const tp = await P(() => window.__dbg.slScrPts1158(0, 2));
+                await P(pts => { const el = document.querySelector('#sl1158p .sv svg'); const ev = (t, p) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 93, pointerType: 'touch', isPrimary: true, buttons: 1, clientX: p[0], clientY: p[1] })); ev('pointerdown', pts[0]); for (let i = 1; i < pts.length; i++) ev('pointermove', pts[i]); ev('pointerup', pts[pts.length - 1]); }, tp);
+              }
+              const fd = await page.waitForFunction(() => { const s = window.__dbg.SL1158.list[0]; return s && s.found && s.done ? 'f' : null; }, null, { timeout: 5000, polling: 50 }).then(() => true).catch(() => false);
+              const seenF = await P(() => (window.__slSeen1158 || []).some(t => /찾았다!/.test(t)));
+              sInfo.found = fd; sInfo.seenF = seenF;
+              if (!fd || !seenF) sBad.push('끝까지 긋기 ' + JSON.stringify({ fd, seenF, pan: await P(() => window.__dbg.SL1158.pan) }));
+              else {
+                const rec = await P(() => JSON.parse(JSON.stringify(window.__dbg.save.trk.sl1158 || null))), c1 = await P(() => window.__dbg.save.coins); sInfo.rec = rec; sInfo.dc = c1 - c0;
+                if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[kind]) || rec.c[kind] !== 1 || rec.N !== 1 || rec.n !== 1 || rec.w !== lostWant || c1 - c0 < 15) sBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
+                const sn = await P(() => { const s = window.__dbg.SL1158.list[0]; return { snail: !!s.snail, svg: !!document.querySelector('#sl1158p .slFl g'), up: !!document.querySelector('#sl1158p .slLf.up') }; });
+                if (!sn.snail || !sn.svg || !sn.up) sBad.push('달팽이 보임 ' + JSON.stringify(sn));
+                await P(() => { window.__dbg.SL1158.list[0].untilMs = 0; });
+                const cl = await page.waitForFunction(() => !document.querySelector('#sl1158p.on') && window.__dbg.SL1158.list[0].st === 'done' ? true : null, null, { timeout: 8000, polling: 50 }).then(() => true).catch(() => false);
+                if (!cl) sBad.push('창 안 닫힘');
+                let lab2 = null;
+                for (let k = 0; k < 12 && !lab2; k++) {
+                  lab2 = await page.waitForFunction(() => { const l = window.__dbg.SL1158.lab; return l && l.done ? l.t + '|' + l.s : null; }, null, { timeout: 1000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+                  if (!lab2) await P(k => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const t = document.querySelector('#toast'); if (t) t.classList.remove('on'); const D = window.__dbg, s = D.SL1158.list[0], p = D.player; if (k >= 4) { const a = Math.atan2(p.x - s.P.x, p.z - s.P.z), r = k >= 8 ? 5 : 4; p.x = s.P.x + Math.sin(a) * r; p.z = s.P.z + Math.cos(a) * r; } try { for (const c of D.crs().slice()) if (!c.gone && Math.hypot(c.pos.x - s.P.x, c.pos.z - s.P.z) < 14) D.removeCreature(c); } catch (e) { } D.slAim1158(s); }, k);
+                }
+                sInfo.lab2 = lab2;
+                if (!lab2 || !/달팽이 길 ✓/.test(lab2)) sBad.push('성공 이름표 ' + lab2 + ' ' + JSON.stringify(await P(() => ({ hide: window.__dbg.SL1158.hudHide, cls: document.querySelector('#sl1158').className, why: window.__dbg.SL1158.hidWhy }))));
+              }
+            }
+          }
+          if (wide) {
+            const s2 = await P(() => { const s = window.__dbg.slSpawn1158({ dist: 14, force: 1 }); return s ? s.id : 0; });
+            const goal = await P(() => window.__dbg.goals1158().filter(x => x.k === 'sl1158').map(x => x.t + '|' + x.go)); sInfo.goal = goal;
+            if (!s2 || goal.length !== 1 || !/달팽이 길 따라가기 1\/2\|sl1158/.test(goal[0])) sBad.push('길잡이 ' + JSON.stringify(goal));
+            await P(() => { window.__dbg.player.yaw += 2; window.__dbg.goGo1158('sl1158'); });
+            const aim = await P(id => { const D = window.__dbg, s = D.SL1158.list.find(q => q.id === id), p = D.player; if (!s) return 9; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
+            if (!(aim < 0.05)) sBad.push('반짝이는 길 찾기 ' + aim);
+          }
+        }
+        const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); return j.trk && j.trk.sl1158 ? Object.keys(j.trk.sl1158.k || {}) : null; }); sInfo.sv = sv;
+        if (!sv || !sv.includes(kind)) sBad.push('저장 ' + JSON.stringify(sv));
+        const er = await P(() => window.__dbg.SL1158.err); if (er) sBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { sBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`달팽이 길 따라가기 (v1.158) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '반짝이는 길 따라가기' 버튼(화면 안·버튼과 안 겹침), 누르면 땅 창(화면 안·안 겹침), 동그라미 밖 톡은 시작 안 함, ${wide ? '마우스로 긋기·가짜 길/벗어나면 놓침(힌트 없음)·이어서 끝까지' : '오래 멈추면 힌트 점·손가락으로 끝까지'}, 찾았다·달팽이 보임·기록(놓친 수 포함)·처음 🪙15·창 닫힘·성공 이름표${wide ? ', 길잡이·반짝이는 길 찾기' : ''}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
