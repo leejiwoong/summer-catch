@@ -210,7 +210,7 @@ function slPlacePan1158(el){try{const r0=el.getBoundingClientRect(),w=r0.width,h
   for(const x of xs)for(const y of ys){const o=ov(x,y),d=Math.hypot(x+w/2-cx0,y+h/2-cy0),sc=o.a*1000+d;if(sc<bs){bs=sc;best={x,y,a:o.a,nm:o.nm};}}
   if(best){el.style.left=Math.round(best.x+w/2)+'px';el.style.top=Math.round(best.y+h/2)+'px';}
   SL1158.pass=best&&!best.a?1:-1;SL1158.why=best&&best.a?best.nm:'';SL1158.n.move++;}catch(e){slErr1158(e);}}
-function slFit1158(el){const sv=el.querySelector('.sv svg');const hs=innerWidth<=519?['',126,112,100]:[''];
+function slFit1158(el){const sv=el.querySelector('.sv svg');const hs=innerWidth<=519?['',134,126,112,100]:[''];
   for(const h of hs){if(sv)sv.style.height=h===''?'':h+'px';el.style.left=Math.round(innerWidth/2)+'px';el.style.top=Math.round(innerHeight/2)+'px';slPlacePan1158(el);if(SL1158.pass===1)break;}
   SL1158.fitH=sv?sv.style.height||'css':'';}
 setInterval(slPanel1158,100);
@@ -282,7 +282,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="sl1158s">
 #sl1158p .pg{width:100%;height:6px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}#sl1158p .pg i{display:block;height:100%;width:0;background:#ffe27a;border-radius:4px;transition:width .15s}
 #sl1158p[data-st=ok]{border-color:#9ee07a}#sl1158p[data-st=ok] .pg i{background:#9ee07a}
 @media (max-height:400px) and (min-width:520px){#sl1158p{width:296px;padding:5px 7px 6px}#sl1158p small{margin:1px 0 3px}#sl1158p .pg{margin-top:4px}}
-@media (max-width:519px){#sl1158p{width:262px;padding:5px 6px 6px}#sl1158p b{font-size:15px;padding:0 38px 0 30px}#sl1158p small{font-size:10.5px;line-height:1.25;padding:0 32px;min-height:40px;margin:1px 0 4px}#sl1158p .sv{width:auto;align-self:center}#sl1158p .sv svg{width:auto;height:min(142px,max(100px,calc(100vh - 480px)))}}
+@media (max-width:519px){#sl1158p{width:262px;padding:5px 6px 6px}#sl1158p b{font-size:15px;padding:0 38px 0 30px}#sl1158p small{font-size:10.5px;line-height:1.25;padding:0 32px;min-height:27px;margin:1px 0 4px}#sl1158p .sv{width:auto;align-self:center}#sl1158p .sv svg{width:auto;height:min(142px,max(100px,calc(100vh - 480px)))}}
 </style>`);
 /* 같이 다니는 친구(하루 한 번) */
 function slFriendTick1158(){try{if(typeof cmpPet198!=='function'||SL1158.saidD===dstr())return;const p=cmpPet198();if(!p||!CMP198.shown||!CMP198.hi)return;
