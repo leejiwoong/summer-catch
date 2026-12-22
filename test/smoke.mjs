@@ -6691,6 +6691,123 @@ try {
       check(`이끼 돋보기 관찰 (v1.166) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '돋보기로 들여다보기' 버튼(화면 안·버튼과 안 겹침), 누르면 돋보기 창(화면 안·안 겹침), ${wide ? '밀어서 가운데 → 조금 더 크게, 두 손가락 벌리기로 크게 → 톡토기 톡 튀기 → 모아서 작게·다시 찾기, 찾은 순간 알림이 창을 안 덮고 닫힌 뒤 나옴' : '오래 가만히 있으면 반짝 힌트·+/− 단추 → + 단추로 크게·밀어서 가운데'} → 찾았어요·기록·처음 🪙15·창 닫힘·관찰 완료 이름표${wide ? ', 길잡이·이끼 돌 찾기' : ''}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify({ btn: sInfo.btn && sInfo.btn.r, pan: sInfo.pan && sInfo.pan.r, fit: sInfo.fit, z1: sInfo.z1, dc: sInfo.dc, x: sInfo.rec && sInfo.rec.x, tq: sInfo.tq, lab2: sInfo.lab2 }));
     }
   }
+  if (!QUICK && (!PART || PART === 20)) {
+    // v1.167 이끼 돋보기 노트: 찾기 전엔 탭 없음, 찾으면 기록(옛 기록 그대로·찾은 수·찾은 친구 수), 도감 '🪨 이끼' 탭 5칸(찾은 2·못 찾은 3)·길잡이,
+    // 크게 보기(이름·크기·찾은 수·처음 찾은 날·몇 배로 보면 찾는지)·다시 들여다보기(가로 = 마우스로 밀어 가운데 → 조금 더 크게, 두 손가락 벌리기로 크게 → 찾았어요·이름·다시 들여다보기·이끼 돌 찾기·예전 노트(무당벌레 산책) 크게 보기도 위 탭에 안 가림,
+    // 세로 = 오래 가만히 있으면 반짝·+/− 단추, + 단추로 크게, 손가락(터치)으로 밀어 가운데 → 찾았어요, 설명이 그림 바로 아래, 다른 탭이면 멈춤), 못 찾은 칸 힌트, 놀이 그림이 고정 탭 아래 화면 안, 탭을 열고 다시 해도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        const clk = (sel) => P(s => { const e = document.querySelector(s); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154', 'JG1156', 'SL1158', 'DR1160', 'LD1162', 'RS1164', 'ZM1166']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); D.jgClear1156(); D.slClear1158(); D.drClear1160(); D.ldClear1162(); D.rsClear1164(); D.zmClear1166(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1167('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="mn1167"]')); if (t0) nBad.push('찾기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1167()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.zm1166 = { k: { pill: '2026-12-01' }, c: { pill: 2 }, N: 2, d: '2000-01-01', n: 0, x: 2.1 }; });
+        // 실제 이끼 돌 하나에서 톡토기를 찾아요(기록은 v1.166이 씀)
+        const r1 = await P(() => { const D = window.__dbg, s = D.zmSpawn1166({ kind: 'spring', dist: 3, face: 1, force: 1 }); if (!s) return null; const o = D.zmOpen1166(s); D.zmFound1167(s); return { o, done: s.done, r: JSON.parse(JSON.stringify(D.save.trk.zm1166)) }; });
+        nInfo.r1 = r1 && { o: r1.o, done: r1.done, c: r1.r.c, N: r1.r.N };
+        if (!r1 || !r1.o || !r1.done || r1.r.k.pill !== '2026-12-01' || !r1.r.k.spring || r1.r.c.pill !== 2 || r1.r.c.spring !== 1 || r1.r.N !== 3 || !(r1.r.x >= 2.1)) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1167().filter(x => x.k === 'mnbook1167').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/이끼 돋보기 노트 2\/5\|dex:mn1167/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(4000);
+        await P(w => { const D = window.__dbg; D.zmClear1166(); D.csStand1126(9); D.setNight(false); D.zmSpawn1166({ kind: 'spider', dist: 9, force: 1 }); D.MN1167.hintMs = w ? 600000 : 1500; }, wide);
+        await closeAll(); await P(() => window.__dbg.goGo1167('dex:mn1167'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .mnIntro1167'); if (!i) return null; const tb = document.querySelector('#dTabs [data-r="mn1167"].on'); return { cards: document.querySelectorAll('.mnC1167').length, ok: document.querySelectorAll('.mnC1167.ok').length, tab: !!tb, tt: tb ? tb.textContent : '', go: !!document.querySelector('[data-mn1167go]'), f: /찾은 친구 3마리/.test(i.textContent), top: /공벌레\(2번\)/.test(i.textContent), x: /×2\.1/.test(i.textContent) }; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 5 || box.ok !== 2 || !box.tab || !/🪨 이끼/.test(box.tt) || !box.go || !box.f || !box.top || !box.x) nBad.push('노트 ' + JSON.stringify(box));
+        const before = await P(() => JSON.stringify(window.__dbg.save.trk.zm1166));
+        // 못 찾은 칸
+        await clk('.mnC1167.no'); await sleep(400);
+        const nb = await P(() => { const b = document.querySelector('.mnBig1167.no'); return b ? /힌트:/.test(b.textContent) && !b.querySelector('.sv') : null; });
+        if (!nb) nBad.push('못 찾은 칸 ' + nb);
+        // 찾은 칸 → 다시 들여다보기(가로 = 톡토기, 세로 = 공벌레. 느린 headless에선 걸어 다니는 곰개미를 손으로 따라가기 어려워요). 놀이 그림은 고정 탭 아래·화면 안
+        await P(w => { const c = document.querySelectorAll('.mnC1167.ok')[w ? 1 : 0]; c.scrollIntoView({ block: 'center' }); c.click(); }, wide); await sleep(800);
+        const big = await P(() => { const b = document.querySelector('.mnBig1167.ok'), D = window.__dbg, p = D.mnP1167(); if (!b || !p) return null; const r = b.querySelector('.sv svg').getBoundingClientRect(), tb = document.querySelector('#dTabs').getBoundingClientRect(); return { k: p.K.id, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bot: Math.round(r.bottom), tabB: Math.round(tb.bottom), vh: innerHeight, sub: /처음 찾은 날/.test(b.textContent) && /번 찾았어요/.test(b.textContent) && /보면 찾아요/.test(b.textContent), tm: !!D.MN1167.tm }; });
+        nInfo.big = big;
+        if (!big || big.k !== (wide ? 'spring' : 'pill') || big.w < 200 || !big.sub || !big.tm) nBad.push('크게 보기 ' + JSON.stringify(big));
+        else if (big.top < big.tabB || big.bot > big.vh) nBad.push('놀이 그림이 가려짐 ' + JSON.stringify(big));
+        const SP = (x, y) => P(a => window.__dbg.mnScrP1167(a[0], a[1]), [x, y]);
+        const wf = (f, a, ms) => page.waitForFunction(f, a, { timeout: ms || 4000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+        const capT = () => P(() => (document.querySelector('.mnCap1167') || {}).textContent || '');
+        const st = () => P(() => { const p = window.__dbg.mnP1167(); return p ? { z: +p.z.toFixed(2), cen: p.cen, big: p.big, acc: Math.round(p.acc), tw: p.tw, found: p.found, q: window.__dbg.mnQ1167() } : null; });
+        const TT = (type, x, y) => P(a => { const sv = document.querySelector('.mnBig1167 .mnPl1167 .sv svg'), q = window.__dbg.mnScrP1167(a[1], a[2]); sv.dispatchEvent(new PointerEvent(a[0], { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: q[0], clientY: q[1], buttons: a[0] === 'pointerup' ? 0 : 1 })); }, [type, x, y]);
+        // 한 손가락으로 밀어 작은 친구를 가운데로(가로 = 마우스, 세로 = 터치)
+        const seek = async () => { for (let i = 0; i < 8; i++) { const q = await P(() => window.__dbg.mnQ1167()); if (!q || q.found) return !!q; const d = Math.hypot(q.x - 150, q.y - 85), k = d > 60 ? 60 / d : 1, ax = 150 + (q.x - 150) * k, ay = 85 + (q.y - 85) * k;
+          if (wide) { const a = await SP(ax, ay), c = await SP(150, 85); await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(c[0], c[1], { steps: 5 }); await page.mouse.up(); }
+          else { await TT('pointerdown', ax, ay); for (let j = 1; j <= 8; j++) { await TT('pointermove', ax + (150 - ax) * j / 8, ay + (85 - ay) * j / 8); await sleep(30); } await TT('pointerup', 150, 85); }
+          if (k === 1) { const q2 = await P(() => window.__dbg.mnQ1167()); if (!q2 || q2.found || Math.hypot(q2.x - 150, q2.y - 85) < 18) return true; } } return false; };
+        const pinch = (d0, d1) => P(async ([d0, d1]) => { const D = window.__dbg, sv = document.querySelector('.mnBig1167 .mnPl1167 .sv svg'), c = D.mnScrP1167(150, 85);
+          const ev = (t, id, x, y) => sv.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', clientX: x, clientY: y, isPrimary: id === 11 }));
+          ev('pointerdown', 11, c[0] - d0 / 2, c[1]); ev('pointerdown', 12, c[0] + d0 / 2, c[1]);
+          for (let i = 1; i <= 12; i++) { const d = d0 + (d1 - d0) * i / 12; ev('pointermove', 11, c[0] - d / 2, c[1]); ev('pointermove', 12, c[0] + d / 2, c[1]); await new Promise(r => setTimeout(r, 30)); }
+          ev('pointerup', 11, c[0] - d1 / 2, c[1]); ev('pointerup', 12, c[0] + d1 / 2, c[1]); const p = D.mnP1167(); return p ? { z: +p.z.toFixed(2), ptr: p.ptrs.size, found: p.found } : null; }, [d0, d1]);
+        const top0 = await P(() => Math.round(document.querySelector('.mnBig1167 .sv svg').getBoundingClientRect().top * 10) / 10);
+        if (wide) {
+          let sm = null;
+          for (let a = 0; a < 3 && sm !== 's'; a++) { await seek(); sm = await wf(() => { const p = window.__dbg.mnP1167(); return p && p.cen && !p.big && /조금 더 크게/.test(document.querySelector('.mnCap1167').textContent) ? 's' : null; }, null, 2000); }
+          if (sm !== 's') nBad.push('조금 더 크게 ' + JSON.stringify(await st()) + ' ' + (await capT()));
+          // 두 손가락 벌리기로 크게 → 톡토기는 처음 가운데에서 톡! 튀어 숨어요 → 다시 밀어서 가운데 → 찾았어요
+          const z1 = await pinch(40, 130); nInfo.z1 = z1 && z1.z; if (!z1 || !(z1.z >= 2.9) || z1.ptr) nBad.push('두 손가락 벌리기 ' + JSON.stringify(z1));
+          const jp = await wf(() => { const p = window.__dbg.mnP1167(); return p && p.jumped && !p.found && /톡! 튀어/.test(document.querySelector('.mnCap1167').textContent) ? 'j' : null; }, null, 4000);
+          if (jp !== 'j') nBad.push('톡 튀기 ' + JSON.stringify(await st()) + ' ' + (await capT()));
+          await sleep(500);
+          let fd0 = null; for (let a = 0; a < 3 && !fd0; a++) { await seek(); fd0 = await wf(() => { const p = window.__dbg.mnP1167(); return p && p.found ? 'f' : null; }, null, 2500); }
+        } else {
+          const tw = await wf(() => { const p = window.__dbg.mnP1167(), b = document.querySelector('.mnBig1167 svg.bt .zmBt'), sp = document.querySelector('.mnBig1167 .zmSp'); return p && p.tw && b && +getComputedStyle(b).opacity > 0.5 && sp && sp.getAttribute('opacity') === '1' && /반짝/.test(document.querySelector('.mnCap1167').textContent) ? 'y' : null; }, null, 6000);
+          if (tw !== 'y') nBad.push('힌트·단추 ' + JSON.stringify(await st()) + ' ' + (await capT()));
+          const cp = await P(() => { const a = document.querySelector('.mnBig1167 .sv svg').getBoundingClientRect(), c = document.querySelector('.mnCap1167').getBoundingClientRect(); return { gap: Math.round(c.top - a.bottom), cb: Math.round(c.bottom), vh: innerHeight }; }); nInfo.cap = cp;
+          if (cp.gap < 0 || cp.gap > 40 || cp.cb > cp.vh) nBad.push('세로 설명 자리 ' + JSON.stringify(cp));
+          for (let i = 0; i < 2; i++) { const q = await SP(264, 50); await page.mouse.click(q[0], q[1]); await sleep(150); }
+          const zb = await P(() => window.__dbg.mnP1167().z); nInfo.zb = +zb.toFixed(2); if (!(zb > 1.6)) nBad.push('+ 단추 ' + zb);
+          await seek(); await seek();
+        }
+        const fd = await wf(() => { const p = window.__dbg.mnP1167(); return p && p.found ? 'f' : null; }, null, 5000);
+        await sleep(900);
+        const top1 = await P(() => Math.round(document.querySelector('.mnBig1167 .sv svg').getBoundingClientRect().top * 10) / 10); if (Math.abs(top1 - top0) > 1) nBad.push('그림이 움직임 ' + top0 + '→' + top1);
+        const fv = await P(() => { const D = window.__dbg, p = D.mnP1167(), b = document.querySelector('.mnBig1167'); return { found: p.found, z: +p.z.toFixed(2), got: b.classList.contains('got'), cap: b.querySelector('.mnCap1167').textContent, nm: (b.querySelector('.zmFl text') || {}).textContent || '', ok: b.querySelector('.sv svg').classList.contains('ok'), btn: b.querySelector('[data-mna1167]').textContent, id: p.id }; });
+        nInfo.fd = { found: fv.found, z: fv.z };
+        const nm = wide ? '톡토기' : '공벌레';
+        if (fd !== 'f' || !fv.found || !fv.got || !fv.ok || !new RegExp(nm + '를 다시 찾았어요! ×[0-9.]+(으로|로) 크게').test(fv.cap) || fv.nm !== nm || !/다시 들여다보기/.test(fv.btn)) nBad.push('찾기 ' + JSON.stringify(fv) + ' ' + JSON.stringify(await st()));
+        if (wide) {
+          await clk('[data-mna1167]'); await sleep(300);
+          const ag = await P(() => { const p = window.__dbg.mnP1167(); return { id: p.id, found: p.found, z: p.z, tm: !!window.__dbg.MN1167.tm, sv: !!document.querySelector('.mnBig1167 .sv svg:not(.ok)') }; });
+          if (ag.id === fv.id || ag.found || ag.z !== 1 || !ag.tm || !ag.sv) nBad.push('다시 들여다보기 ' + JSON.stringify(ag));
+          // 예전 노트(무당벌레 산책): 크게 보기를 열면 위가 고정 탭에 안 가려요
+          await P(() => { const D = window.__dbg; const o = D.save.trk.ld1162 || { d: '2000-01-01', n: 0, w: 0 }; o.k = Object.assign({ chil: '2026-12-01' }, o.k || {}); o.c = Object.assign({ chil: 1 }, o.c || {}); o.N = Math.max(1, +o.N || 0); D.save.trk.ld1162 = o; D.closeDex1167(); D.goGo1167('dex:mn1167'); }); await sleep(400);
+          const hasLw = await P(() => !!document.querySelector('#dTabs [data-r="lw1163"]'));
+          if (hasLw) {
+            await P(() => { const t = document.querySelector('#dTabs [data-r="lw1163"]'); t.click(); }); await sleep(500);
+            await clk('.lwC1163.ok, .lwC1163'); await sleep(900);
+            const lw = await P(() => { const b = document.querySelector('.lwBig1163'), tb = document.querySelector('#dTabs').getBoundingClientRect(); if (!b) return null; const r = b.getBoundingClientRect(); return { top: Math.round(r.top), tabB: Math.round(tb.bottom), fix: window.__dbg.MN1167.n.fix }; });
+            nInfo.lw = lw; if (!lw || lw.top < lw.tabB) nBad.push('예전 노트 가려짐 ' + JSON.stringify(lw));
+            await P(() => { window.__dbg.MN1167.big = null; window.__dbg.closeDex1167(); window.__dbg.goGo1167('dex:mn1167'); }); await sleep(500);
+          } else nInfo.lw = 'no tab ' + (await P(() => { try { return JSON.stringify(window.__dbg.save.trk.ld1162) + ' ' + [...document.querySelectorAll('#dTabs button')].map(b => b.dataset.r).join(','); } catch (e) { return String(e); } }));
+          await clk('[data-mn1167go]'); await sleep(400);
+          const gg = await P(() => { const D = window.__dbg, s = D.ZM1166.list.find(x => !x.done), p = D.player; if (!s) return 9; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), a: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: D.MN1167.tm }; });
+          nInfo.gg = gg; if (!gg || gg.dex || !(gg.a < 0.05) || gg.tm) nBad.push('이끼 돌 찾기 ' + JSON.stringify(gg));
+        } else {
+          await P(() => document.querySelector('#dTabs [data-r="korea"]').click()); await sleep(400);
+          const ot = await P(() => ({ cls: document.body.classList.contains('mn1167on'), tm: window.__dbg.MN1167.tm, big: !!document.querySelector('.mnBig1167') }));
+          if (ot.cls || ot.tm || ot.big) nBad.push('다른 탭 ' + JSON.stringify(ot));
+        }
+        const after = await P(() => JSON.stringify(window.__dbg.save.trk.zm1166));
+        if (after !== before) nBad.push('저장 바뀜 ' + before + ' → ' + after);
+        const er = await P(() => window.__dbg.MN1167.err || window.__dbg.ZM1166.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`이끼 돋보기 노트 (v1.167) ${tag}: 찾기 전엔 탭 없음, 찾으면 기록(옛 기록 그대로), 길잡이 노트 2/5, '🪨 이끼' 탭 5칸(찾은 2)·찾은 친구 수·가장 자주 찾은 친구·가장 크게 본 배율·이끼 돌 찾기 버튼, 못 찾은 칸 힌트, 크게 보기(놀이 그림이 고정 탭 아래 화면 안)·다시 들여다보기(${wide ? '밀어서 가운데 → 조금 더 크게·두 손가락 벌리기로 크게 → 톡토기 톡 튀기 → 다시 밀어서 찾았어요·다시 들여다보기·예전 노트도 위 탭에 안 가림·이끼 돌 찾기' : '오래 가만히 있으면 반짝·+/− 단추·설명이 그림 바로 아래·+ 단추로 크게·손가락(터치)으로 밀기·다른 탭이면 멈춤'}), 그림 그대로, 저장 그대로`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
