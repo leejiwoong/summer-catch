@@ -5511,6 +5511,104 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 19)) {
+    // v1.157 물속 숨바꼭질 노트: 찾기 전엔 탭 없음, 물웅덩이를 다 찾으면 기록(옛 기록 그대로·찾은 수·들여다본 웅덩이 수), 도감 '🔍 물속' 탭 6칸(찾은 3·못 찾은 3)·가장 자주 찾은 곤충,
+    // 크게 보기(이름·크기·찾은 수·처음 본 날·이야기)·다시 찾기(곤충만 꼼지락, 가로 = 가짜 두 번 톡 → 힌트 → 마우스 톡, 세로 = 시간 힌트 → 손가락 톡)·또 숨기(다른 자리), 못 찾은 칸 힌트,
+    // 근처 물웅덩이면 '물웅덩이 찾기', 다른 탭과 오가기, 길잡이, 탭을 열고 다시 찾아도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154', 'JG1156']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); D.jgClear1156(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1157('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="jg1157"]')); if (t0) nBad.push('찾기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1157()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.jg1156 = { k: { jang: '2026-12-01' }, c: { jang: 2 }, N: 1, d: '2000-01-01', n: 0, w: 1 }; });
+        // 실제 물웅덩이 하나를 다 찾아요(기록은 v1.156이 씀)
+        const r1 = await P(() => { const D = window.__dbg, s = D.jgSpawn1156({ kinds: ['gea', 'mulja', 'jang'], dist: 3, face: 1, force: 1 }); if (!s) return null; const o = D.jgOpen1156(s); for (let i = 0; i < 3; i++) D.jgFind1156(s, i); return { o, done: s.done, r: JSON.parse(JSON.stringify(D.save.trk.jg1156)) }; });
+        nInfo.r1 = r1 && { o: r1.o, done: r1.done, c: r1.r.c, N: r1.r.N };
+        if (!r1 || !r1.o || !r1.done || r1.r.k.jang !== '2026-12-01' || !r1.r.k.gea || !r1.r.k.mulja || r1.r.c.jang !== 3 || r1.r.c.gea !== 1 || r1.r.N !== 2) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1157().filter(x => x.k === 'jgbook1157').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/물속 숨바꼭질 노트 3\/6\|dex:jg1157/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(2800);
+        await P(() => { const D = window.__dbg; D.jgClear1156(); D.csStand1126(9); D.setNight(false); D.jgSpawn1156({ kinds: ['song', 'mulb', 'jang'], dist: 9, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1157('dex:jg1157'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .jnIntro1157'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.jnC1157').length, ok: document.querySelectorAll('.jnC1157.ok').length, tab: !!document.querySelector('#dTabs [data-r="jg1157"].on'), go: !!document.querySelector('[data-jn1157go]'), f: /들여다본 웅덩이 2곳/.test(i.textContent) && /가장 자주 찾은 곤충: 장구애비\(3번\)/.test(i.textContent) && /3\/6/.test(i.textContent), size: /cm/.test((document.querySelector('.jnC1157.ok') || {}).textContent || ''), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 6 || box.ok !== 3 || !box.tab || !box.go || !box.f || !box.size || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (!wide) await P(() => { window.__dbg.JN1157.hintMs = 1500; });
+        await P(() => document.querySelector('.jnC1157[data-jn1157="0"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.jnC1157[data-jn1157="0"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.jnBig1157.ok'); return b && b.querySelector('svg.jnP1157') ? { t: b.innerText.replace(/\n/g, ' '), tm: !!window.__dbg.JN1157.tm, found: window.__dbg.JN1157.found, dec: b.querySelectorAll('.jnD1157').length, bug: b.querySelectorAll('.jnB1157').length } : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && { t: big.t.slice(0, 60), tm: big.tm, dec: big.dec };
+        if (!big || !big.tm || big.found || big.dec !== 5 || big.bug !== 1 || !/장구애비/.test(big.t) || !/3번 찾았어요/.test(big.t) || !/처음 본 날 \d+월 \d+일/.test(big.t) || !/cm/.test(big.t) || !/숨어 있어요/.test(big.t)) nBad.push('크게 보기 ' + JSON.stringify(big));
+        await P(() => document.querySelector('.jnBig1157 svg.jnP1157')?.scrollIntoView({ block: 'center' })); await sleep(400);
+        // 곤충만 꼼지락(가짜는 안 움직임) — 4초 동안 지켜봐요
+        const cue = await P(async () => { let b = 0, d = 0; const t = performance.now(); while (performance.now() - t < 4000) { if (document.querySelector('.jnBig1157 .jnB1157.mv')) b++; if (document.querySelector('.jnBig1157 .jnD1157.mv,.jnBig1157 .jnD1157.no')) d++; await new Promise(q => setTimeout(q, 50)); } return { b, d, n: window.__dbg.JN1157.n.cue }; });
+        nInfo.cue = cue; if (!(cue.b > 0) || cue.d || !(cue.n > 0)) nBad.push('꼼지락 ' + JSON.stringify(cue));
+        const xy = (p) => P((q) => { const r = document.querySelector('.jnBig1157 svg.jnP1157').getBoundingClientRect(); return { x: r.left + q.x / 300 * r.width, y: r.top + q.y / 170 * r.height }; }, p);
+        let fd = null;
+        if (wide) {
+          const dec = await P(() => window.__dbg.jnDec1157());
+          for (let k = 0; k < 2; k++) { const g = await xy(dec[k]); await page.mouse.click(g.x, g.y); await sleep(250); }
+          const wr = await P(() => ({ w: window.__dbg.JN1157.wrong, tw: window.__dbg.JN1157.tw, ht: document.querySelectorAll('.jnBig1157 .jnHt1157').length, cap: document.querySelector('.jnCap1157').textContent, found: window.__dbg.JN1157.found }));
+          nInfo.wrong = wr; if (wr.w !== 2 || !wr.tw || wr.ht !== 1 || wr.found || !/그냥 (낙엽|나뭇가지|돌멩이)/.test(wr.cap)) nBad.push('가짜 톡·힌트 ' + JSON.stringify(wr));
+          for (let k = 0; k < 3 && !fd; k++) {
+            const g = await xy(await P(() => window.__dbg.jnSpot1157())); await page.mouse.click(g.x, g.y);
+            fd = await page.waitForFunction(() => window.__dbg.JN1157.found ? { cap: document.querySelector('.jnCap1157').textContent, ok: document.querySelectorAll('.jnBig1157 .jnOk text').length, btn: document.querySelector('[data-jna1157]').textContent } : null, null, { timeout: 4000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+          }
+        } else {
+          const hint = await page.waitForFunction(() => window.__dbg.JN1157.tw && document.querySelectorAll('.jnBig1157 .jnHt1157').length === 1 ? document.querySelector('.jnCap1157').textContent : null, null, { timeout: 10000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+          nInfo.hint = hint; if (!hint || !/노란 동그라미/.test(hint)) nBad.push('시간 힌트 ' + JSON.stringify(hint));
+          for (let k = 0; k < 3 && !fd; k++) {
+            await P(() => { const sv = document.querySelector('.jnBig1157 svg.jnP1157'), r = sv.getBoundingClientRect(), sp = window.__dbg.jnSpot1157();
+              sv.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + sp.x / 300 * r.width, clientY: r.top + sp.y / 170 * r.height, pointerId: 92, pointerType: 'touch', bubbles: true, cancelable: true })); });
+            fd = await page.waitForFunction(() => window.__dbg.JN1157.found ? { cap: document.querySelector('.jnCap1157').textContent, ok: document.querySelectorAll('.jnBig1157 .jnOk text').length, btn: document.querySelector('[data-jna1157]').textContent } : null, null, { timeout: 4000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+          }
+        }
+        if (!fd) nInfo.fRec = await P(() => ({ sp: window.__dbg.jnSpot1157(), n: window.__dbg.JN1157.n, tm: !!window.__dbg.JN1157.tm }));
+        nInfo.fd = fd; if (!fd || !/찾았다/.test(fd.cap) || fd.ok !== 1 || !/또 숨기/.test(fd.btn)) nBad.push('톡 찾기 ' + JSON.stringify(nInfo.fRec || fd));
+        if (fd) {
+          const s0 = await P(() => { const p = window.__dbg.jnSpot1157(); return Math.round(p.x) + ',' + Math.round(p.y); });
+          await P(() => document.querySelector('[data-jna1157]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+          await page.click('[data-jna1157]'); await sleep(300);
+          const ag = await P(() => { const p = window.__dbg.jnSpot1157(); return { found: window.__dbg.JN1157.found, tw: window.__dbg.JN1157.tw, sp: Math.round(p.x) + ',' + Math.round(p.y), tm: !!window.__dbg.JN1157.tm, ok: document.querySelectorAll('.jnBig1157 .jnOk text').length, btn: (document.querySelector('[data-jna1157]') || {}).textContent }; });
+          nInfo.again = ag; if (ag.found || ag.tw || ag.sp === s0 || !ag.tm || ag.ok || !/처음부터/.test(ag.btn || '')) nBad.push('또 숨기 ' + JSON.stringify(ag));
+        }
+        await P(() => document.querySelector('.jnC1157[data-jn1157="5"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.jnC1157[data-jn1157="5"]'); await sleep(300);
+        const b5 = await P(() => ({ no: !!document.querySelector('.jnBig1157.no'), play: !!document.querySelector('svg.jnP1157'), tm: window.__dbg.JN1157.tm, t: (document.querySelector('.jnBig1157.no') || {}).innerText }));
+        if (!b5.no || b5.play || b5.tm || !/둥글/.test(b5.t || '')) nBad.push('못 찾은 칸 ' + JSON.stringify(b5));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('jg1157on'), intro: !!document.querySelector('.jnIntro1157') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="jg1157"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('jg1157on'), intro: !!document.querySelector('.jnIntro1157') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 물속 숨바꼭질 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('jg1156') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
+        if (wide) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-jn1157go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.JG1156.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: window.__dbg.JN1157.tm }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05) || go.tm) nBad.push('물웅덩이 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.JN1157.err || window.__dbg.JG1156.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`물속 숨바꼭질 노트 (v1.157) ${tag}: 찾기 전 탭 없음, 다 찾으면 기록(옛 기록 그대로·찾은 수·들여다본 웅덩이 수), 도감 물속 탭 6칸·가장 자주 찾은 곤충·크게 보기(이름·크기·찾은 수·처음 본 날)·다시 찾기(곤충만 꼼지락, ${wide ? '가짜 두 번 톡 → 힌트 → 마우스 톡' : '시간 힌트 → 손가락 톡'})·또 숨기, 못 찾은 칸 힌트, 다른 탭과 오가기, 길잡이, 탭 열어도 저장 그대로${wide ? ', 물웅덩이 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
