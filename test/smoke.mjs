@@ -6248,21 +6248,26 @@ try {
           wInfo.walk = wk; if (!wk) wBad.push('걸어옴 없음');
           wInfo.lay0 = await P(() => { const c = document.querySelector('.lwBig1163').closest('.card'), k = document.querySelector('.lwCap1163'); return { top: Math.round(document.querySelector('.lwBig1163 .sv svg').getBoundingClientRect().top), st: c && c.scrollTop, cap: Math.round(k.getBoundingClientRect().height) }; });
           // 누른 채 움직임 → 죽은 척
-          await page.mouse.move(q[0] + 40, q[1] + 12, { steps: 3 });
+          await page.mouse.move(q[0] + 40, q[1] + 8);
+          await page.waitForFunction(() => { const p = window.__dbg.lwP1163(); return p && p.scare === 1 && p.dead ? 'd' : null; }, null, { timeout: 3000, polling: 50 }).catch(() => {});
           const d1 = await P(() => { const p = window.__dbg.lwP1163(); return { top: Math.round(document.querySelector('.lwBig1163 .sv svg').getBoundingClientRect().top), dead: p.dead, hold: p.hold, sc: p.scare, cls: document.querySelector('.lwBig1163 .sv svg').classList.contains('dead'), cap: document.querySelector('.lwCap1163').textContent }; });
           if (!d1.dead || d1.hold || d1.sc !== 1 || !d1.cls || !/죽은 척/.test(d1.cap)) wBad.push('죽은 척 ' + JSON.stringify(d1));
           { const q2 = await T(); if (Math.abs(q2[1] - q[1]) > 1) wBad.push('설명 글이 바뀌자 그림이 움직임 ' + q[1] + '→' + q2[1] + ' ' + JSON.stringify(await P(() => { const c = document.querySelector('.lwBig1163').closest('.card'), k = document.querySelector('.lwCap1163'); return { st: c && c.scrollTop, sh: c && c.scrollHeight, ch: c && c.clientHeight, cap: Math.round(k.getBoundingClientRect().height), b: Math.round(document.querySelector('.lwBig1163').getBoundingClientRect().height) }; }))); }
           await page.mouse.up();
           await page.waitForFunction(() => !window.__dbg.lwP1163().dead, null, { timeout: 5000, polling: 100 }).catch(() => {});
           // 두 번째 놀람 → 반짝 힌트(설명 글이 바뀌니 좌표를 다시 재요)
-          q = await T(); await page.mouse.move(q[0], q[1]); await page.mouse.down(); await sleep(200); await page.mouse.move(q[0] - 40, q[1] + 15, { steps: 3 }); await page.mouse.up();
+          q = await T(); await page.mouse.move(q[0], q[1]); await page.mouse.down();
+          const h2 = await page.waitForFunction(() => { const p = window.__dbg.lwP1163(); return p && p.hold && !p.dead && p.p > 0.05 ? 'h' : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          await page.mouse.move(q[0] - 30, q[1] + 20);
+          await page.waitForFunction(() => { const p = window.__dbg.lwP1163(); return p && p.scare === 2 && p.tw && document.querySelector('.lwBig1163 .sv svg.tw .ldHand') ? 't' : null; }, null, { timeout: 3000, polling: 50 }).catch(() => {});
+          await page.mouse.up();
           const tw = await P(() => { const p = window.__dbg.lwP1163(); return { sc: p.scare, tw: p.tw, cls: !!document.querySelector('.lwBig1163 .sv svg.tw .ldHand') }; }); wInfo.tw = tw;
-          if (tw.sc !== 2 || !tw.tw || !tw.cls) wBad.push('반짝 힌트 ' + JSON.stringify(tw));
+          if (tw.sc !== 2 || !tw.tw || !tw.cls) wBad.push('반짝 힌트 ' + JSON.stringify(tw) + ' h2=' + h2 + ' ' + JSON.stringify(await P(() => { const D = window.__dbg, p = D.lwP1163(); return { n: D.LW1163.n, p: +p.p.toFixed(2), hold: p.hold, dead: p.dead, pid: p.pid, say: p.say && p.say.m }; })));
           await page.waitForFunction(() => !window.__dbg.lwP1163().dead, null, { timeout: 5000, polling: 100 }).catch(() => {});
           // 손가락 위까지 온 뒤 떼면 잎 끝으로(느린 컴퓨터에서도 지나치지 않게 이 단계만 천천히)
           await P(() => { window.__dbg.LW1163.holdMs = 6000; });
           q = await T(); await page.mouse.move(q[0], q[1]); await page.mouse.down();
-          await page.waitForFunction(() => window.__dbg.lwP1163().p > 0.75, null, { timeout: 12000, polling: 30 }).catch(() => {});
+          await page.waitForFunction(() => { const p = window.__dbg.lwP1163(); return p.hold && p.p > 0.75 ? 'y' : null; }, null, { timeout: 12000, polling: 30 }).catch(() => {});
           await page.mouse.up();
           const lf = await P(() => { const p = window.__dbg.lwP1163(); return { p: +p.p.toFixed(2), lift: p.lift, found: p.found }; }); wInfo.lift = lf;
           if (lf.found || lf.lift < 1 || !(lf.p > 0.6 && lf.p <= 0.661)) wBad.push('손 뗌 ' + JSON.stringify(lf));
