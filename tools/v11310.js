@@ -51,6 +51,12 @@ function crObs1131(){const t=performance.now();if(CR1131.obsT&&t-CR1131.obsT<100
     if(cs.visibility==='hidden'||+cs.opacity<0.05||cs.display==='none')continue;if(isB&&cs.pointerEvents==='none')continue;A.push([r.left,r.top,r.right,r.bottom,b.id||b.className||b.tagName]);}
   CR1131.obsT=t;CR1131.obs=A;return A;}
 function crHit1131(el){const lr=el.getBoundingClientRect();for(const r of crObs1131())if(lr.left<r[2]&&r[0]<lr.right&&lr.top<r[3]&&r[1]<lr.bottom){CR1131.hit=String(r[4]).slice(0,30);return true;}return false;}
+/* v1.160.1: 정해 둔 옆 자리 12곳이 왼쪽 HUD·알림에 다 막히면(세로 폰 'tl@edge') 8px 격자에서 아무것도 안 겹치는 가장 가까운 곳을 찾아요(v1.157.1 매미 sgGrid1128과 같은 방식) */
+function crGrid1131(el){try{const side=el.dataset.side==='r'?'r':'l',W=innerWidth,H=innerHeight;el.style.left=Math.round(side==='r'?W*0.8:W*0.2)+'px';el.style.top=Math.round(H*0.42)+'px';
+  const r0=el.getBoundingClientRect(),w=r0.width,h=r0.height,ox=r0.left-parseFloat(el.style.left),oy=r0.top-parseFloat(el.style.top),obs=crObs1131();let best=null,bd=1e18;
+  for(let y=40;y<=H-h-24;y+=8)for(let x=4;x<=W-w-4;x+=8){let ok=true;for(const r of obs)if(x<r[2]&&r[0]<x+w&&y<r[3]&&r[1]<y+h){ok=false;break;}if(!ok)continue;
+    const wrong=(side==='r')!==(x+w/2>=W/2),d=Math.hypot(x-r0.left,y-r0.top)+(wrong?5000:0);if(d<bd){bd=d;best={x,y};}}
+  if(!best)return false;el.style.left=Math.round(best.x-ox)+'px';el.style.top=Math.round(best.y-oy)+'px';CR1131.n.grid=(CR1131.n.grid||0)+1;return true;}catch(e){return false;}}
 function crShow1131(){const el=$('#cr1131');if(!el)return;try{const q=CR1131.cue;
   const end=q&&(performance.now()-q.t0>q.dur||!crAlive1131(q.c)||q.c.stun>0);
   if(!q||end||!crOk1131()){el.className='';CR1131.vis=null;if(end)CR1131.cue=null;return;}
@@ -70,6 +76,7 @@ function crShow1131(){const el=$('#cr1131');if(!el)return;try{const q=CR1131.cue
     /* 곤충이 화면 가운데(조준점·이름표·알림 근처)면 둘레 자리가 다 막힐 수 있어요 → 곤충 쪽 화면 옆으로, 그래도 막히면 반대쪽 옆으로 */
     if(hid){const s0=sx>=innerWidth/2?'r':'l';mode='edge';el.className='on edge'+(q.hush?' hush':'');CR1131.n.side=(CR1131.n.side||0)+1;
       for(const side of [s0,s0==='r'?'l':'r']){el.dataset.side=side;for(const [fx,fy] of [[0.2,0.42],[0.2,0.55],[0.08,0.42],[0.08,0.55],[0.2,0.3],[0.3,0.62],[0.08,0.66],[0.25,0.5],[0.35,0.5],[0.35,0.36],[0.42,0.62],[0.42,0.3]]){el.style.left=Math.round(side==='r'?innerWidth*(1-fx):innerWidth*fx)+'px';el.style.top=Math.round(innerHeight*fy)+'px';if(!(hid=crHit1131(el)))break;}if(!hid)break;}}}
+  if(hid&&mode!=='in'&&crGrid1131(el))hid=crHit1131(el);
   if(hid){el.className='';CR1131.vis=null;CR1131.n.hide++;CR1131.hidWhy=CR1131.hit+'@'+mode;return;}
   if(!CR1131.vis||CR1131.vis.mode!==mode){if(mode==='in')CR1131.n.vis++;else if(mode==='edge')CR1131.n.edge++;else CR1131.n.back++;}
   CR1131.vis={mode,t:b.textContent,hush:q.hush};}catch(e){el.className='';crErr1131(e);}}
