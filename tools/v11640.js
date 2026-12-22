@@ -65,7 +65,7 @@ function rsSpawn1164(o){o=o||{};try{if(!rsPlaceOk1164()&&!o.force)return null;if
   {const ball=wsMat1142('ball',()=>new T.SphereGeometry(1,10,6)),g=new T.Group();
     const body=new T.Mesh(ball,wsLam1142(K.c3));body.scale.set(0.022,0.012,K.id==='hopper'?0.05:0.032);g.add(body);
     const hd=new T.Mesh(ball,wsLam1142(K.id==='bee'?0x2a1c10:K.c3));hd.scale.setScalar(0.011);hd.position.set(0,0.004,(K.id==='hopper'?0.05:0.034));g.add(hd);
-    g.scale.setScalar(2.6);const a=R(0,6.28),r=PR*0.35;s.bp={x:Math.cos(a)*r,z:Math.sin(a)*r};g.position.set(s.bp.x,0.012,s.bp.z);grp.add(g);s.bug=g;
+    g.scale.setScalar(3.4);const a=R(0,6.28),r=PR*0.35;s.bp={x:Math.cos(a)*r,z:Math.sin(a)*r};g.position.set(s.bp.x,0.012,s.bp.z);grp.add(g);s.bug=g;
     for(let i=0;i<2;i++){const m=new T.Mesh(wsMat1142('ring',()=>new T.RingGeometry(0.85,1,40)),new T.MeshBasicMaterial({color:0xf2faff,transparent:true,opacity:0.8,depthWrite:false,side:T.DoubleSide}));
       m.rotation.x=-Math.PI/2;m.position.set(s.bp.x,0.008,s.bp.z);m.scale.setScalar(0.05);grp.add(m);s.rings.push({m,ph:i*0.8});}}
   scene.add(grp);RS1164.list.push(s);RS1164.n.spawn++;return s;}catch(e){rsErr1164(e);return null;}}
