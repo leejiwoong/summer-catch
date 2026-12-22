@@ -5743,6 +5743,100 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 19)) {
+    // v1.159 달팽이 길 노트: 찾기 전엔 탭 없음, 길 끝까지 가면 기록(옛 기록 그대로·찾은 수·따라간 길 수), 도감 '🐌 달팽이' 탭 5칸(찾은 2·못 찾은 3)·길잡이,
+    // 크게 보기(이름·크기·찾은 수·처음 본 날)·다시 따라가기(가로 = 동그라미 밖 톡·마우스 긋기·벗어나면 놓침·이어서 끝까지·다른 길, 세로 = 오래 멈추면 힌트 점·손가락으로 끝까지),
+    // 못 찾은 칸 힌트, 근처 길이면 '반짝이는 길 찾기', 다른 탭으로 가면 멈춤, 탭을 열고 따라가도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const kBad = [], kInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154', 'JG1156', 'SL1158']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); D.jgClear1156(); D.slClear1158(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1159('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="sl1159"]')); if (t0) kBad.push('찾기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1159()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.sl1158 = { k: { deul: '2026-12-01' }, c: { deul: 2 }, N: 2, d: '2000-01-01', n: 0, w: 1 }; });
+        // 실제 반짝이는 길 하나를 끝까지(기록은 v1.158이 씀)
+        const r1 = await P(() => { const D = window.__dbg, s = D.slSpawn1158({ kind: 'myeong', dist: 3, face: 1, force: 1 }); if (!s) return null; const o = D.slOpen1158(s); D.slFind1158(s); return { o, done: s.done, r: JSON.parse(JSON.stringify(D.save.trk.sl1158)) }; });
+        kInfo.r1 = r1 && { o: r1.o, done: r1.done, c: r1.r.c, N: r1.r.N };
+        if (!r1 || !r1.o || !r1.done || r1.r.k.deul !== '2026-12-01' || !r1.r.k.myeong || r1.r.c.deul !== 2 || r1.r.c.myeong !== 1 || r1.r.N !== 3) kBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1159().filter(x => x.k === 'slbook1159').map(x => x.t + '|' + x.go)); kInfo.goal = goal;
+        if (goal.length !== 1 || !/달팽이 길 노트 2\/5\|dex:sl1159/.test(goal[0])) kBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(3000);
+        await P(() => { const D = window.__dbg; D.slClear1158(); D.csStand1126(9); D.setNight(false); D.slSpawn1158({ kind: 'min', dist: 9, force: 1 }); if (D.SL1158.hintMs) D.SK1159.hintMs = 600000; });
+        await closeAll(); await P(() => window.__dbg.goGo1159('dex:sl1159'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .skIntro1159'); if (!i) return null; return { cards: document.querySelectorAll('.skC1159').length, ok: document.querySelectorAll('.skC1159.ok').length, tab: !!document.querySelector('#dTabs [data-r="sl1159"].on'), go: !!document.querySelector('[data-sk1159go]'), f: /따라간 길 3곳/.test(i.textContent), top: /들달팽이\(2번\)/.test(i.textContent) }; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
+        kInfo.box = box;
+        if (!box || box.cards !== 5 || box.ok !== 2 || !box.tab || !box.go || !box.f || !box.top) kBad.push('노트 ' + JSON.stringify(box));
+        const before = await P(() => JSON.stringify(window.__dbg.save.trk.sl1158));
+        // 못 찾은 칸
+        await page.click('.skC1159.no'); await sleep(400);
+        const nb = await P(() => { const b = document.querySelector('.skBig1159.no'); return b ? /힌트:/.test(b.textContent) && !b.querySelector('.sv') : null; });
+        if (!nb) kBad.push('못 찾은 칸 ' + nb);
+        // 찾은 칸(명주달팽이) → 다시 따라가기
+        await page.click('.skC1159.ok >> nth=1'); await sleep(500);
+        const big = await P(() => { const b = document.querySelector('.skBig1159.ok'), D = window.__dbg, p = D.skP1159(); if (!b || !p) return null; const r = b.querySelector('.sv svg').getBoundingClientRect(); return { k: p.K.id, n: p.pts.length, w: Math.round(r.width), h: Math.round(r.height), inV: r.top >= 0 && r.bottom <= innerHeight + 1, cap: b.querySelector('.skCap1159').textContent, sub: /처음 본 날/.test(b.textContent) && /1번 찾았어요/.test(b.textContent) }; });
+        kInfo.big = big;
+        if (!big || big.k !== 'myeong' || big.n < 20 || big.w < 200 || !big.sub) kBad.push('크게 보기 ' + JSON.stringify(big));
+        await P(() => { const b = document.querySelector('.skBig1159.ok .sv'); if (b) b.scrollIntoView({ block: 'center' }); }); await sleep(300);
+        if (wide) {
+          // 동그라미 밖 톡 → 시작 안 함
+          const far = await P(() => { const D = window.__dbg, p = D.skP1159(), r = document.querySelector('.skBig1159 .sv svg').getBoundingClientRect(); let best = null, bd = 0; for (let x = 20; x <= 280; x += 20) for (let y = 15; y <= 155; y += 20) { let m = 1e9; for (const q of p.pts) m = Math.min(m, Math.hypot(q[0] - x, q[1] - y)); if (p.decoy) for (const q of p.decoy.pts) m = Math.min(m, Math.hypot(q[0] - x, q[1] - y)); if (m > bd) { bd = m; best = [r.left + x / 300 * r.width, r.top + y / 170 * r.height]; } } return best; });
+          await page.mouse.click(far[0], far[1]); await sleep(200);
+          const a0 = await P(() => { const p = window.__dbg.skP1159(); return { prog: p.prog, drag: p.drag, cap: document.querySelector('.skCap1159').textContent }; });
+          if (a0.prog !== 0 || a0.drag || !/노란 동그라미/.test(a0.cap)) kBad.push('밖 톡 ' + JSON.stringify(a0));
+          // 반쯤 긋고 → 벗어나기 → 놓침
+          await P(() => { window.__skSeen1159 = ''; const c = document.querySelector('.skBig1159 .skCap1159'); const f = () => { if (/놓쳤어요|말라 버렸어요/.test(c.textContent)) window.__skSeen1159 = c.textContent; }; window.__skW1159 = new MutationObserver(f); window.__skW1159.observe(c, { childList: true, characterData: true, subtree: true }); });
+          const pts = await P(() => window.__dbg.skScrPts1159(0, 2)); const half = pts.slice(0, Math.floor(pts.length / 2));
+          await page.mouse.move(half[0][0], half[0][1]); await page.mouse.down();
+          for (const [x, y] of half) await page.mouse.move(x, y, { steps: 2 });
+          await page.mouse.move(far[0], far[1], { steps: 6 }); await page.mouse.up(); await sleep(150);
+          const a1 = await P(() => { const p = window.__dbg.skP1159(); return { prog: p.prog, lost: p.lost, tw: p.tw, cap: window.__skSeen1159 || document.querySelector('.skCap1159').textContent }; }); kInfo.a1 = a1;
+          if (!(a1.prog > 8) || a1.lost !== 1 || a1.tw || !/놓쳤어요|말라 버렸어요/.test(a1.cap)) kBad.push('놓침 ' + JSON.stringify(a1));
+          const rest = await P(() => window.__dbg.skScrPts1159(null, 2));
+          await page.mouse.move(rest[0][0], rest[0][1]); await page.mouse.down();
+          for (const [x, y] of rest) await page.mouse.move(x, y, { steps: 2 });
+          await page.mouse.up(); await sleep(250);
+        } else {
+          await P(() => { const D = window.__dbg; D.SK1159.hintMs = 1500; D.skP1159().lastProg = performance.now(); });
+          const ht = await page.waitForFunction(() => { const n = document.querySelectorAll('.skBig1159 .slHt circle').length; return n ? 'h' + n : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+          kInfo.ht = ht; if (!ht) kBad.push('힌트 점 없음');
+          await P(async () => { const D = window.__dbg, sv = document.querySelector('.skBig1159 .sv svg'), pts = D.skScrPts1159(0, 2);
+            const ev = (t, x, y) => sv.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, buttons: 1, isPrimary: true }));
+            ev('pointerdown', pts[0][0], pts[0][1]); for (const [x, y] of pts) { ev('pointermove', x, y); await new Promise(r => setTimeout(r, 4)); } ev('pointerup', pts.at(-1)[0], pts.at(-1)[1]); });
+          await sleep(250);
+        }
+        const fd = await P(() => { const D = window.__dbg, p = D.skP1159(), b = document.querySelector('.skBig1159'); return { found: p.found, got: b.classList.contains('got'), cap: b.querySelector('.skCap1159').textContent, fl: !!b.querySelector('.slFl g'), btn: b.querySelector('[data-ska1159]').textContent, id: p.id }; }); kInfo.fd = fd;
+        if (!fd.found || !fd.got || !/명주달팽이 찾았다/.test(fd.cap) || !fd.fl || !/다른 길 따라가기/.test(fd.btn)) kBad.push('찾았다 ' + JSON.stringify(fd));
+        if (wide) {
+          await page.click('[data-ska1159]'); await sleep(300);
+          const ag = await P(() => { const p = window.__dbg.skP1159(); return { id: p.id, prog: p.prog, found: p.found, tm: !!window.__dbg.SK1159.tm }; });
+          if (ag.id === fd.id || ag.prog || ag.found || !ag.tm) kBad.push('다른 길 ' + JSON.stringify(ag));
+          await P(() => document.querySelector('[data-sk1159go]')?.scrollIntoView({ block: 'center' })); await page.click('[data-sk1159go]'); await sleep(400);
+          const gg = await P(() => { const D = window.__dbg, s = D.SL1158.list[0], p = D.player; if (!s) return 9; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), a: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: D.SK1159.tm }; });
+          kInfo.gg = gg; if (!gg || gg.dex || !(gg.a < 0.05) || gg.tm) kBad.push('반짝이는 길 찾기 ' + JSON.stringify(gg));
+        } else {
+          await page.click('#dTabs [data-r="korea"]'); await sleep(400);
+          const ot = await P(() => ({ cls: document.body.classList.contains('sl1159on'), tm: window.__dbg.SK1159.tm, big: !!document.querySelector('.skBig1159') }));
+          if (ot.cls || ot.tm || ot.big) kBad.push('다른 탭 ' + JSON.stringify(ot));
+        }
+        const after = await P(() => JSON.stringify(window.__dbg.save.trk.sl1158));
+        if (after !== before) kBad.push('저장 바뀜 ' + before + ' → ' + after);
+        const er = await P(() => window.__dbg.SK1159.err); if (er) kBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) kBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { kBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`달팽이 길 노트 (v1.159) ${tag}: 찾기 전엔 탭 없음, 길 끝까지 가면 기록(옛 기록 그대로), 길잡이 노트 2/5, '🐌 달팽이' 탭 5칸(찾은 2)·따라간 길·가장 자주 찾은 달팽이·반짝이는 길 찾기 버튼, 못 찾은 칸 힌트, 크게 보기·다시 따라가기(${wide ? '동그라미 밖 톡·마우스 긋기·벗어나면 놓침·이어서 끝까지·다른 길·반짝이는 길 찾기' : '오래 멈추면 힌트 점·손가락으로 끝까지·다른 탭이면 멈춤'}), 찾았다, 저장 그대로`, !kBad.length, kBad.length ? kBad.slice(0, 4).join(' / ') : JSON.stringify(kInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
