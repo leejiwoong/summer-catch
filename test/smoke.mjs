@@ -1,7 +1,7 @@
 // 여름방학 채집왕 자동 스모크 테스트
 // 사용: cd test && npm ci && node smoke.mjs   (옵션: --quick = 저장 이전만, --shots=폴더 = 지역별 화면 저장,
 //   --part=1 = 새로 시작·첫 실행, --part=2 = 저장 이전·저장 안전, --part=10 = 한 바퀴(v1.105.1부터 2부에서 나눔), --part=11 = 달 모양 관찰·단짝과 달 구경(v1.106~), --part=3 = 아동 사용성·안내 상자·관찰 탭(약 4분), --part=6 = 탐험 미션·쌍안경·사진·도감 퀴즈(v1.82~v1.89, 약 5분), --part=7 = 사육장 이름·친구 카드·지역 도장 바로 가기·친구 부탁·사육장 한눈에·부탁 늘리기·세로 폰 사육장(v1.90~v1.97, 약 6분), --part=8 = 함께 탐험·단짝과 함께 더·세로 폰 수확 칸·별똥별 소원(v1.98~v1.101), --part=9 = 별자리 모으기·유성우 밤·바다·별자리 수첩·세로 폰 사육장 위쪽(v1.102~v1.105), --part=4 = HUD 배치(v1.22)·연출 일관성(v1.23)·보호자 확인(v1.25)·진짜 계절 친구(v1.26)·탐험 업데이트(v1.27)·물속 화면(v1.28)·밸런스 1단계(v1.29)·다음 목표 길잡이(v1.30)·뽑기 표 보정(v1.35). 전체가 10분을 넘는 환경에서 나눠 실행)
-// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
+// 모두 통과하면 test/out/smoke-pass-<all|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19>.json 에 index.html 해시를 남겨요. tools/release.cjs는 같은 해시면 스모크를 다시 돌리지 않아요.
 // 하는 일
 //  1) 새로 시작: 오류 없이 켜지고 '모험 시작'이 눌리는지
 //  2) 저장 이전: test/fixtures/save-v*.json 을 넣고 켰을 때 최신 저장 버전이 되고 기록(코인·도감·사육장 등)이 그대로인지
@@ -5271,6 +5271,103 @@ try {
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
       check(`밤 수액 나무 손전등 찾기 (v1.154) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '손전등으로 비춰 보기' 버튼(화면 안·버튼과 안 겹침), 누르면 깜깜한 나무 창(화면 안·안 겹침·❓ 3칸·처음엔 아무도 안 보임), ${wide ? '마우스로 비춰 찾기' : '눈 반짝 힌트·손가락 끌기로 비춰 찾기'}·찾았다(1/3), 3마리 다 찾으면 기록·처음 🪙15·창 닫힘·성공 이름표${wide ? ', 길잡이·수액 나무 찾기·아침이 되면 정리' : ''}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify(sInfo));
+    }
+  }
+
+  if (!QUICK && (!PART || PART === 19)) {
+    // v1.155 수액 나무 노트: 찾기 전엔 탭 없음, 수액 나무를 다 비추면 기록(옛 기록 그대로·본 수·비춰 본 나무 수), 도감 '🔦 수액' 탭 6칸(찾은 3·못 찾은 3)·가장 자주 온 손님,
+    // 크게 보기(이름·크기·본 수·처음 본 날·이야기)·다시 비춰 보기(가로 = 마우스로 비춤, 세로 = 눈 반짝 힌트 → 손가락 끌기)·또 숨기(다른 자리), 못 찾은 칸 힌트,
+    // 근처 수액 나무면 '수액 나무 찾기', 다른 탭과 오가기, 길잡이, 탭을 열고 비춰 봐도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(true); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1155('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="sa1155"]')); if (t0) nBad.push('찾기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1155()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.sa1154 = { k: { flat: '2026-12-01' }, c: { flat: 2 }, N: 1, d: '2000-01-01', n: 0 }; });
+        // 실제 수액 나무 하나를 다 비춰 찾아요(기록은 v1.154가 씀)
+        const r1 = await P(() => { const D = window.__dbg, s = D.saSpawn1154({ kinds: ['rhino', 'chafer', 'flat'], dist: 8, face: 1, force: 1 }); if (!s) return null; const o = D.saOpen1154(s); for (let i = 0; i < 3; i++) D.saFind1154(s, i); return { o, done: s.done, r: JSON.parse(JSON.stringify(D.save.trk.sa1154)) }; });
+        nInfo.r1 = r1 && { o: r1.o, done: r1.done, c: r1.r.c, N: r1.r.N };
+        if (!r1 || !r1.o || !r1.done || r1.r.k.flat !== '2026-12-01' || !r1.r.k.rhino || !r1.r.k.chafer || r1.r.c.flat !== 3 || r1.r.c.rhino !== 1 || r1.r.N !== 2) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1155().filter(x => x.k === 'sabook1155').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/수액 나무 노트 3\/6\|dex:sa1155/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(2800);
+        await P(() => { const D = window.__dbg; D.saClear1154(); D.csStand1126(9); D.setNight(true); D.saSpawn1154({ kinds: ['saw', 'moth', 'flat'], dist: 9, force: 1 }); });
+        await closeAll(); await P(() => window.__dbg.goGo1155('dex:sa1155'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .snIntro1155'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.snC1155').length, ok: document.querySelectorAll('.snC1155.ok').length, tab: !!document.querySelector('#dTabs [data-r="sa1155"].on'), go: !!document.querySelector('[data-sn1155go]'), f: /비춰 본 나무 2그루/.test(i.textContent) && /가장 자주 온 손님: 넓적사슴벌레\(3번\)/.test(i.textContent) && /3\/6/.test(i.textContent), size: /cm/.test((document.querySelector('.snC1155.ok') || {}).textContent || ''), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 6 || box.ok !== 3 || !box.tab || !box.go || !box.f || !box.size || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
+        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (!wide) await P(() => { window.__dbg.SN1155.hintMs = 1500; });
+        await P(() => document.querySelector('.snC1155[data-sn1155="0"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.snC1155[data-sn1155="0"]');
+        const big = await page.waitForFunction(() => { const b = document.querySelector('.snBig1155.ok'); return b && b.querySelector('svg.snP1155') ? { t: b.innerText.replace(/\n/g, ' '), tm: !!window.__dbg.SN1155.tm, found: window.__dbg.SN1155.found } : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.big = big && { t: big.t.slice(0, 60), tm: big.tm };
+        if (!big || !big.tm || big.found || !/넓적사슴벌레/.test(big.t) || !/3번 봤어요/.test(big.t) || !/처음 본 날 \d+월 \d+일/.test(big.t) || !/cm/.test(big.t) || !/숨어 있어요/.test(big.t)) nBad.push('크게 보기 ' + JSON.stringify(big));
+        await P(() => document.querySelector('.snBig1155 svg.snP1155')?.scrollIntoView({ block: 'center' })); await sleep(400);
+        // 처음 빛(수액 가운데)에는 안 걸려요
+        await sleep(700);
+        const f0 = await P(() => window.__dbg.SN1155.found); if (f0) nBad.push('처음 빛에 찾음');
+        let fd = null;
+        if (wide) {
+          for (let k = 0; k < 3 && !fd; k++) {
+            const g = await P(() => { const r = document.querySelector('.snBig1155 svg.snP1155').getBoundingClientRect(), sp = window.__dbg.snSpot1155(); return { x: r.left + sp[0] / 300 * r.width, y: r.top + sp[1] / 170 * r.height }; });
+            await page.mouse.move(g.x - 30, g.y); await page.mouse.move(g.x, g.y, { steps: 5 });
+            fd = await page.waitForFunction(() => window.__dbg.SN1155.found ? { cap: document.querySelector('.snCap1155').textContent, ok: document.querySelectorAll('.snBig1155 .snOk text').length, btn: document.querySelector('[data-sna1155]').textContent } : null, null, { timeout: 5000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+          }
+        } else {
+          const hint = await page.waitForFunction(() => window.__dbg.SN1155.tw && document.querySelectorAll('.snBig1155 .snStar').length === 2 ? document.querySelector('.snCap1155').textContent : null, null, { timeout: 10000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+          nInfo.hint = hint; if (!hint || !/반짝/.test(hint)) nBad.push('눈 반짝 힌트 ' + JSON.stringify(hint));
+          for (let k = 0; k < 3 && !fd; k++) {
+            await P(async () => { const sv = document.querySelector('.snBig1155 svg.snP1155'), r = sv.getBoundingClientRect(), sp = window.__dbg.snSpot1155();
+              const at = (x, y) => ({ clientX: r.left + x / 300 * r.width, clientY: r.top + y / 170 * r.height, pointerId: 91, pointerType: 'touch', bubbles: true, cancelable: true });
+              sv.dispatchEvent(new PointerEvent('pointerdown', at(150, 84)));
+              for (let i = 1; i <= 10; i++) { sv.dispatchEvent(new PointerEvent('pointermove', at(150 + (sp[0] - 150) * i / 10, 84 + (sp[1] - 84) * i / 10))); await new Promise(q => setTimeout(q, 40)); } });
+            fd = await page.waitForFunction(() => window.__dbg.SN1155.found ? { cap: document.querySelector('.snCap1155').textContent, ok: document.querySelectorAll('.snBig1155 .snOk text').length, btn: document.querySelector('[data-sna1155]').textContent } : null, null, { timeout: 5000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
+            await P(() => { const sv = document.querySelector('.snBig1155 svg.snP1155'); if (sv) sv.dispatchEvent(new PointerEvent('pointerup', { pointerId: 91, pointerType: 'touch', bubbles: true })); });
+          }
+        }
+        if (!fd) nInfo.fRec = await P(() => ({ lt: window.__dbg.SN1155.lt, sp: window.__dbg.snSpot1155(), lit: window.__dbg.SN1155.lit, n: window.__dbg.SN1155.n, tm: !!window.__dbg.SN1155.tm }));
+        nInfo.fd = fd; if (!fd || !/찾았다/.test(fd.cap) || fd.ok !== 1 || !/또 숨기/.test(fd.btn)) nBad.push('비춰 찾기 ' + JSON.stringify(nInfo.fRec || fd));
+        if (fd) {
+          const s0 = await P(() => window.__dbg.snSpot1155().join());
+          await P(() => document.querySelector('[data-sna1155]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+          await page.click('[data-sna1155]'); await sleep(300);
+          const ag = await P(() => ({ found: window.__dbg.SN1155.found, sp: window.__dbg.snSpot1155().join(), tm: !!window.__dbg.SN1155.tm, ok: document.querySelectorAll('.snBig1155 .snOk text').length, btn: (document.querySelector('[data-sna1155]') || {}).textContent }));
+          nInfo.again = ag; if (ag.found || ag.sp === s0 || !ag.tm || ag.ok || !/처음부터/.test(ag.btn || '')) nBad.push('또 숨기 ' + JSON.stringify(ag));
+        }
+        await P(() => document.querySelector('.snC1155[data-sn1155="5"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
+        await page.click('.snC1155[data-sn1155="5"]'); await sleep(300);
+        const b5 = await P(() => ({ no: !!document.querySelector('.snBig1155.no'), play: !!document.querySelector('svg.snP1155'), tm: window.__dbg.SN1155.tm, t: (document.querySelector('.snBig1155.no') || {}).innerText }));
+        if (!b5.no || b5.play || b5.tm || !/큰 턱/.test(b5.t || '')) nBad.push('못 찾은 칸 ' + JSON.stringify(b5));
+        await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
+        const k1 = await P(() => ({ on: document.body.classList.contains('sa1155on'), intro: !!document.querySelector('.snIntro1155') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
+        await P(() => document.querySelector('#dTabs button[data-r="sa1155"]')?.click()); await sleep(300);
+        const k2 = await P(() => ({ on: document.body.classList.contains('sa1155on'), intro: !!document.querySelector('.snIntro1155') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
+        // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 수액 나무 기록·코인·도감·사육장이 그대로인지 봐요
+        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
+          if (sd.tk.includes('sa1154') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
+        if (wide) {
+          await P(() => { window.__dbg.player.yaw += 2; });
+          await page.click('[data-sn1155go]'); await sleep(400);
+          const go = await P(() => { const D = window.__dbg, s = D.SA1154.list[0], p = D.player, y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), aim: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: window.__dbg.SN1155.tm }; });
+          nInfo.go = go; if (go.dex || !(go.aim < 0.05) || go.tm) nBad.push('수액 나무 찾기 ' + JSON.stringify(go));
+        }
+        const er = await P(() => window.__dbg.SN1155.err || window.__dbg.SA1154.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`수액 나무 노트 (v1.155) ${tag}: 찾기 전 탭 없음, 다 비추면 기록(옛 기록 그대로·본 수·비춰 본 나무 수), 도감 수액 탭 6칸·가장 자주 온 손님·크게 보기(이름·크기·본 수·처음 본 날)·다시 비춰 보기(${wide ? '마우스로 비춤' : '눈 반짝 힌트·손가락 끌기'})·또 숨기, 못 찾은 칸 힌트, 다른 탭과 오가기, 길잡이, 탭 열어도 저장 그대로${wide ? ', 수액 나무 찾기' : ''}`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
     }
   }
 
