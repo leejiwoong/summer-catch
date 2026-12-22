@@ -5963,6 +5963,96 @@ try {
     }
   }
 
+  if (!QUICK && (!PART || PART === 19)) {
+    // v1.161 손끝 잠자리 노트: 앉히기 전엔 탭 없음, 손끝에 앉히면 기록(옛 기록 그대로·앉힌 수·앉힌 잠자리 수), 도감 '🌀 손끝' 탭 5칸(앉힌 2·못 만난 3)·길잡이,
+    // 크게 보기(이름·크기·앉힌 수·처음 본 날)·다시 빙글빙글(가로 = 마우스 돌리기·눈이 따라 봄·너무 가까이/너무 빨리 = 놀람·두 번이면 점선·3바퀴·다시 빙글빙글·풀 끝 잠자리 찾기,
+    // 세로 = 오래 멈추면 점선·손가락으로 반대 방향 3바퀴·다른 탭이면 멈춤), 못 만난 칸 힌트, 탭을 열고 돌려도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154', 'JG1156', 'SL1158', 'DR1160']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); D.jgClear1156(); D.slClear1158(); D.drClear1160(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1161('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="dr1161"]')); if (t0) nBad.push('앉히기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1161()); await closeAll();
+        await P(() => { const D = window.__dbg; D.save.trk.dr1160 = { k: { redfly: '2026-12-01' }, c: { redfly: 2 }, N: 2, d: '2000-01-01', n: 0, w: 1 }; });
+        // 실제 풀대 잠자리 하나를 손끝에(기록은 v1.160이 씀)
+        const r1 = await P(() => { const D = window.__dbg, s = D.drSpawn1160({ kind: 'sil', dist: 3, face: 1, force: 1 }); if (!s) return null; const o = D.drOpen1160(s); D.drFind1160(s); return { o, done: s.done, r: JSON.parse(JSON.stringify(D.save.trk.dr1160)) }; });
+        nInfo.r1 = r1 && { o: r1.o, done: r1.done, c: r1.r.c, N: r1.r.N };
+        if (!r1 || !r1.o || !r1.done || r1.r.k.redfly !== '2026-12-01' || !r1.r.k.sil || r1.r.c.redfly !== 2 || r1.r.c.sil !== 1 || r1.r.N !== 3) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1161().filter(x => x.k === 'drbook1161').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/손끝 잠자리 노트 2\/5\|dex:dr1161/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(3000);
+        await P(() => { const D = window.__dbg; D.drClear1160(); D.csStand1126(9); D.setNight(false); D.drSpawn1160({ kind: 'mil', dist: 9, force: 1 }); D.DN1161.hintMs = 600000; D.DR1160.fastRps = 50; });
+        await closeAll(); await P(() => window.__dbg.goGo1161('dex:dr1161'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .dnIntro1161'); if (!i) return null; return { cards: document.querySelectorAll('.dnC1161').length, ok: document.querySelectorAll('.dnC1161.ok').length, tab: !!document.querySelector('#dTabs [data-r="dr1161"].on'), go: !!document.querySelector('[data-dn1161go]'), f: /앉힌 잠자리 3마리/.test(i.textContent), top: /고추잠자리\(2번\)/.test(i.textContent) }; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 5 || box.ok !== 2 || !box.tab || !box.go || !box.f || !box.top) nBad.push('노트 ' + JSON.stringify(box));
+        const before = await P(() => JSON.stringify(window.__dbg.save.trk.dr1160));
+        // 못 만난 칸
+        await page.click('.dnC1161.no'); await sleep(400);
+        const nb = await P(() => { const b = document.querySelector('.dnBig1161.no'); return b ? /힌트:/.test(b.textContent) && !b.querySelector('.sv') : null; });
+        if (!nb) nBad.push('못 만난 칸 ' + nb);
+        // 앉힌 칸(실잠자리) → 다시 빙글빙글
+        await page.click('.dnC1161.ok >> nth=1'); await sleep(500);
+        const big = await P(() => { const b = document.querySelector('.dnBig1161.ok'), D = window.__dbg, p = D.dnP1161(); if (!b || !p) return null; const r = b.querySelector('.sv svg').getBoundingClientRect(); return { k: p.K.id, w: Math.round(r.width), h: Math.round(r.height), cap: b.querySelector('.dnCap1161').textContent, sub: /처음 본 날/.test(b.textContent) && /1번 앉혔어요/.test(b.textContent), tm: !!D.DN1161.tm }; });
+        nInfo.big = big;
+        if (!big || big.k !== 'sil' || big.w < 200 || !big.sub || !big.tm) nBad.push('크게 보기 ' + JSON.stringify(big));
+        await P(() => { const b = document.querySelector('.dnBig1161.ok .sv'); if (b) b.scrollIntoView({ block: 'center' }); }); await sleep(300);
+        await P(() => { window.__dnSeen1161 = []; const c = document.querySelector('.dnBig1161 .dnCap1161'); window.__dnW1161 = new MutationObserver(() => window.__dnSeen1161.push(c.textContent)); window.__dnW1161.observe(c, { childList: true, characterData: true, subtree: true }); });
+        const mouseRing = async (pts) => { await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); for (let i = 1; i < pts.length; i++) await page.mouse.move(pts[i][0], pts[i][1]); await page.mouse.up(); };
+        if (wide) {
+          await mouseRing(await P(() => window.__dbg.dnScrRing1161(52, 0.6, 36, 0, 1)));
+          const t1 = await P(() => { const p = window.__dbg.dnP1161(); return { t: Math.abs(p.acc) / (Math.PI * 2), ey: (document.querySelector('.dnBig1161 .drEy') || { getAttribute: () => '' }).getAttribute('transform') }; }); nInfo.t1 = t1;
+          if (!(t1.t > 0.4 && t1.t < 0.8) || !/translate/.test(t1.ey || '')) nBad.push('마우스 돌리기 ' + JSON.stringify(t1));
+          // 머리에 너무 가까이 → 놀람(한 바퀴 줄어 0)
+          await mouseRing(await P(() => window.__dbg.dnScrRing1161(52, 0.1, 36, 0, 1).concat(window.__dbg.dnScrRing1161(3, 0, 36, 0, 1))));
+          const cl = await page.waitForFunction(() => { const p = window.__dbg.dnP1161(); return p && p.close === 1 && !p.drag && (window.__dnSeen1161 || []).some(t => /너무 가까워요/.test(t)) ? 'c' + (Math.abs(p.acc) / (Math.PI * 2)).toFixed(2) : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          nInfo.close = cl; if (cl !== 'c0.00') nBad.push('너무 가까이 ' + cl);
+          // 너무 빨리(이벤트 시각을 정해서 약 4바퀴/초) → 놀람, 두 번째라 점선 힌트
+          await P(() => { const D = window.__dbg; D.DR1160.fastRps = 2.6; const t0 = performance.now(), pt = i => { const a = i / 24 * Math.PI * 2; return [150 + Math.cos(a) * 52, 84 + Math.sin(a) * 52]; }; let q = pt(0); D.dnDown1161(q[0], q[1], t0); for (let i = 1; i <= 24 && D.dnP1161().drag; i++) { q = pt(i); D.dnMove1161(q[0], q[1], t0 + i * 10); } D.dnUp1161(); });
+          const fa = await page.waitForFunction(() => { const p = window.__dbg.dnP1161(), g = document.querySelector('.dnBig1161 svg.tw .drRing'); return p && p.fast >= 1 && p.tw && g && (window.__dnSeen1161 || []).some(t => /너무 빨라요/.test(t)) ? 'f' + p.scare : null; }, null, { timeout: 4000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          nInfo.fast = fa; if (fa !== 'f2') nBad.push('너무 빨리·힌트 ' + fa);
+          await P(() => { window.__dbg.DR1160.fastRps = 50; });
+          await mouseRing(await P(() => window.__dbg.dnScrRing1161(50, 3.2, 30, 0.5, 1)));
+        } else {
+          await P(() => { const D = window.__dbg; D.DN1161.hintMs = 1500; D.dnP1161().lastProg = performance.now(); });
+          const tw = await page.waitForFunction(() => { const p = window.__dbg.dnP1161(), g = document.querySelector('.dnBig1161 svg.tw .drRing'); return p && p.tw && g ? 'y' : null; }, null, { timeout: 8000, polling: 100 }).then(() => true).catch(() => false);
+          if (!tw) nBad.push('힌트 점선 없음');
+          await P(() => { const pts = window.__dbg.dnScrRing1161(48, 3.2, 40, 0, -1), sv = document.querySelector('.dnBig1161 .sv svg'); const ev = (t, q) => sv.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: q[0], clientY: q[1], buttons: 1, isPrimary: true })); ev('pointerdown', pts[0]); for (let i = 1; i < pts.length; i++) ev('pointermove', pts[i]); ev('pointerup', pts[pts.length - 1]); });
+        }
+        await sleep(300);
+        const fd = await P(() => { const D = window.__dbg, p = D.dnP1161(), b = document.querySelector('.dnBig1161'); return { found: p.found, got: b.classList.contains('got'), cap: b.querySelector('.dnCap1161').textContent, nm: (b.querySelector('.drFl text') || {}).textContent || '', ok: b.querySelector('.sv svg').classList.contains('ok'), btn: b.querySelector('[data-dna1161]').textContent, id: p.id, sc: p.scare }; }); nInfo.fd = fd;
+        if (!fd.found || !fd.got || !fd.ok || !/실잠자리가 다시 손끝에 앉았어요/.test(fd.cap) || fd.nm !== '실잠자리' || !/다시 빙글빙글/.test(fd.btn)) nBad.push('손끝 ' + JSON.stringify(fd));
+        if (wide) {
+          await page.click('[data-dna1161]'); await sleep(300);
+          const ag = await P(() => { const p = window.__dbg.dnP1161(); return { id: p.id, acc: p.acc, found: p.found, tm: !!window.__dbg.DN1161.tm, sv: !!document.querySelector('.dnBig1161 .sv svg:not(.ok)') }; });
+          if (ag.id === fd.id || ag.acc || ag.found || !ag.tm || !ag.sv) nBad.push('다시 빙글빙글 ' + JSON.stringify(ag));
+          await P(() => document.querySelector('[data-dn1161go]')?.scrollIntoView({ block: 'center' })); await page.click('[data-dn1161go]'); await sleep(400);
+          const gg = await P(() => { const D = window.__dbg, s = D.DR1160.list[0], p = D.player; if (!s) return 9; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return { dex: !!document.querySelector('#dex.on'), a: Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))), tm: D.DN1161.tm }; });
+          nInfo.gg = gg; if (!gg || gg.dex || !(gg.a < 0.05) || gg.tm) nBad.push('풀 끝 잠자리 찾기 ' + JSON.stringify(gg));
+        } else {
+          await page.click('#dTabs [data-r="korea"]'); await sleep(400);
+          const ot = await P(() => ({ cls: document.body.classList.contains('dr1161on'), tm: window.__dbg.DN1161.tm, big: !!document.querySelector('.dnBig1161') }));
+          if (ot.cls || ot.tm || ot.big) nBad.push('다른 탭 ' + JSON.stringify(ot));
+        }
+        const after = await P(() => JSON.stringify(window.__dbg.save.trk.dr1160));
+        if (after !== before) nBad.push('저장 바뀜 ' + before + ' → ' + after);
+        const er = await P(() => window.__dbg.DN1161.err); if (er) nBad.push('오류 ' + er);
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`손끝 잠자리 노트 (v1.161) ${tag}: 앉히기 전엔 탭 없음, 손끝에 앉히면 기록(옛 기록 그대로), 길잡이 노트 2/5, '🌀 손끝' 탭 5칸(앉힌 2)·앉힌 잠자리 수·가장 자주 앉힌 잠자리·풀 끝 잠자리 찾기 버튼, 못 만난 칸 힌트, 크게 보기·다시 빙글빙글(${wide ? '마우스 돌리기·눈이 따라 봄·너무 가까이/너무 빨리 = 놀람·두 번이면 점선·3바퀴·다시 빙글빙글·풀 끝 잠자리 찾기' : '오래 멈추면 점선·손가락으로 반대 방향 3바퀴·다른 탭이면 멈춤'}), 손끝에 앉았어요, 저장 그대로`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
+
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
