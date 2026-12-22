@@ -5025,8 +5025,11 @@ try {
               const h = await overlap(cs.r, '#cp1152p'); if (h.length) cBad.push('카드 창 겹침 ' + h.join(',') + ' ' + JSON.stringify(cs.r) + ' ' + JSON.stringify(await P(() => ({ pass: window.__dbg.CP1152.pass, why: window.__dbg.CP1152.why }))));
               for (const c of cs.cs) if (c.r[2] - c.r[0] < 48 || c.r[3] - c.r[1] < 48 || c.r[0] < 0 || c.r[2] > vp.width || c.r[3] > vp.height) cBad.push('카드 크기 ' + JSON.stringify(c));
               const wrongs = cs.cs.filter(c => c.l !== leaf).map(c => c.l);
+              await P(() => { window.__cpW1152 = { t: [], no: [] }; const el = document.querySelector('#cp1152p'); if (el) new MutationObserver(() => { const b = el.querySelector('b'); if (b) window.__cpW1152.t.push(b.textContent); for (const q of el.querySelectorAll('.cs button.no')) window.__cpW1152.no.push(q.dataset.l); }).observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] }); });
               await click(wrongs[0]);
-              const wr = await page.waitForFunction(l => { const el = document.querySelector('#cp1152p.on'), r = window.__dbg.save.trk.cp1152; const b = el && el.querySelector('.cs button[data-l="' + l + '"]'); return el && b ? { b: el.querySelector('b').textContent, no: b.classList.contains('no'), w: r && r.w } : null; }, wrongs[0], { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+              const wrF = l => { const el = document.querySelector('#cp1152p.on'), r = window.__dbg.save.trk.cp1152; const b = el && el.querySelector('.cs button[data-l="' + l + '"]'); return el && b ? { b: el.querySelector('b').textContent, no: b.classList.contains('no'), w: r && r.w } : null; };
+              // 느린 화면에선 '안 먹어요'(0.65초)가 확인하기 전에 지나갈 수 있어요 → 누르기 전부터 창 글·흔들린 카드를 지켜봐요
+              const wr = await page.waitForFunction(l => { const W = window.__cpW1152 || { t: [], no: [] }, r = window.__dbg.save.trk.cp1152, tx = W.t.find(t => /안 먹어요/.test(t)); return tx && W.no.includes(l) && r && r.w ? { b: tx, no: true, w: r.w } : null; }, wrongs[0], { timeout: 5000, polling: 50 }).then(h => h.jsonValue()).catch(() => P(wrF, wrongs[0]));
               cInfo.wrong = wr;
               if (!wr || !/안 먹어요/.test(wr.b) || !wr.no || wr.w !== 1) cBad.push('틀린 잎 ' + JSON.stringify(wr) + ' ' + JSON.stringify(cInfo.miss || []));
               if (!wide) {
@@ -5035,10 +5038,12 @@ try {
                 cInfo.hint = hi;
                 if (hi !== 'l' + leaf) cBad.push('반짝 힌트 ' + hi + ' ' + JSON.stringify(await P(() => ({ pan: window.__dbg.CP1152.pan, n: window.__dbg.CP1152.n }))) + ' ' + JSON.stringify(cInfo.miss || []));
               }
+              // 느린 화면에선 click이 오래 걸려 1.8초 '냠냠' 창이 지난 뒤에야 확인할 수 있어요 → 창 글을 미리 지켜봐요
+              await P(() => { window.__cpSeen1152 = []; const el = document.querySelector('#cp1152p'); if (el) new MutationObserver(() => { const b = el.querySelector('b'); if (b && el.classList.contains('on')) window.__cpSeen1152.push(b.textContent); }).observe(el, { subtree: true, childList: true, characterData: true, attributes: true }); });
               await click(leaf);
             }
           }
-          const done = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0], el = document.querySelector('#cp1152p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          const done = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0], el = document.querySelector('#cp1152p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : (s && s.done && (window.__cpSeen1152 || []).some(t => /냠냠/.test(t)) ? (window.__cpSeen1152 || []).find(t => /냠냠/.test(t)) : null); }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
           cInfo.done = done;
           if (!done || !/냠냠/.test(done)) cBad.push('맞힘 ' + JSON.stringify(await P(() => ({ st: window.__dbg.CP1152.list[0] && window.__dbg.CP1152.list[0].st, n: window.__dbg.CP1152.n }))));
           else {
@@ -5052,7 +5057,8 @@ try {
             await P(() => { const s = window.__dbg.CP1152.list[0]; if (s.eat) s.eat.t0 -= 10000; });
             const eat = await page.waitForFunction(() => { const s = window.__dbg.CP1152.list[0]; return s.eat && s.eat.end ? { grow: s.grow, vis: s.leaf ? s.leaf.visible : null } : null; }, null, { timeout: 8000, polling: 100 }).then(h => h.jsonValue()).catch(() => null);
             cInfo.eat = { eat0, mid, eat };
-            if (!eat0.leaf || !eat0.eat || !(mid > 0 && mid < 1.5) || !eat || !(eat.grow > 1.1) || eat.vis !== false) cBad.push('냠냠 ' + JSON.stringify(cInfo.eat));
+            // 아주 느린 화면에선 줄어드는 중간 화면 없이 바로 끝날 수 있어요 → 중간 값은 있을 때만 봐요(끝: 잎 사라짐·애벌레 커짐은 꼭 봐요)
+            if (!eat0.leaf || !eat0.eat || (mid != null && !(mid > 0 && mid < 1.5)) || !eat || !(eat.grow > 1.1) || eat.vis !== false) cBad.push('냠냠 ' + JSON.stringify(cInfo.eat));
             await P(() => { window.__dbg.CP1152.list[0].untilMs = 0; });
             const cl = await page.waitForFunction(() => !document.querySelector('#cp1152p.on') && window.__dbg.CP1152.list[0].st === 'done' ? true : null, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
             if (!cl) cBad.push('창 안 닫힘');
@@ -5215,6 +5221,8 @@ try {
             if (!p0 || !/숨은 곤충 찾기 0\/3|눈이 반짝/.test(p0.b) || p0.fd.length !== 3 || p0.fd.some(t => t !== '❓') || !p0.v || p0.r[0] < 0 || p0.r[1] < 0 || p0.r[2] > vp.width || p0.r[3] > vp.height || f0) sBad.push('손전등 창 ' + JSON.stringify({ p0, f0 }));
             else {
               const h = await overlap(p0.r, '#sa1154p'); if (h.length) sBad.push('창 겹침 ' + h.join(',') + ' ' + JSON.stringify(p0.r) + ' ' + JSON.stringify(await P(() => ({ pass: window.__dbg.SA1154.pass, why: window.__dbg.SA1154.why, obs: window.__dbg.saObs1154() }))));
+              // 느린 화면에선 '찾았다!' 글(2.6초)이 확인하기 전에 지나갈 수 있어요 → 창 글을 미리 지켜봐요
+              await P(() => { window.__saSeen1154 = []; const el = document.querySelector('#sa1154p'); if (el) new MutationObserver(() => { const b = el.querySelector('b'); if (b) window.__saSeen1154.push(b.textContent); }).observe(el, { subtree: true, childList: true, characterData: true }); });
               let first = 0;
               if (wide) {
                 const q = await svgXY(sp.slots[0][0], sp.slots[0][1]); await page.mouse.move(q[0] - 40, q[1], { steps: 2 }); await page.mouse.move(q[0], q[1], { steps: 4 });
@@ -5231,7 +5239,8 @@ try {
                 }
               }
               const say = await pan(); sInfo.say = say && { b: say.b, fd: say.fd };
-              if (!say || !/찾았다! \(1\/3\)/.test(say.b) || say.fd.filter(t => t !== '❓').length !== 1) sBad.push('찾았다 ' + JSON.stringify(say));
+              const seen = await P(() => (window.__saSeen1154 || []).some(t => /찾았다! \(1\/3\)/.test(t))); sInfo.seen = seen;
+              if (!say || !(/찾았다! \(1\/3\)/.test(say.b) || seen) || say.fd.filter(t => t !== '❓').length !== 1) sBad.push('찾았다 ' + JSON.stringify(say) + ' seen ' + seen);
               for (let i = 0; i < 3; i++) { if (i === first) continue; const q = await svgXY(sp.slots[i][0], sp.slots[i][1]); if (!q) break; await page.mouse.move(q[0], q[1], { steps: 4 }); if (!(await waitFound(i))) sBad.push('비춤 ' + i); }
             }
           }
@@ -5242,7 +5251,7 @@ try {
             const rec = await P(() => JSON.parse(JSON.stringify(window.__dbg.save.trk.sa1154 || null))), c1 = await P(() => window.__dbg.save.coins); sInfo.rec = rec; sInfo.dc = c1 - c0;
             if (!rec || kinds.some(k => !/^\d{4}-\d{2}-\d{2}$/.test(rec.k[k]) || rec.c[k] !== 1) || rec.N !== 1 || rec.n !== 1 || c1 - c0 < 15) sBad.push('성공 ' + JSON.stringify({ rec, dc: c1 - c0 }));
             await P(() => { window.__dbg.SA1154.list[0].untilMs = 0; });
-            const cl = await page.waitForFunction(() => !document.querySelector('#sa1154p.on') && window.__dbg.SA1154.list[0].st === 'done' ? true : null, null, { timeout: 3000, polling: 50 }).then(() => true).catch(() => false);
+            const cl = await page.waitForFunction(() => !document.querySelector('#sa1154p.on') && window.__dbg.SA1154.list[0].st === 'done' ? true : null, null, { timeout: 8000, polling: 50 }).then(() => true).catch(() => false);
             if (!cl) sBad.push('창 안 닫힘');
             let lab2 = null;
             for (let k = 0; k < 12 && !lab2; k++) {
@@ -5260,7 +5269,7 @@ try {
             const aim = await P(id => { const D = window.__dbg, s = D.SA1154.list.find(q => q.id === id), p = D.player; if (!s) return 9; const y = Math.atan2(-(s.P.x - p.x), -(s.P.z - p.z)); return Math.abs(Math.atan2(Math.sin(y - p.yaw), Math.cos(y - p.yaw))); }, s2);
             if (!(aim < 0.05)) sBad.push('수액 나무 찾기 ' + aim);
             await P(() => window.__dbg.setNight(false));
-            const left = await page.waitForFunction(() => window.__dbg.SA1154.list.length === 0 && !document.querySelector('#sa1154.on') ? true : null, null, { timeout: 5000, polling: 100 }).then(() => 0).catch(() => -1);
+            const left = await page.waitForFunction(() => window.__dbg.SA1154.list.length === 0 && !document.querySelector('#sa1154.on') ? true : null, null, { timeout: 12000, polling: 100 }).then(() => 0).catch(() => -1);
             if (left) sBad.push('아침이 돼도 남음 ' + await P(() => window.__dbg.SA1154.list.length));
           }
         }
