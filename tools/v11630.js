@@ -77,6 +77,7 @@ function lwScare1163(p){const ms=lwMs1163();p.hold=false;p.dead=true;p.deadUntil
 function lwHint1163(p){if(!p||p.found)return false;p.tw=true;LW1163.n.hint++;lwDraw1163(true);return true;}
 function lwFind1163(p){if(!p||p.found)return null;p.found=true;p.p=1;p.hold=false;p.st='ok';p.foundT=lwMs1163();p.say=null;p.tw=false;LW1163.n.find++;
   try{sfx(p.K.rare?'rare':'ok');}catch(e){}lwDraw1163(true);return p.K;}
+/* 크게 보기는 그림을 위에 붙여요(align-items:flex-start): 설명 글 줄 수가 바뀌어도 누르고 있는 손가락 아래 그림이 움직이지 않게. 설명 칸은 3줄 높이로 두고, 스크롤 고정(overflow-anchor)에서도 빼요(v1.163.1) */
 function lwPlayHtml1163(p){return `<div class="lwPl1163"><div class="sv">${ldSvg1162(p)}</div><div class="pg"><i></i><s></s></div></div>`;}
 function lwAgain1163(){const K=lwBigK1163();if(!K)return false;LW1163.n.again++;const p=lwNew1163(K);const b=lwBigEl1163(),pl=b&&b.querySelector('.lwPl1163');
   if(pl)pl.outerHTML=lwPlayHtml1163(p);lwDraw1163(true);lwStart1163();return true;}
@@ -180,6 +181,8 @@ body .lwIntro1163 .lwSafe1163{margin-top:6px;font:12.5px/1.4 'Gowun Dodum',syste
 .lwBig1163 .lwPl1163{flex:0 0 48%;max-width:340px;width:100%;display:flex;flex-direction:column}
 .lwBig1163 .sv{border-radius:12px;overflow:hidden;touch-action:none;cursor:pointer;background:#9cc878;box-shadow:0 0 0 3px #e8604a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .lwBig1163.got .sv{box-shadow:0 0 0 3px #9ee07a}
+.lwBig1163.ok{align-items:flex-start}
+.lwBig1163,.lwBig1163 *{overflow-anchor:none}
 .lwBig1163 .sv svg{display:block;width:100%;height:auto;touch-action:none}
 .lwBig1163 .pg{position:relative;width:100%;height:6px;border-radius:4px;background:rgba(0,0,0,.15);margin-top:5px;overflow:hidden}.lwBig1163 .pg i{display:block;height:100%;width:0;background:#ff8a70;border-radius:4px;transition:none}
 .lwBig1163 .pg s{position:absolute;top:0;width:2px;height:100%;background:rgba(0,0,0,.3);left:70%}
@@ -187,7 +190,7 @@ body .lwIntro1163 .lwSafe1163{margin-top:6px;font:12.5px/1.4 'Gowun Dodum',syste
 .lwBig1163>div:last-child{flex:1 1 auto;min-width:0}
 .lwBig1163 b{font:17px/1.3 'Jua',sans-serif}.lwBig1163 b small{display:block;font:13px 'Gowun Dodum',sans-serif;opacity:.85}
 .lwBig1163 p{margin:6px 0;font:14px/1.5 'Gowun Dodum',sans-serif}
-.lwBig1163 .lwCap1163{margin:0 0 8px;background:rgba(255,255,255,.75);border-radius:10px;padding:4px 8px;font:13.5px/1.4 'Gowun Dodum',sans-serif;min-height:2.8em}
+.lwBig1163 .lwCap1163{margin:0 0 8px;background:rgba(255,255,255,.75);border-radius:10px;padding:4px 8px;font:13.5px/1.4 'Gowun Dodum',sans-serif;min-height:4.2em;box-sizing:border-box}
 .lwBig1163.got .lwCap1163{background:#eaffd8;font-family:'Jua',sans-serif}
 .lwBig1163 .lwBtns1163{display:flex;gap:8px;flex-wrap:wrap}
 .lwBig1163 button{min-height:48px;min-width:96px;border:0;border-radius:var(--r-sm,12px);background:#2e4a2a;color:#fff;font:15px 'Jua',sans-serif}
