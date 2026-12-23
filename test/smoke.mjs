@@ -6938,6 +6938,102 @@ try {
       check(`나뭇가지 털어 보기 (v1.168) ${tag}: 자동 점검에선 안 나오고, 멀리선 이름표, 가까이선 '가지 살살 털어 보기' 버튼(화면 안·버튼과 안 겹침), 누르면 가지·우산 창(화면 안·안 겹침), ${wide ? '좌우로 살살 흔들면 툭! 떨어짐 → 세게 세 번이면 살살! 안내·우산 위 곤충이 날아감 → 다시 흔들어 3마리(자벌레는 실에 매달림), 찾은 순간 알림이 창을 안 덮음' : '오래 가만히 있으면 반짝 힌트·🫳 톡 단추 → 단추만 눌러 3마리'} → 우산에 툭!·기록 3가지·처음 🪙15·창 닫힘·털어 보기 완료 이름표${wide ? ', 길잡이·털어 볼 나무 찾기' : ''}`, !sBad.length, sBad.length ? sBad.slice(0, 4).join(' / ') : JSON.stringify({ btn: sInfo.btn && sInfo.btn.r, pan: sInfo.pan && sInfo.pan.r, fit: sInfo.fit, dc: sInfo.dc, rec: sInfo.rec && { r: sInfo.rec.r, f: sInfo.rec.f, s: sInfo.rec.s }, btnN: sInfo.btnN, tq: sInfo.tq, lab2: sInfo.lab2 }));
     }
   }
+  if (!QUICK && (!PART || PART === 20)) {
+    // v1.169 나뭇가지 털기 노트: 털기 전엔 탭 없음, 털면 기록(옛 기록 그대로·만난 수·턴 나무 수), 도감 '🌳 털기' 탭 5칸(만난 3·못 만난 2)·안내 상자(가장 자주 만난 곤충·흔든 수·세게·날아간 수)·길잡이,
+    // 못 만난 칸 힌트, 크게 보기(이름·크기·만난 수·처음 만난 날·몇 번 흔들면 떨어지는지)·놀이 그림이 고정 탭 아래 화면 안,
+    // 다시 털어 보기(가로 = 손가락으로 좌우로 흔들어 3마리 → 다 떨어짐·이름표·다시 털어 보기·새 판, 세로 = 오래 가만히 있으면 반짝·🫳 톡 단추 → 단추만 눌러 성공·설명이 그림 바로 아래),
+    // 못 만난 곤충은 다시 털어 보기에 안 나옴, 다른 탭이면 멈춤, 탭을 열고 다시 해도 저장 그대로
+    for (const vp of [{ width: 800, height: 360 }, { width: 360, height: 640 }]) {
+      const nBad = [], nInfo = {}, tag = vp.width + 'x' + vp.height, wide = vp.width > vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        const P = (f, a) => page.evaluate(f, a);
+        const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { window.__dbg.cine.skip = true; } catch (e) {} });
+        const clk = (sel) => P(s => { const e = document.querySelector(s); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
+        await closeAll(); await sleep(1200);
+        await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await sleep(500);
+        await P(() => { const D = window.__dbg; D.setNight(false); D.csStand1126(9); for (const k of ['CS1126', 'WB1133', 'AT1135', 'PD1138', 'WS1142', 'DF1144', 'DB1146', 'BW1148', 'FG1150', 'CP1152', 'SA1154', 'JG1156', 'SL1158', 'DR1160', 'LD1162', 'RS1164', 'ZM1166', 'BT1168']) D[k].noAuto = true; D.csClear1126(); D.wbClear1133(); D.atClear1135(); D.pdClear1138(); D.wsClear1142(); D.dfClear1144(); D.dbClear1146(); D.bwClear1148(); D.fgClear1150(); D.cpClear1152(); D.saClear1154(); D.jgClear1156(); D.slClear1158(); D.drClear1160(); D.ldClear1162(); D.rsClear1164(); D.zmClear1166(); D.btClear1168(); }); await sleep(500);
+        await P(() => window.__dbg.goGo1169('dex:under')); await page.waitForFunction(() => !!document.querySelector('#dex.on'), null, { timeout: 15000 }).catch(() => {});
+        const t0 = await P(() => !!document.querySelector('#dTabs [data-r="tn1169"]')); if (t0) nBad.push('털기 전 탭 있음');
+        await P(() => window.__dbg.closeDex1169()); await closeAll();
+        // 실제 나무 하나를 털어요(기록은 v1.168이 씀): 풀색노린재·왕거위벌레·버들잎벌레
+        await P(() => { const D = window.__dbg; D.save.trk.bt1168 = { k: { stink: '2026-12-01' }, c: { stink: 2 }, N: 2, d: '2000-01-01', n: 0, r: 3, s: 20, f: 1 }; });
+        const r1 = await P(() => { const D = window.__dbg, s = D.btSpawn1168({ kind: 'leaf', dist: 3, face: 1, force: 1 }); if (!s) return null; s.B = s.B.map((b, i) => Object.assign(b, { K: D.BTK1168.find(k => k.id === ['stink', 'weevil', 'leaf'][i]) })); D.btOpen1168(s); D.btFound1168(s); return { done: s.done, r: JSON.parse(JSON.stringify(D.save.trk.bt1168)) }; });
+        nInfo.r1 = r1 && { done: r1.done, c: r1.r.c, N: r1.r.N };
+        if (!r1 || !r1.done || r1.r.k.stink !== '2026-12-01' || !r1.r.k.weevil || !r1.r.k.leaf || r1.r.c.stink !== 3 || r1.r.c.weevil !== 1 || r1.r.N !== 3 || r1.r.r !== 3) nBad.push('기록 ' + JSON.stringify(r1));
+        const goal = await P(() => window.__dbg.goals1169().filter(x => x.k === 'tnbook1169').map(x => x.t + '|' + x.go)); nInfo.goal = goal;
+        if (goal.length !== 1 || !/나뭇가지 털기 노트 3\/5\|dex:tn1169/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
+        await sleep(4500);
+        await P(w => { const D = window.__dbg; D.btClear1168(); D.csStand1126(9); D.setNight(false); D.btSpawn1168({ kind: 'looper', dist: 9, force: 1 }); D.TN1169.hintMs = w ? 600000 : 1500; }, wide);
+        await closeAll(); await P(() => window.__dbg.goGo1169('dex:tn1169'));
+        const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .tnIntro1169'); if (!i) return null; const tb = document.querySelector('#dTabs [data-r="tn1169"].on'); return { cards: document.querySelectorAll('.tnC1169').length, ok: document.querySelectorAll('.tnC1169.ok').length, tab: !!tb, tt: tb ? tb.textContent : '', go: !!document.querySelector('[data-tn1169go]'), n: /턴 나무 3그루/.test(i.textContent), top: /풀색노린재\(3번\)/.test(i.textContent), st: /세게 흔든 수 3번/.test(i.textContent) && /날아간 곤충 1마리/.test(i.textContent) }; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
+        nInfo.box = box;
+        if (!box || box.cards !== 5 || box.ok !== 3 || !box.tab || !/🌳 털기/.test(box.tt) || !box.go || !box.n || !box.top || !box.st) nBad.push('노트 ' + JSON.stringify(box));
+        const before = await P(() => JSON.stringify(window.__dbg.save.trk.bt1168));
+        // 못 만난 칸
+        await clk('.tnC1169.no'); await sleep(400);
+        const nb = await P(() => { const b = document.querySelector('.tnBig1169.no'); return b ? /힌트:/.test(b.textContent) && !b.querySelector('.sv') : null; });
+        if (!nb) nBad.push('못 만난 칸 ' + nb);
+        // 만난 칸 → 다시 털어 보기(가로 = 왕거위벌레, 세로 = 풀색노린재). 놀이 그림은 고정 탭 아래·화면 안
+        await P(w => { const c = document.querySelectorAll('.tnC1169.ok')[w ? 1 : 0]; c.scrollIntoView({ block: 'center' }); c.click(); }, wide); await sleep(800);
+        const big = await P(() => { const b = document.querySelector('.tnBig1169.ok'), D = window.__dbg, p = D.tnP1169(); if (!b || !p) return null; const r = b.querySelector('.sv svg').getBoundingClientRect(), tb = document.querySelector('#dTabs').getBoundingClientRect(); return { k: p.K.id, B: p.B.map(q => q.K.id), w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bot: Math.round(r.bottom), tabB: Math.round(tb.bottom), vh: innerHeight, sub: /처음 만난 날/.test(b.textContent) && /번 만났어요/.test(b.textContent) && /번 흔들면 떨어져요/.test(b.textContent), tm: !!D.TN1169.tm }; });
+        nInfo.big = big && { k: big.k, B: big.B, w: big.w, top: big.top, tabB: big.tabB };
+        if (!big || big.k !== (wide ? 'weevil' : 'stink') || big.w < 200 || !big.sub || !big.tm || big.B.length !== 3 || big.B.some(k => !['stink', 'weevil', 'leaf'].includes(k))) nBad.push('크게 보기 ' + JSON.stringify(big));
+        else if (big.top < big.tabB || big.bot > big.vh) nBad.push('놀이 그림이 가려짐 ' + JSON.stringify(big));
+        const wf = (f, a, ms) => page.waitForFunction(f, a, { timeout: ms || 4000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+        const capT = () => P(() => (document.querySelector('.tnCap1169') || {}).textContent || '');
+        const st = () => P(() => { const D = window.__dbg, p = D.tnP1169(); return p ? { sh: p.sh, rough: p.rough, tw: p.tw, found: p.found, st: p.st, bs: p.B.map(b => b.K.id + ':' + b.st), err: D.TN1169.err } : null; });
+        const top0 = await P(() => Math.round(document.querySelector('.tnBig1169 .sv svg').getBoundingClientRect().top * 10) / 10);
+        if (wide) {
+          // 손가락으로 가지를 잡고 좌우로 살살 흔들어요(v1.168 점검과 같은 방식)
+          const shake = (n, amp, step) => P(async ([n, amp, step]) => { const D = window.__dbg, sv = document.querySelector('.tnBig1169 .tnPl1169 .sv svg'), c = D.tnScrP1169(120, 60), k0 = c[2];
+            const ev = (t, x) => sv.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', clientX: x, clientY: c[1], isPrimary: true }));
+            let x = c[0]; ev('pointerdown', x);
+            for (let k = 0; k < n; k++) { const dir = k % 2 ? -1 : 1; for (let i = 0; i < 4; i++) { x += dir * amp * k0 / 4 * (k === 0 ? 0.5 : 1); ev('pointermove', x); if (step) await new Promise(r => setTimeout(r, step)); } }
+            ev('pointerup', x); const p = D.tnP1169(); return p ? { sh: p.sh, fl: p.B.filter(b => b.st !== 'on' && b.st !== 'fly').length, st: p.st } : null; }, [n, amp, step]);
+          let r = null; for (let i = 0; i < 8; i++) { r = await shake(4, 60, 30); if (!r || r.st !== 'look' || r.fl >= 3) break; }
+          nInfo.sh = r;
+          if (!r || r.fl < 1) nBad.push('흔들기 ' + JSON.stringify(await st()) + ' ' + (await capT()));
+        } else {
+          const tw = await wf(() => { const p = window.__dbg.tnP1169(), b = document.querySelector('.tnBig1169 svg.bt .btBt'), sp = document.querySelector('.tnBig1169 .btSp'); return p && p.tw && b && +getComputedStyle(b).opacity > 0.5 && sp && sp.getAttribute('opacity') === '1' && /반짝/.test(document.querySelector('.tnCap1169').textContent) ? 'y' : null; }, null, 12000);
+          if (tw !== 'y') nBad.push('힌트·단추 ' + JSON.stringify(await st()) + ' ' + (await capT()));
+          const cp = await P(() => { const a = document.querySelector('.tnBig1169 .sv svg').getBoundingClientRect(), c = document.querySelector('.tnCap1169').getBoundingClientRect(); return { gap: Math.round(c.top - a.bottom), cb: Math.round(c.bottom), vh: innerHeight }; }); nInfo.cap = cp;
+          if (cp.gap < 0 || cp.gap > 40 || cp.cb > cp.vh) nBad.push('세로 설명 자리 ' + JSON.stringify(cp));
+          for (let i = 0; i < 14; i++) { const s0 = await st(); if (!s0 || s0.found || s0.st !== 'look') break; const q = await P(() => window.__dbg.tnScrP1169(266, 120)); await page.mouse.click(q[0], q[1]); await sleep(260); }
+        }
+        const fd = await wf(() => { const p = window.__dbg.tnP1169(); return p && p.found ? 'f' : null; }, null, 6000);
+        await sleep(900);
+        const top1 = await P(() => Math.round(document.querySelector('.tnBig1169 .sv svg').getBoundingClientRect().top * 10) / 10); if (Math.abs(top1 - top0) > 1) nBad.push('그림이 움직임 ' + top0 + '→' + top1);
+        const fv = await P(() => { const D = window.__dbg, p = D.tnP1169(), b = document.querySelector('.tnBig1169'); return { found: p.found, got: b.classList.contains('got'), cap: b.querySelector('.tnCap1169').textContent, fl: [...b.querySelectorAll('.btFl text')].map(t => t.textContent), ok: b.querySelector('.sv svg').classList.contains('ok'), btn: b.querySelector('[data-tna1169]').textContent, id: p.id, used: p.used, pg: b.querySelector('.pg i').style.width }; });
+        nInfo.fd = { found: fv.found, used: fv.used, fl: fv.fl.length };
+        if (fd !== 'f' || !fv.found || !fv.got || !fv.ok || !/다시 털었어요! 3마리가 우산에 툭!/.test(fv.cap) || fv.fl.length !== 3 || !/다시 털어 보기/.test(fv.btn) || !(parseFloat(fv.pg) >= 99.9)) nBad.push('다 털기 ' + JSON.stringify(fv) + ' ' + JSON.stringify(await st()));
+        if (wide ? !(fv.used.drag > 0) : !(fv.used.btn > 0)) nBad.push('조작 ' + JSON.stringify(fv.used));
+        if (wide) {
+          await clk('[data-tna1169]'); await sleep(300);
+          const ag = await P(() => { const p = window.__dbg.tnP1169(); return { id: p.id, found: p.found, sh: p.sh, tm: !!window.__dbg.TN1169.tm, sv: !!document.querySelector('.tnBig1169 .sv svg:not(.ok)') }; });
+          if (ag.id === fv.id || ag.found || ag.sh !== 0 || !ag.tm || !ag.sv) nBad.push('다시 털어 보기 ' + JSON.stringify(ag));
+          // 길잡이·털어 볼 나무 찾기 버튼: 도감을 닫고 나무 쪽을 봐요
+          await clk('[data-tn1169go]'); await sleep(600);
+          const gg = await P(() => ({ dex: !!document.querySelector('#dex.on'), tm: !!window.__dbg.TN1169.tm, go: window.__dbg.TN1169.n.go }));
+          nInfo.gg = gg; if (gg.dex || gg.tm || gg.go !== 1) nBad.push('나무 찾기 ' + JSON.stringify(gg));
+        } else {
+          // 다른 탭으로 가면 멈춰요
+          await P(() => { const t = document.querySelector('#dTabs button[data-r]:not([data-r="tn1169"])'); t.click(); }); await sleep(400);
+          const sp = await P(() => ({ tm: !!window.__dbg.TN1169.tm, on: document.body.classList.contains('tn1169on') }));
+          if (sp.tm || sp.on) nBad.push('다른 탭 ' + JSON.stringify(sp));
+        }
+        const after = await P(() => JSON.stringify(window.__dbg.save.trk.bt1168));
+        if (after !== before) nBad.push('저장 바뀜 ' + before + ' → ' + after);
+        const er = await P(() => window.__dbg.TN1169.err); if (er) nBad.push('tn 오류 ' + String(er).slice(0, 200));
+        const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
+      } catch (e) { nBad.push(e.message.split('\n')[0]); }
+      await ctx.close();
+      check(`나뭇가지 털기 노트 (v1.169) ${tag}: 털기 전엔 탭 없음, 털면 기록(옛 기록 그대로), 도감 '🌳 털기' 탭 5칸(만난 3·못 만난 2)·안내 상자·길잡이, 못 만난 칸 힌트, 크게 보기(만난 수·처음 만난 날·몇 번 흔들면)·놀이 그림이 탭 아래 화면 안, ${wide ? '손가락으로 좌우로 흔들어 3마리 → 다시 털었어요·이름표 3개·다시 털어 보기(새 판)·털어 볼 나무 찾기' : '오래 가만히 있으면 반짝·🫳 톡 단추 → 단추만 눌러 3마리·설명이 그림 바로 아래·다른 탭이면 멈춤'}, 못 만난 곤충은 안 나옴, 저장 그대로`, !nBad.length, nBad.length ? nBad.slice(0, 4).join(' / ') : JSON.stringify(nInfo));
+    }
+  }
   // ---------- 1-4) HUD 배치 (v1.22, D2): 화면 6종 × 상황 11가지에서 HUD가 안전 영역 안·서로 안 겹침·알림이 아무것도 안 가림 ----------
   // 화면: 폰 가로 800×360, 20:9 폰 915×412(왼쪽 노치 34·아래 20), 노트북 1280×720, 태블릿 1024×768, 세로 폰 390×844(위 36·아래 24), 세로 태블릿 800×1280
   // 상황: 기본·메뉴·탈것·물 위·물속·흙 둔덕 앞·땅 파는 중·땅속 보기·집 안·이상 공간·쌍안경(v1.34). 매번 긴 알림을 띄워 자리 잡기도 함께 봐요.
