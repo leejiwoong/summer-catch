@@ -1716,7 +1716,7 @@ try {
         const openP = () => page.waitForFunction(() => { if (document.querySelector('#pets').classList.contains('on')) return true; if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); __dbg.openPets(); return false; }, null, { timeout: 60000, polling: 700 }).catch(() => {});
         const st = () => P(() => { const pc = document.getElementById('pc192'); return { on: document.querySelector('#pets').classList.contains('on'), fo: !!document.querySelector('#farm.fo1100'), ed: !!document.querySelector('#pList .nmEd190'), pc: !!(pc && pc.classList.contains('on') && getComputedStyle(pc).display !== 'none'), tag: !!document.querySelector('#nmTag190.on'), err: __dbg.PX1051.err }; });
         const X = async () => { await page.click('#bPetX', { timeout: 8000 }).catch(() => P(() => document.querySelector('#bPetX').click())); await page.waitForFunction(() => !document.querySelector('#pets').classList.contains('on'), null, { timeout: 8000 }).catch(() => {}); await sleep(200); };
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await openP(); if (!(await P(() => document.querySelector('#pets').classList.contains('on')))) throw new Error('사육장이 안 열림');
         await sleep(600);
         if (pn) {
@@ -1741,7 +1741,7 @@ try {
         const g = await st(); if (!g.ed) sBad.push('정리 뒤 이름 칸 다시 열기 ' + JSON.stringify(g));
         await P(() => { const u = __dbg.pcList192()[0]; __dbg.pcOpen192(u && (u.uid ?? u)); }); await sleep(400);
         const h = await st(); if (!h.pc) sBad.push('정리 뒤 카드 다시 열기 ' + JSON.stringify(h));
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         const pv = s => { try { const o = JSON.parse(s); return JSON.stringify([o.v, o.pets.length]); } catch (e) { return 'x'; } };
         if (sv0 && sv1 && pv(sv1) !== pv(sv0)) sBad.push('저장 바뀜 ' + pv(sv0) + '→' + pv(sv1));
         if (JSON.parse(sv1 || '{}').v !== 13 || c.err) sBad.push('저장/오류 ' + JSON.stringify({ v: JSON.parse(sv1 || '{}').v, err: c.err }));
@@ -1784,7 +1784,7 @@ try {
         if (!px[0] || px[0].avg > 70) sBad.push('새달 안 보임 ' + JSON.stringify(px[0]));
         const lb0 = await P(() => document.getElementById('mn1106')?.classList.contains('on')); if (lb0) sBad.push('새달인데 이름표');
         // 수첩: 보기만 하면 저장 그대로
-        await P(() => { __dbg.MN1106.force = null; }); const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await P(() => { __dbg.MN1106.force = null; }); const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
         const bk = await P(() => { const b = document.querySelector('.mnBox1106'); return { t: b && b.textContent.replace(/\s+/g, ' ').slice(0, 80), n: document.querySelectorAll('.mnC1106').length, go: !!document.querySelector('[data-mn1106go]') }; });
         if (!/달 모양 관찰 0\/5/.test(bk.t || '') || bk.n !== 8 || !bk.go) sBad.push('수첩 상자 ' + JSON.stringify(bk));
@@ -1812,7 +1812,7 @@ try {
         await P(() => { if (!__dbg.isNight1106) __dbg.toggleNight(); }); await sleep(900);
         const k1 = await P(() => __dbg.MN1106.k); sInfo.k = [k0, k1];
         if (k1 !== (k0 + 1) % 8) sBad.push('밤마다 한 칸 ' + k0 + '→' + k1);
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.MN1106.err); if (er) sBad.push('MN 오류 ' + er.slice(0, 200));
         const e = errDelta(errs, 0);
@@ -1866,13 +1866,13 @@ try {
         sInfo.fw = [fw.fw && fw.fw.n, fw.nid - nk0, fw.M];
         if (!fw.fw || fw.fw.k !== 'moon' || fw.fw.n !== 1 || fw.nid <= nk0 || fw.pets || fw.M !== 2) sBad.push('달 보러 가기 ' + JSON.stringify(fw) + ' nk0 ' + nk0);
         // 수첩: 보름달까지 n밤 · 달 구경 2번(보기만 하면 저장 그대로)
-        await closeAll(); await sleep(300); const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await closeAll(); await sleep(300); const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
         const bx = await P(() => document.querySelector('.mnBox1106 .mnF1107')?.textContent);
         if (!/보름달/.test(bx || '') || !/구름이와 달 구경 2번/.test(bx || '')) sBad.push('수첩 ' + bx);
         /* v1.109: 저장 문자열 통째 비교는 게임의 다른 자동 저장에 흔들려요(CI #331) → 달 기록·코인·저장 버전만 비교 */ if (((s1, s0) => { const k = s => { try { const o = JSON.parse(s || '{}'), t = o.trk || {}; return JSON.stringify([t.moon1106 || null, o.coins, o.v]); } catch (e) { return s; } }; return k(s1) !== k(s0); })(await P(() => localStorage.getItem('summer-catch-v1')), sv0)) sBad.push('수첩 보기만 했는데 저장 바뀜');
         await P(() => { __dbg.CN1104.force = false; });
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.CM1107.err || __dbg.MN1106.err || __dbg.CMP198.err); if (er) sBad.push('오류 ' + er.slice(0, 200));
         const e = errDelta(errs, 0);
@@ -1904,7 +1904,7 @@ try {
         if (dk.show !== 1 || !dk.dark || !(dk.next >= 20 && dk.next <= 35) || !/별똥별이 자주/.test(dk.line || '')) sBad.push('새달 밤 ' + JSON.stringify(dk));
         if (dk.full[0] || dk.full[1] !== 70 || dk.full[2] !== 1) sBad.push('보름달 밤은 그대로 ' + JSON.stringify(dk.full));
         // 수첩: 새달까지 n밤(보기만 하면 저장 그대로)
-        await P(() => { __dbg.MN1106.force = null; }); await closeAll(); await sleep(300); const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        await P(() => { __dbg.MN1106.force = null; }); await closeAll(); await sleep(300); const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await P(() => { __dbg.CN1104.force = true; __dbg.openCon1104(); }); await sleep(600);
         const bx = await P(() => ({ t: document.querySelector('.mnBox1106 .mnD1108')?.textContent, k: __dbg.moonNextK1108() }));
         const dn = (8 - bx.k) % 8;
@@ -1927,7 +1927,7 @@ try {
         await closeAll(); await openQ(); await sleep(300);
         const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c }; });
         if (cl.no || cl.dc !== 50 || !cl.c) sBad.push('보상 ' + JSON.stringify(cl));
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.DM1108.err || __dbg.CM1107.err || __dbg.MN1106.err || __dbg.X182.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
@@ -1974,7 +1974,7 @@ try {
         // 밤이면·비 오면 사라짐
         const ofs = await P(() => { const D = __dbg; D.toggleNight(); D.rbTick1109(); const a = D.RB1109.on; D.toggleNight(); D.rbStart1109({ quiet: true }); const b = D.RB1109.on; D.setWx1109('rain'); D.rbTick1109(); return { night: a, restart: b, rain: D.RB1109.on, chip: document.querySelector('#lWx').textContent }; });
         if (ofs.night || !ofs.restart || ofs.rain || /🌈/.test(ofs.chip)) sBad.push('사라짐 ' + JSON.stringify(ofs));
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.RB1109.err || __dbg.CM1107.err || __dbg.MN1106.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
@@ -2102,7 +2102,7 @@ try {
         await page.waitForFunction(() => __dbg.PD1110.list.length === 0, null, { timeout: 15000, polling: 300 }).catch(() => {});
         const dr = await P(() => ({ n: __dbg.PD1110.list.length, goal: __dbg.goals1110().some(x => x.k === 'pdl1110') }));
         if (dr.n || dr.goal) sBad.push('마름 ' + JSON.stringify(dr));
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.PD1110.err || __dbg.RB1109.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
@@ -2159,7 +2159,7 @@ try {
         await page.waitForFunction(() => __dbg.PD1110.list.length === 0 && __dbg.pfAlive1111().filter(c => c.dist > 9.5).length === 0 && __dbg.PF1111.n.leave >= 1, null, { timeout: 20000, polling: 400 }).catch(() => {});
         const dr = await P(() => ({ pd: __dbg.PD1110.list.length, pf: __dbg.pfAlive1111().filter(c => c.dist > 9.5).length, leave: __dbg.PF1111.n.leave }));
         if (dr.pd || dr.pf || dr.leave < 1) sBad.push('마름 ' + JSON.stringify(dr)); // 9m 안 손님은 기다려 줌(설계)
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.PF1111.err || __dbg.PD1110.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
@@ -2226,7 +2226,7 @@ try {
         await page.waitForFunction(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); return __dbg.MS1112.list.length === 0; }, null, { timeout: 30000, polling: 400 }).catch(() => {});
         const wl = await P(() => ({ n: __dbg.MS1112.list.length, lab: document.querySelector('#ms1112').classList.contains('on') }));
         if (wl.n) sBad.push('시듦 ' + JSON.stringify(Object.assign(wl, await P(() => ({ p: __dbg.paused ? __dbg.paused() : '?', ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), w: __dbg.MS1112.list.map(s => +s.w.toFixed(2)).join(',') })))));
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         const sj = JSON.parse(sv1 || '{}');
         if (sj.v !== 13) sBad.push('저장 v ' + sj.v);
         if (!sj.trk || !sj.trk.msh1112 || sj.trk.msh1112.N !== 3) sBad.push('저장 기록 ' + JSON.stringify(sj.trk && sj.trk.msh1112));
@@ -2530,13 +2530,13 @@ try {
           await closeAll();
           await P(() => { __dbg.BS1117.fade = 1; __dbg.goGo1118('dex:bm1118'); });
           await page.waitForFunction(() => !!document.querySelector('#dex.on .bmIntro'), null, { timeout: 15000 }).catch(() => {});
-          const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+          const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
           const a = await P(() => { const rc = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, b = document.querySelector('[data-bm1118go]');
             return { st: __dbg.bmState1118().st, cards: document.querySelectorAll('.bmC1118').length, ok: document.querySelectorAll('.bmC1118.ok').length, btn: b ? rc(b) : null, tab: !!document.querySelector('#dTabs [data-r="bm1118"].on'), stat: document.querySelector('#dStat').textContent }; });
           sInfo.a = a;
           if (a.st !== 'shadow' || a.cards !== 24 || a.ok !== 1 || !a.btn || !a.tab || !/물의 주인 1\/24/.test(a.stat)) sBad.push('수첩 ' + JSON.stringify(a));
           else if (a.btn[3] > vp.height || a.btn[3] - a.btn[1] < 44) sBad.push('그림자 보기 버튼 ' + JSON.stringify(a.btn));
-          const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+          const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
           if (sv0 && sv1) { const j0 = JSON.parse(sv0), j1 = JSON.parse(sv1); if (JSON.stringify(j0.trk && j0.trk.bs1117) !== JSON.stringify(j1.trk && j1.trk.bs1117) || j0.coins !== j1.coins) sBad.push('탭 열었는데 저장 바뀜'); }
           if (a.btn) {
             await page.click('[data-bm1118go]');
@@ -3051,7 +3051,7 @@ try {
         if (vp.width > vp.height) await P(() => { window.__dbg.csSpawn1126({ kind: 'ae', dist: 10, force: 1 }); });
         await closeAll(); await P(() => window.__dbg.goGo1127('dex:cs1127'));
         await page.waitForFunction(() => !!document.querySelector('#dex.on .cbIntro'), null, { timeout: 15000 }).catch(() => {});
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         const a = await P(() => { const rc = e => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
           return { cards: document.querySelectorAll('.cbC1127').length, ok: document.querySelectorAll('.cbC1127.ok').length, btn: rc(document.querySelector('[data-cb1127go]')), tab: !!document.querySelector('#dTabs [data-r="cs1127"].on'), stat: document.querySelector('#dStat').textContent, sw: document.querySelector('#dGrid').scrollWidth, cw: document.querySelector('#dGrid').clientWidth }; });
         sInfo.a = a;
@@ -3078,7 +3078,7 @@ try {
           if (!d || !/참매미 허물/.test(d) || /처음|모은 수/.test(d)) sBad.push('옛 기록 크게 보기 ' + d);
           await page.click('.cbBig1127 [data-cbx1127]');
           if (await P(() => !!document.querySelector('.cbBig1127'))) sBad.push('닫기 안 됨');
-          const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+          const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
           if (sv0 && sv1) { const j0 = JSON.parse(sv0), j1 = JSON.parse(sv1); if (JSON.stringify(j0.trk && j0.trk.cs1126) !== JSON.stringify(j1.trk && j1.trk.cs1126) || j0.coins !== j1.coins) sBad.push('탭 열었는데 저장 바뀜'); }
         }
         const er = await P(() => window.__dbg.CB1127.err || window.__dbg.CS1126.err); if (er) sBad.push('오류 ' + er);
@@ -3425,7 +3425,7 @@ try {
         if (goal.length !== 1 || !/노래 수첩 2\/6/.test(goal[0])) nBad.push('길잡이 ' + JSON.stringify(goal));
         await sleep(2500); await closeAll(); await P(() => window.__dbg.goGo1127('dex:sn1132'));
         await page.waitForFunction(() => !!document.querySelector('#dex.on .snIntro'), null, { timeout: 15000 }).catch(() => {});
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         const a = await P(() => ({ cards: document.querySelectorAll('.snC1132').length, ok: document.querySelectorAll('.snC1132.ok').length, got: document.querySelectorAll('.snC1132.got').length, play: document.querySelectorAll('.snC1132 .snP').length,
           tab: !!document.querySelector('#dTabs [data-r="sn1132"].on'), stat: document.querySelector('#dStat').textContent, sw: document.querySelector('#dGrid').scrollWidth, cw: document.querySelector('#dGrid').clientWidth }));
         nInfo.a = a;
@@ -3444,7 +3444,7 @@ try {
         if (!d || !/아직 못 들은 노래/.test(d) || !/뉴질랜드/.test(d) || /들어 보기/.test(d)) nBad.push('못 들은 칸 ' + d);
         await page.click('.snBig1132 [data-snx1132]');
         if (await P(() => !!document.querySelector('.snBig1132'))) nBad.push('닫기 안 됨');
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 && sv1) { const j0 = JSON.parse(sv0), j1 = JSON.parse(sv1); if (JSON.stringify(j0.trk && j0.trk.sn1132) !== JSON.stringify(j1.trk && j1.trk.sn1132) || j0.coins !== j1.coins) nBad.push('수첩 열었는데 저장 바뀜'); }
         const er = await P(() => window.__dbg.SN1132.err || window.__dbg.CR1131.err); if (er) nBad.push('오류 ' + er);
         const e = errDelta(errs, 0); if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -3552,7 +3552,7 @@ try {
         const box = await page.waitForFunction(() => { if (!document.querySelector('#dex.on .wnIntro')) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.wnC1134').length, ok: document.querySelectorAll('.wnC1134.ok').length, tab: !!document.querySelector('#dTabs [data-r="wb1134"].on'), go: !!document.querySelector('[data-wn1134go]'), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const S = window.__dbg.save; return JSON.stringify({ wb: S.trk && S.trk.wb1134, c: S.coins, dex: Object.keys(S.dex || {}).length }); }) /* 거미줄 기록·코인·도감만 비교(놀이 시간 같은 자동 저장은 언제든 바뀔 수 있어요) */;
         await page.click('.wnC1134[data-wn1134="1"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.wnBig1134.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
@@ -3566,7 +3566,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
         const k1 = await P(() => ({ on: document.body.classList.contains('wb1134on'), intro: !!document.querySelector('.wnIntro') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
         await P(() => document.querySelector('#dTabs button[data-r="wb1134"]')?.click()); await sleep(300);
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1')); if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
+        const sv1 = await P(() => { const S = window.__dbg.save; return JSON.stringify({ wb: S.trk && S.trk.wb1134, c: S.coins, dex: Object.keys(S.dex || {}).length }); }) /* 거미줄 기록·코인·도감만 비교(놀이 시간 같은 자동 저장은 언제든 바뀔 수 있어요) */; if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
         if (vp.width > vp.height) {
           const y0 = await P(() => { window.__dbg.player.yaw += 2; return window.__dbg.player.yaw; });
           await page.click('[data-wn1134go]'); await sleep(400);
@@ -3786,7 +3786,7 @@ try {
         const box = await page.waitForFunction(() => { if (!document.querySelector('#dex.on .anIntro')) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.anC1137').length, ok: document.querySelectorAll('.anC1137.ok').length, tab: !!document.querySelector('#dTabs [data-r="at1137"].on'), go: !!document.querySelector('[data-an1137go]'), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await page.click('.anC1137[data-an1137="1"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.anBig1137.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
@@ -3801,7 +3801,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="korea"]')?.click()); await sleep(300);
         const k1 = await P(() => ({ on: document.body.classList.contains('at1137on'), intro: !!document.querySelector('.anIntro') })); if (k1.on || k1.intro) nBad.push('다른 탭 ' + JSON.stringify(k1));
         await P(() => document.querySelector('#dTabs button[data-r="at1137"]')?.click()); await sleep(300);
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1')); if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */; if (sv0 !== sv1) nBad.push('탭 열면 저장 바뀜');
         if (vp.width > vp.height) {
           await P(() => { window.__dbg.player.yaw += 2; });
           await page.click('[data-an1137go]'); await sleep(400);
@@ -3929,7 +3929,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .pbIntro'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.pbC1141').length, ok: document.querySelectorAll('.pbC1141.ok').length, tab: !!document.querySelector('#dTabs [data-r="pd1141"].on'), go: !!document.querySelector('[data-pb1141go]'), f: /놀라 날아간 적 3번/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await page.click('.pbC1141[data-pb1141="0"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.pbBig1141.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
@@ -3946,7 +3946,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="pd1141"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('pd1141on'), intro: !!document.querySelector('.pbIntro') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 게임의 다른 자동 저장(시간 기록 등)이 끼어들 수 있어요(CI에서 한 번) → 나비 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('pd1138') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -4087,7 +4087,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .sjIntro'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.sjC1143').length, ok: document.querySelectorAll('.sjC1143.ok').length, tab: !!document.querySelector('#dTabs [data-r="ws1143"].on'), go: !!document.querySelector('[data-sj1143go]'), f: /보낸 물결 8번\(웅덩이 하나에 평균 2\.7번\)/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await page.click('.sjC1143[data-sj1143="0"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.sjBig1143.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
@@ -4110,7 +4110,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="ws1143"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('ws1143on'), intro: !!document.querySelector('.sjIntro') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 게임의 다른 자동 저장(시간 기록 등)이 끼어들 수 있어요 → 소금쟁이 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('ws1142') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -4282,7 +4282,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .dnIntro1145'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.dnC1145').length, ok: document.querySelectorAll('.dnC1145.ok').length, tab: !!document.querySelector('#dTabs [data-r="df1145"].on'), go: !!document.querySelector('[data-dn1145go]'), f: /센 톡톡 13번\(연못 하나에 평균 4\.3번\)/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await page.click('.dnC1145[data-dn1145="0"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.dnBig1145.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
@@ -4305,7 +4305,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="df1145"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('df1145on'), ws: document.body.classList.contains('ws1143on'), intro: !!document.querySelector('.dnIntro1145') })); if (!k2.on || k2.ws || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 잠자리 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('df1144') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -4484,7 +4484,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .dbnIntro1147'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.dbnC1147').length, ok: document.querySelectorAll('.dbnC1147.ok').length, tab: !!document.querySelector('#dTabs [data-r="db1147"].on'), go: !!document.querySelector('[data-dbn1147go]'), f: /맞힌 톡 10번\(연못 하나에 평균 3\.3번\)/.test(i.textContent) && /물속일 때 누른 톡 3번/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await page.click('.dbnC1147[data-dbn1147="0"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.dbnBig1147.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.big = big && big.slice(0, 60);
@@ -4509,7 +4509,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="db1147"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('db1147on'), df: document.body.classList.contains('df1145on'), intro: !!document.querySelector('.dbnIntro1147') })); if (!k2.on || k2.df || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 물방개 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('db1146') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -4695,7 +4695,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .bnIntro1149'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.bnC1149').length, ok: document.querySelectorAll('.bnC1149.ok').length, tab: !!document.querySelector('#dTabs [data-r="bw1149"].on'), go: !!document.querySelector('[data-bn1149go]'), f: /찾은 꽃밭 3곳/.test(i.textContent) && /다시 고른 화살표 1번/.test(i.textContent) && /위쪽 = 해 쪽/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await P(() => document.querySelector('.bnC1149[data-bn1149="2"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
         await page.click('.bnC1149[data-bn1149="2"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.bnBig1149.ok'); return b ? b.innerText.replace(/\n/g, ' ') : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
@@ -4722,7 +4722,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="bw1149"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('bw1149on'), db: document.body.classList.contains('db1147on'), intro: !!document.querySelector('.bnIntro1149') })); if (!k2.on || k2.db || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 꿀벌 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('bw1148') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -4906,7 +4906,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .fnIntro1151'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.fnC1151').length, ok: document.querySelectorAll('.fnC1151.ok').length, tab: !!document.querySelector('#dTabs [data-r="fg1151"].on'), go: !!document.querySelector('[data-fn1151go]'), f: /맞힌 연못 3곳/.test(i.textContent) && /다시 고른 카드 1번/.test(i.textContent) && /탈바꿈/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await P(() => document.querySelector('.fnC1151[data-fn1151="2"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
         await page.click('.fnC1151[data-fn1151="2"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.fnBig1151.ok'); return b ? { t: b.innerText.replace(/\n/g, ' '), st: b.querySelectorAll('.fnSt1151').length, aw: b.querySelectorAll('.fnAw1151').length } : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
@@ -4933,7 +4933,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="fg1151"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('fg1151on'), bw: document.body.classList.contains('bw1149on'), intro: !!document.querySelector('.fnIntro1151') })); if (!k2.on || k2.bw || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 개구리 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('fg1150') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -5119,7 +5119,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .cnIntro1153'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.cnC1153').length, ok: document.querySelectorAll('.cnC1153.ok').length, tab: !!document.querySelector('#dTabs [data-r="cp1153"].on'), go: !!document.querySelector('[data-cn1153go]'), f: /먹인 애벌레 3마리/.test(i.textContent) && /다시 고른 카드 1번/.test(i.textContent) && /배추흰나비-배추/.test(i.textContent) && /호랑나비-귤나무/.test(i.textContent), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 4 || box.ok !== 2 || !box.tab || !box.go || !box.f || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         await P(() => document.querySelector('.cnC1153[data-cn1153="1"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
         await page.click('.cnC1153[data-cn1153="1"]');
         const big = await page.waitForFunction(() => { const b = document.querySelector('.cnBig1153.ok'); return b ? { t: b.innerText.replace(/\n/g, ' '), st: b.querySelectorAll('.cnSt1153').length, aw: b.querySelectorAll('.cnAw1153').length } : null; }, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
@@ -5146,7 +5146,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="cp1153"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('cp1153on'), fg: document.body.classList.contains('fg1151on'), intro: !!document.querySelector('.cnIntro1153') })); if (!k2.on || k2.fg || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 애벌레 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('cp1152') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (vp.width > vp.height) {
@@ -5315,7 +5315,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .snIntro1155'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.snC1155').length, ok: document.querySelectorAll('.snC1155.ok').length, tab: !!document.querySelector('#dTabs [data-r="sa1155"].on'), go: !!document.querySelector('[data-sn1155go]'), f: /비춰 본 나무 2그루/.test(i.textContent) && /가장 자주 온 손님: 넓적사슴벌레\(3번\)/.test(i.textContent) && /3\/6/.test(i.textContent), size: /cm/.test((document.querySelector('.snC1155.ok') || {}).textContent || ''), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 6 || box.ok !== 3 || !box.tab || !box.go || !box.f || !box.size || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (!wide) await P(() => { window.__dbg.SN1155.hintMs = 1500; });
         await P(() => document.querySelector('.snC1155[data-sn1155="0"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
         await page.click('.snC1155[data-sn1155="0"]');
@@ -5363,7 +5363,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="sa1155"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('sa1155on'), intro: !!document.querySelector('.snIntro1155') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 수액 나무 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('sa1154') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (wide) {
@@ -5543,7 +5543,7 @@ try {
         const box = await page.waitForFunction(() => { const i = document.querySelector('#dex.on .jnIntro1157'); if (!i) return null; const g = document.querySelector('#dGrid'); return { cards: document.querySelectorAll('.jnC1157').length, ok: document.querySelectorAll('.jnC1157.ok').length, tab: !!document.querySelector('#dTabs [data-r="jg1157"].on'), go: !!document.querySelector('[data-jn1157go]'), f: /들여다본 웅덩이 2곳/.test(i.textContent) && /가장 자주 찾은 곤충: 장구애비\(3번\)/.test(i.textContent) && /3\/6/.test(i.textContent), size: /cm/.test((document.querySelector('.jnC1157.ok') || {}).textContent || ''), over: g.scrollWidth - g.clientWidth }; }, null, { timeout: 15000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
         nInfo.box = box;
         if (!box || box.cards !== 6 || box.ok !== 3 || !box.tab || !box.go || !box.f || !box.size || box.over > 1) nBad.push('노트 ' + JSON.stringify(box));
-        const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (!wide) await P(() => { window.__dbg.JN1157.hintMs = 1500; });
         await P(() => document.querySelector('.jnC1157[data-jn1157="0"]')?.scrollIntoView({ block: 'center' })); await sleep(300);
         await page.click('.jnC1157[data-jn1157="0"]');
@@ -5592,7 +5592,7 @@ try {
         await P(() => document.querySelector('#dTabs button[data-r="jg1157"]')?.click()); await sleep(300);
         const k2 = await P(() => ({ on: document.body.classList.contains('jg1157on'), intro: !!document.querySelector('.jnIntro1157') })); if (!k2.on || !k2.intro) nBad.push('다시 탭 ' + JSON.stringify(k2));
         // 탭을 여는 동안 다른 자동 저장이 끼어들 수 있어요 → 물속 숨바꼭질 기록·코인·도감·사육장이 그대로인지 봐요
-        const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+        const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         if (sv0 !== sv1) { const sd = await P(([a, b]) => { const A = JSON.parse(a || '{}'), B = JSON.parse(b || '{}'), ch = []; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) ch.push(k); const tk = []; for (const k of new Set([...Object.keys(A.trk || {}), ...Object.keys(B.trk || {})])) if (JSON.stringify((A.trk || {})[k]) !== JSON.stringify((B.trk || {})[k])) tk.push(k); return { ch, tk }; }, [sv0, sv1]); nInfo.svDiff = sd;
           if (sd.tk.includes('jg1156') || sd.ch.some(k => ['coins', 'dex', 'pets', 'stars'].includes(k))) nBad.push('탭 열면 저장 바뀜 ' + JSON.stringify(sd)); }
         if (wide) {
@@ -6124,9 +6124,10 @@ try {
                 const wk = await wf(() => { const s = window.__dbg.LD1162.list[0], g = document.querySelector('#ld1162p svg.hd.wk .ldLg'); return s && s.hold && s.p > 0.15 && g && g.getAnimations().length ? 'p' + s.p.toFixed(2) : null; }, null, 4000);
                 sInfo.walk = wk; if (!wk) sBad.push('걸어오기 ' + JSON.stringify(await P(() => window.__dbg.LD1162.pan)));
                 // 누른 채 움직이면 죽은 척
+                await P(() => { window.__dbg.LD1162.deadMs = 3500; }); // 느린 컴퓨터에선 1.6초 죽은 척이 확인 전에 끝나요(점검 동안만 길게)
                 await page.mouse.move(t[0] + 40, t[1] + 8);
                 const d1 = await wf(() => { const s = window.__dbg.LD1162.list[0]; return s && s.scare === 1 && s.dead && !s.hold && document.querySelector('#ld1162p svg.dead') && (window.__ldSeen1162 || []).some(t => /손가락이 움직였어요/.test(t)) ? 'd' : null; }, null, 3000);
-                if (d1 !== 'd') sBad.push('죽은 척 ' + JSON.stringify(await P(() => window.__dbg.LD1162.pan)));
+                if (d1 !== 'd') sBad.push('죽은 척 ' + JSON.stringify(await P(() => window.__dbg.LD1162.pan))); await P(() => { window.__dbg.LD1162.deadMs = 1600; });
                 await page.mouse.up();
                 // 다시 움직이면(두 번째) 반짝 힌트
                 await wf(() => { const s = window.__dbg.LD1162.list[0]; return s && !s.dead ? 'n' : null; }, null, 5000);
@@ -10144,7 +10145,7 @@ try {
       const closeAll = () => P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { window.__dbg.cine.skip = true; } catch (e) { } });
       await closeAll(); await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll();
       const n0 = errs.length;
-      const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+      const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
       const qs = [];
       for (let i = 0; i < 3; i++) { await P(() => document.querySelector('#bQ').click()); await sleep(1800); qs.push(await P(() => window.__dbg.QL)); }
       gInfo.qs = qs;
@@ -10167,7 +10168,7 @@ try {
       if (e.length) gBad.push('오류 ' + e.slice(0, 3).join(' / '));
       const g2 = await P(() => window.__dbg.GX1.err);
       if (g2) gBad.push('gx1 ' + g2.slice(0, 300));
-      const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+      const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
       try { const a = JSON.parse(sv0), b = JSON.parse(sv1); const diff = CORE.filter(k => k in a && JSON.stringify(a[k]) !== JSON.stringify(b[k])); if (diff.length || b.v !== SAVE_V) gBad.push('저장 ' + diff.join(',') + ' v' + b.v); } catch (x) { gBad.push('저장 읽기 ' + x.message); }
     } catch (x) { gBad.push('실행 ' + x.message.split('\n')[0]); }
     check('그래픽 고도화 1단계(땅·물·시간대 빛·접지 그림자, 화질 3단계)', !gBad.length, (gBad.length ? gBad.join(' | ') + ' · ' : '') + JSON.stringify(gInfo).slice(0, 700));
@@ -10186,7 +10187,7 @@ try {
       const clear = () => P(() => { const D = window.__dbg; try { D.setWx('clear', true); D.WX.ck = 0; D.WX.rk = 0; D.WX.fk = 0; D.WX.t = 1e9; } catch (e) { } });
       await closeAll(); await P(() => window.__dbg.travel('korea')); await sleep(3000); await closeAll(); await clear();
       const n0 = errs.length;
-      const sv0 = await P(() => localStorage.getItem('summer-catch-v1'));
+      const sv0 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
       const qs = [];
       for (let i = 0; i < 3; i++) { await P(() => document.querySelector('#bQ').click()); await sleep(1800); qs.push(await P(() => window.__dbg.QL)); }
       gInfo.qs = qs; await closeAll(); await sleep(800);
@@ -10205,7 +10206,7 @@ try {
       if (e.length) gBad.push('오류 ' + e.slice(0, 3).join(' / '));
       const g2 = await P(() => (window.__dbg.GX2.err || '') + (window.__dbg.GX1.err || ''));
       if (g2) gBad.push('gx ' + g2.slice(0, 300));
-      const sv1 = await P(() => localStorage.getItem('summer-catch-v1'));
+      const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
       try { const a = JSON.parse(sv0), b = JSON.parse(sv1); const diff = CORE.filter(k => k !== 'zn' && k in a && JSON.stringify(a[k]) !== JSON.stringify(b[k])); if (diff.length || b.v !== SAVE_V) gBad.push('저장 ' + diff.join(',') + ' v' + b.v); } catch (x) { gBad.push('저장 읽기 ' + x.message); }
     } catch (x) { gBad.push('실행 ' + x.message.split('\n')[0]); }
     check('그래픽 고도화 2단계(식생 바람·환경 입자·생물 재질, 화질 3단계)', !gBad.length, (gBad.length ? gBad.join(' | ') + ' · ' : '') + JSON.stringify(gInfo).slice(0, 700));
