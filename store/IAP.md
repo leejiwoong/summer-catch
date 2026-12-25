@@ -28,6 +28,8 @@
 
 ## 2. 지금 할 수 없는 것과 먼저 필요한 것
 
+결제는 스토어 제출 빌드(`store-api36` 브랜치, Capacitor 8·API 36)에만 들어 있어요. 플러그인은 capacitor-plugin-cdv-purchase 13.20.1(Play Billing 9)로 고정했어요. QR로 받는 시험 APK(main, Capacitor 6·API 34)는 Play Billing 9가 요구하는 안드로이드 설정(minSdk 23·compileSdk 35)에 못 미쳐서 결제를 넣지 않았고, 보호자 상점에는 상품 내용만 보여요.
+
 실제 결제(라이선스 테스터 구매·복원·재구매·재설치 복원)는 아래가 끝나야 확인할 수 있어요. 모두 지웅님만 할 수 있는 일이에요.
 
 | 순서 | 할 일 | 어디서 | 메모 |
