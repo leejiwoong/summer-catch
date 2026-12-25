@@ -13,8 +13,8 @@
      새 칸을 채우기만 하고 지우지 않아서 저장 형식 v13 그대로예요.
 */
 const BINO134=[null,
-  {lv:1,n:'쌍안경',i:'🔭',c:600,d:'멀리 있는 친구를 3배로 크게 보고 이름·별·거리를 알려 줘요. 덤불·굴에 숨은 동물도 찾아요',z:[24]},
-  {lv:2,n:'탐험가 쌍안경',i:'🔭',c:2400,s:20,d:'6배까지 크게 보고, 숨은 동물이 누구인지와 발자국 줄까지 보여 줘요',z:[24,12]}];
+  {lv:1,n:'쌍안경',i:'🔭',c:900,d:'멀리 있는 친구를 3배로 크게 보고 이름·별·거리를 알려 줘요. 덤불·굴에 숨은 동물도 찾아요',z:[24]},
+  {lv:2,n:'탐험가 쌍안경',i:'🔭',c:3600,s:20,d:'6배까지 크게 보고, 숨은 동물이 누구인지와 발자국 줄까지 보여 줘요',z:[24,12]}];
 const B134={on:false,zi:0,fov:72,lk:null,lt:0,seen:0,spot:0,fix:0,reg:null,err:null,last:null,t0:0};
 const binoLv134=()=>{const o=save.gear&&save.gear.own||{};return o.bino2?2:o.bino?1:0;};
 const binoN134=()=>((save.trk||{}).bino|0);
@@ -115,7 +115,7 @@ function binoTick134(dt){
   if(lv>=2)for(const c of creatures){const H=c.h127;if(H&&H.hid&&H.b134&&H.tr&&H.tr.m){H.tr.m.visible=true;H.tr.m.material.opacity=Math.max(H.tr.m.material.opacity,0.9);}}}
 {const _rr134=renderer.render.bind(renderer);let t134=performance.now();renderer.render=function(s,c){if(s===scene&&c===camera){const t=performance.now(),dt=Math.min(0.1,(t-t134)/1000);t134=t;try{binoTick134(dt);}catch(e){if(!B134.err){B134.err=String(e&&e.stack||e);console.warn('bino134',e);}try{binoOff134(true);}catch(_){}}}return _rr134(s,c);};}
 /* 숨은 동물 발자국을 처음 찾았는데 쌍안경이 없고 코인이 넉넉하면 한 번 알려 줘요 */
-setInterval(()=>{try{if(binoLv134()||!started||paused()||save.tips.bino134buy)return;if((H127.trk>0||(save.trk&&save.trk.n>0))&&save.coins>=600)tip('bino134buy','🔭 장비점 아이템 탭에 쌍안경이 있어요! 멀리서 숨은 동물이 있는 덤불을 찾을 수 있어요');}catch(e){}},4000);
+setInterval(()=>{try{if(binoLv134()||!started||paused()||save.tips.bino134buy)return;if((H127.trk>0||(save.trk&&save.trk.n>0))&&save.coins>=BINO134[1].c)tip('bino134buy','🔭 장비점 아이템 탭에 쌍안경이 있어요! 멀리서 숨은 동물이 있는 덤불을 찾을 수 있어요');}catch(e){}},4000);
 
 if(window.__dbg)Object.assign(window.__dbg,{B134,BINO134,binoLv134,binoOn134,binoOff134,binoPick134,binoN134,
   binoAim134:(x,y,z)=>{const cp=camera.position,dx=x-player.x,dz=z-player.z;player.yaw=Math.atan2(-dx,-dz);player.pitch=Math.atan2(y-cp.y,Math.hypot(dx,dz));return{yaw:player.yaw,pitch:player.pitch};}});

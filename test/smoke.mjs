@@ -186,6 +186,190 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1b) v1.171 출시 준비 1: 경제 재설계 · 지역 잠금 · 보호자 게이트 · 인앱결제(시험용 상점) ----------
+  // 실제 Google Play 결제는 여기서 못 봐요(라이선스 테스터·내부 테스트 트랙 필요). 웹에서 결제 코드가 꺼져 있는지와, 시험용 상점(__dbg.iapMock1171)으로 구매·취소·실패·재구매·복원 흐름을 봐요.
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    const go = async st => {
+      await bootWith(page, url, st);
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      const vis = await P(() => { const r = document.querySelector('#bStart').getBoundingClientRect(); return { ok: r.top >= 0 && r.bottom <= innerHeight, how: document.querySelector('#how1171').hidden, bar: document.querySelector('#ldBar1171').hidden || document.querySelector('#bStart').disabled }; });
+      await page.click('#bStart'); await sleep(1500);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(1300);
+      await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')));
+      return vis;
+    };
+    const passGate = () => P(() => { document.querySelector('#gYear').value = '1985'; document.querySelector('#gAns').value = String(__dbg.pgAns1171()); document.querySelector('#bGuardOk').click(); });
+    const on = q => P(q => document.querySelector(q).classList.contains('on'), q);
+    try {
+      // --- A) 경제 숫자 (브리프 10.6) ---
+      const vis = await go({});
+      check('v1.171 시작 화면(800×360): 모험 시작이 스크롤 없이 보임·놀이 방법 접힘', vis.ok && vis.how, JSON.stringify(vis));
+      const E = await P(() => { const e = __dbg.eco1171(), d = __dbg.prog1300(); return { combo: e.combo, coinT: d.coinT, qd: d.qd.map(q => q.rw.c || 0).filter(Boolean), qw: [d.qw.reduce((a, q) => a + (q.rw.c || 0), 0), d.qw.reduce((a, q) => a + (q.rw.s || 0), 0)], att: [d.att.reduce((a, r) => a + (r.c || 0), 0), d.att.reduce((a, r) => a + (r.s || 0), 0), d.att.filter(r => r.it).length],
+        fest: (d.fest || []).map(f => f.c), pr: e.petRate1, cap: d.farmCapH, items: ['honey', 'worm', 'fruit', 'perfume', 'lamp', 'bandage'].map(k => d.items[k].c), gold: [d.gear.net.find(g => g.id === 'gold').c, d.gear.scoop.find(g => g.id === 'gold').c], det: d.det19.map(x => x && x.c).filter(Boolean), bino: (__dbg.BINO134 || []).slice(1).map(b => b.c),
+        ach: [e.ach.reduce((a, x) => a + x.c, 0), e.ach.reduce((a, x) => a + ((e.achOld[x.id] || x).c || 0), 0)], regs: e.regs, feed: [e.feed, e.feedSp], pet: [e.petStep, e.petStepC], iap: e.iap, v: __dbg.save.v, ul: __dbg.save.unlockedRegions, pcb: __dbg.save.petCapBonus }; });
+      const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const ebad = [];
+      if (!eq(E.coinT, [0, 1, 2, 5, 10, 30])) ebad.push('COIN_T ' + E.coinT);
+      if (!eq(E.combo, [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.5, 1.5])) ebad.push('콤보 ' + E.combo);
+      if (!E.qd.length || Math.min(...E.qd) < 15 || Math.max(...E.qd) > 25) ebad.push('QD ' + E.qd);
+      if (!eq(E.qw, [350, 15])) ebad.push('QW ' + E.qw);
+      if (E.att[0] !== 150 || E.att[1] !== 5 || E.att[2] < 3) ebad.push('ATT ' + E.att);
+      if (!eq(E.fest, [80, 160])) ebad.push('FEST ' + E.fest);
+      if (E.pr !== 0.8 || E.cap !== 6) ebad.push('수확 ' + E.pr + '/' + E.cap);
+      if (!eq(E.items, [60, 60, 80, 90, 120, 50])) ebad.push('ITEMS ' + E.items);
+      if (!eq(E.gold, [2400, 2000])) ebad.push('황금 ' + E.gold);
+      if (!eq(E.det, [1200, 1800, 2600, 4000])) ebad.push('DET19 ' + E.det);
+      if (!eq(E.bino, [900, 3600])) ebad.push('BINO ' + E.bino);
+      if (!(E.ach[0] > E.ach[1] * 0.2 && E.ach[0] < E.ach[1] * 0.3)) ebad.push('업적 ' + E.ach);
+      if (!eq(E.feed, [5, 20]) || !eq(E.pet, [10, 1000])) ebad.push('먹이·사육장 ' + E.feed + '/' + E.pet);
+      check('v1.171 경제: 획득 축소·가격 인상 숫자(브리프 10.6)', !ebad.length, ebad.join(' | ') || `업적 합계 🪙${E.ach[1]}→${E.ach[0]}`);
+      const free = E.regs.filter(r => !r.c).map(r => r.id).sort(), t1 = E.regs.filter(r => r.c === 3000).map(r => r.id).sort(), t2 = E.regs.filter(r => r.c === 5000).length;
+      check('v1.171 지역 잠금: 한국·제주·갯벌만 무료, 4곳 3,000 · 나머지 5,000', eq(free, ['jeju', 'korea', 'mudflat']) && eq(t1, ['desert', 'jungle', 'outback', 'savanna']) && t2 === E.regs.length - 7 && E.v === SAVE_V && Array.isArray(E.ul) && !E.ul.length && E.pcb === 0, JSON.stringify({ free, t1, t2, n: E.regs.length, v: E.v, ul: E.ul }));
+      const ids = E.iap.map(p => p.id + ':' + p.type).sort();
+      check('v1.171 인앱 상품: ID 11개(확정안)·코인 팩만 소모성', eq(ids, ['coin_pack_large:con', 'coin_pack_medium:con', 'coin_pack_small:con', 'region_amazon:non', 'region_desert:non', 'region_outback:non', 'region_pack_all:non', 'region_savanna:non', 'supporter_pack:non', 'terrarium_expand:non', 'tools_pack:non']), ids.join(' '));
+
+      // --- B) 여행 창: 자물쇠·필요 코인·코인으로 열기 ---
+      const tr = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, g = document.querySelector('#rGrid'), o = {};
+        d.openTravel(); await W(200);
+        o.open = [...g.querySelectorAll('.rc:not(.lk1171)')].map(e => e.dataset.reg).sort(); o.lock = g.querySelectorAll('.rc.lk1171').length;
+        o.badge = [...g.querySelectorAll('.rc.lk1171')].every(c => /🔒/.test(c.querySelector('.lkB1171').textContent) && /[35],000/.test(c.querySelector('.lkP1171').textContent) && c.querySelector('button[data-short1171],button[data-ul1171]'));
+        o.noFly = !g.querySelector('.rc.lk1171 button[data-r]');
+        g.querySelector('[data-short1171="jungle"]').click(); await W(120);
+        o.shortQuiet = !document.querySelector('#cf1171.on') && !document.querySelector('#guardO.on') && !document.querySelector('#iapO.on') && s.coins === 100;
+        d.travelTo('jungle'); await W(300); o.blocked = d.reg().id === 'korea' && !document.querySelector('#flight.on');
+        d.addCur(3200, 0); d.renderTravel1171(); const c0 = s.coins;
+        g.querySelector('[data-ul1171="jungle"]').click(); await W(120); o.cf = document.querySelector('#cf1171.on') ? document.querySelector('#cfD1171').textContent : '';
+        document.querySelector('#cfNo1171').click(); await W(80); o.no = s.coins === c0 && !d.regOpen1171('jungle');
+        g.querySelector('[data-ul1171="jungle"]').click(); await W(120); document.querySelector('#cfOk1171').click(); await W(250);
+        o.ok = { dc: s.coins - c0, open: d.regOpen1171('jungle'), how: d.regHow1171('jungle'), card: !!g.querySelector('.rc[data-reg="jungle"]:not(.lk1171) button[data-r="jungle"]'), saved: (JSON.parse(localStorage.getItem('summer-catch-v1')).unlockedRegions || []).join() };
+        o.goal = d.goals1300().filter(x => x.k === 'reg1171').map(x => x.t + '|' + x.go)[0] || '';
+        return o; });
+      check('v1.171 여행 창: 열린 3곳·잠긴 22곳, 자물쇠+필요 코인, 부족하면 안내만(구매 창 없음)', eq(tr.open, ['jeju', 'korea', 'mudflat']) && tr.lock === 22 && tr.badge && tr.noFly && tr.shortQuiet && tr.blocked, JSON.stringify({ open: tr.open, lock: tr.lock, badge: tr.badge, noFly: tr.noFly, quiet: tr.shortQuiet, blocked: tr.blocked }));
+      check('v1.171 코인으로 지역 열기: 확인 창 → 🪙3,000 차감 → 저장', /3,000/.test(tr.cf) && tr.no && tr.ok.dc === -3000 && tr.ok.open && tr.ok.how === 'coin' && tr.ok.card && tr.ok.saved === 'jungle' && /travel1171/.test(tr.goal), JSON.stringify(tr.ok) + ' ' + tr.goal);
+      const sizes = [[800, 360], [390, 844], [1280, 720], [915, 412]]; const lay = [];
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await sleep(350); await P(() => { __dbg.renderTravel1171(); document.querySelector('#rGrid').scrollTop = 0; }); await sleep(150);
+        const a = await page.evaluate(AUDIT118); const x = await P(() => { const g = document.querySelector('#rGrid'), c = document.querySelector('#travel .card').getBoundingClientRect(); return { ovf: g.scrollWidth > g.clientWidth + 1, card: c.left >= 0 && c.right <= innerWidth + 0.5 && c.top >= 0 && c.bottom <= innerHeight + 0.5, gh: g.clientHeight }; });
+        if (a.small.length || a.off.length || a.ovl.length || x.ovf || !x.card || x.gh < 120) lay.push(`${w}x${h} ` + JSON.stringify({ small: a.small.slice(0, 3), off: a.off.slice(0, 3), ovl: a.ovl.slice(0, 3), x })); }
+      check('v1.171 여행 창 화면 4종(800×360·390×844·1280×720·915×412): 48dp·겹침·넘침 없음', !lay.length, lay.join(' | '));
+      await page.setViewportSize({ width: 800, height: 360 }); await P(() => document.querySelector('#travel').classList.remove('on'));
+
+      // --- C) 보호자 게이트 ---
+      const g1 = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, $ = q => document.querySelector(q), o = {};
+        $('#bMenu').click(); await W(150); $('#bIap1171').click(); await W(200);
+        o.gate = $('#guardO').classList.contains('on') && !$('#iapO').classList.contains('on'); o.txt = $('#guardO .card>p').textContent; o.safe = getComputedStyle($('#guardO .safe1250')).display;
+        $('#gYear').value = String(new Date().getFullYear() - 8); $('#gAns').value = String(d.pgAns1171()); $('#bGuardOk').click(); await W(80); o.kid = $('#gErr').textContent && !$('#iapO').classList.contains('on') && !d.pgOk1171();
+        $('#gYear').value = '1985'; $('#gAns').value = String(d.pgAns1171() + 1); $('#bGuardOk').click(); await W(80); o.wrong = $('#gErr').textContent && !$('#iapO').classList.contains('on') && !d.pgOk1171();
+        $('#bGuardNo').click(); await W(80); o.cancel = !$('#guardO').classList.contains('on') && !$('#iapO').classList.contains('on');
+        $('#bMenu').click(); await W(100); $('#bIap1171').click(); await W(200); return o; });
+      await passGate(); await sleep(250);
+      const g2 = await P(() => { const d = __dbg, $ = q => document.querySelector(q); return { iap: $('#iapO').classList.contains('on'), ok: d.pgOk1171(), online: JSON.parse(localStorage.getItem('summer-catch-guard') || '{}').on === true, avail: d.IAP1171.avail, state: d.IAP1171.state, buy: document.querySelectorAll('#iapB [data-iap]').length, rows: document.querySelectorAll('#iapB .gi').length, note: ($('#iapNote1171') || {}).textContent || '', cdv: typeof window.CdvPurchase, scr: [...document.scripts].filter(x => /cdv-purchase/.test(x.src)).length, txt: $('#iapB').innerText }; });
+      check('v1.171 보호자 게이트: 상점은 확인 뒤에만·어린 해/틀린 답/취소는 못 들어감·온라인 기능은 안 켜짐', g1.gate && /보호자용 화면/.test(g1.txt) && g1.safe === 'none' && g1.kid && g1.wrong && g1.cancel && g2.iap && g2.ok && !g2.online, JSON.stringify(Object.assign({}, g1, { iap: g2.iap, ok: g2.ok, online: g2.online })).slice(0, 400));
+      check('v1.171 웹(브라우저): 결제 꺼짐·결제 라이브러리 안 읽음·상품 내용만 표시', g2.avail === false && g2.state === 'off' && g2.buy === 0 && g2.rows === 11 && g2.cdv === 'undefined' && g2.scr === 0 && /Google Play에서 받은 앱에서만/.test(g2.note), JSON.stringify({ avail: g2.avail, state: g2.state, buy: g2.buy, rows: g2.rows, cdv: g2.cdv, scr: g2.scr }));
+      const pressure = (g2.txt.match(/한정|마감|서둘|지금만|오늘만|할인|\d+ ?% ?확률|남은 시간|특가/g) || []);
+      check('v1.171 상점 문구: 시간 압박·확률형 문구 없음, 코인으로도 열 수 있다고 적음', !pressure.length && /뽑기 없음/.test(g2.txt) && (g2.txt.match(/코인 🪙3,000으로도 열 수 있어요/g) || []).length === 4, pressure.join(','));
+      const g3 = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, $ = q => document.querySelector(q), o = {};
+        o.webRestore = await d.iapRestore1171(true);
+        d.iapClose1171(); d.PG1171.until = Date.now() - 1; $('#bMenu').click(); await W(100); $('#bIap1171').click(); await W(200); o.again = $('#guardO').classList.contains('on') && !$('#iapO').classList.contains('on'); $('#bGuardNo').click(); await W(80);
+        d.PG1171.until = 0; o.buyGate = await d.iapBuy1171('coin_pack_small'); o.buyGateUi = $('#guardO').classList.contains('on'); $('#bGuardNo').click(); await W(80);
+        // 온라인 기능: 꺼져 있으면 익명 로그인도 안 함, 기록 백업 창은 잠김
+        let tok = 'ok'; try { await d.Online.token(); } catch (e) { tok = String(e.message); } o.tok = tok;
+        d.openCloud(); await W(200); o.cloud = !!$('#clLock1171') && !$('#bClMake') && !$('#clIn'); $('#bGuardCl1171').click(); await W(150); o.cloudGate = $('#guardO').classList.contains('on') && /기록 백업/.test($('#guardO .card>p').textContent) && getComputedStyle($('#guardO .safe1250')).display !== 'none';
+        $('#bGuardNo').click(); await W(80); o.cloudStill = !!$('#clLock1171'); $('#cloudO').classList.remove('on');
+        o.sync = await d.iapSync1171(); return o; });
+      check('v1.171 게이트: 시간이 지나면 다시 물어봄·확인 없이는 구매 시작 안 됨·웹에서 복원은 안내만', g3.again && g3.buyGate === 'gate' && g3.buyGateUi && g3.webRestore === 'unavail', JSON.stringify(g3));
+      check('v1.171 온라인 기능 꺼짐: 익명 로그인 안 함·기록 백업 잠김(보호자 확인 창)·구매 기록 서버 전송 0', g3.tok === 'guard off' && g3.cloud && g3.cloudGate && g3.cloudStill && g3.sync === 0, JSON.stringify(g3));
+
+      // --- D) 시험용 상점: 구매·재구매(소모성)·중복 방지·취소·실패·오프라인·기록 ---
+      const m = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+        d.PG1171.until = Date.now() + 6e5; await d.iapMock1171(); d.iapShow1171(); await W(200);
+        o.state = d.IAP1171.state; o.btn = document.querySelectorAll('#iapB [data-iap]').length; o.price = $('#iapB [data-iap="coin_pack_small"]').textContent;
+        const c0 = s.coins; $('#iapB [data-iap="coin_pack_small"]').click(); await W(400); o.c1 = s.coins - c0; o.note1 = ($('#iapNote1171') || {}).textContent || '';
+        $('#iapB [data-iap="coin_pack_small"]').click(); await W(400); o.c2 = s.coins - c0;
+        const L = d.IAP1171.data.log; o.dup = d.iapTx1171({ pid: 'coin_pack_small', order: L[1].o, token: 'tok-' + L[1].o, t: Date.now() }); o.c3 = s.coins - c0;
+        await d.iapBuy1171('coin_pack_medium'); await W(150); await d.iapBuy1171('coin_pack_large'); await W(150); o.c4 = s.coins - c0;
+        d.IAP1171.drv.M.next = 'cancel'; o.cancel = await d.iapBuy1171('region_savanna'); await W(100); o.cancelNote = $('#iapNote1171').textContent; o.cancelOwn = d.iapOwn1171('region_savanna');
+        d.IAP1171.drv.M.next = 'fail'; o.fail = await d.iapBuy1171('region_savanna'); await W(100); o.failNote = $('#iapNote1171').textContent; o.failOwn = d.iapOwn1171('region_savanna') || d.regOpen1171('savanna');
+        return o; });
+      await ctx.setOffline(true); await sleep(300);
+      const off = await P(async () => { const d = __dbg, $ = q => document.querySelector(q); d.renderTravel1171; const r = await d.iapBuy1171('region_savanna'); return { r, note: $('#iapNote1171').textContent, dis: [...document.querySelectorAll('#iapB [data-iap]')].every(b => b.disabled), own: d.iapOwn1171('region_savanna'), restore: await d.iapRestore1171(true) }; });
+      await ctx.setOffline(false); await sleep(300);
+      check('v1.171 코인 팩(소모성): 구매·재구매 2,000씩·같은 주문 두 번 안 줌·7,000·15,000', m.state === 'ready' && m.btn === 10 /* 아마존은 앞에서 코인으로 열어 '코인으로 열었어요'로 보여요 */ && m.c1 === 2000 && m.c2 === 4000 && m.dup === 'dup' && m.c3 === 4000 && m.c4 === 26000 && /2,000/.test(m.note1), JSON.stringify({ state: m.state, btn: m.btn, price: m.price, c: [m.c1, m.c2, m.c3, m.c4], dup: m.dup }));
+      check('v1.171 결제 취소·실패·오프라인: 안내가 나오고 아무것도 주지 않음', m.cancel === 'cancel' && /취소/.test(m.cancelNote) && !m.cancelOwn && m.fail === 'fail' && /결제하지 못했어요/.test(m.failNote) && !m.failOwn && off.r === 'offline' && /인터넷/.test(off.note) && off.dis && !off.own && off.restore === 'offline', JSON.stringify({ cancel: m.cancel, fail: m.fail, off }).slice(0, 400));
+      const n = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+        d.iapShow1171(); await W(100);
+        o.buy = await d.iapBuy1171('region_savanna'); await W(200); o.sav = [d.iapOwn1171('region_savanna'), d.regHow1171('savanna'), $('#iapB [data-pid="region_savanna"] button').textContent, (s.unlockedRegions || []).includes('savanna')]; o.again = await d.iapBuy1171('region_savanna');
+        const it0 = [s.items.honey || 0, s.items.worm || 0, s.items.fruit || 0]; await d.iapBuy1171('tools_pack'); await W(200); o.tools = [s.gear.own['net:gold'], s.gear.own['scoop:gold'], s.gear.own['gun:sticky'], (s.items.honey || 0) - it0[0], (s.items.worm || 0) - it0[1], (s.items.fruit || 0) - it0[2]];
+        const cap0 = d.petCap(); await d.iapBuy1171('terrarium_expand'); await W(200); o.terr = [d.petCap() - cap0, s.furn.bench, s.furn.swing, s.furn.mushroom];
+        const c0 = s.coins; await d.iapBuy1171('supporter_pack'); await W(200); o.sup = [s.coins - c0, s.ach.sup1171, s.title, document.body.classList.contains('sup1171')];
+        const c1 = s.coins, h1 = s.items.honey; d.iapApply1171(); d.iapApply1171(); o.idem = [s.coins - c1, s.items.honey - h1];
+        d.iapClose1171(); d.openAch(); await W(250); o.title = !!$('#achTop [data-ti="sup1171"].on'); $('#achO').classList.remove('on');
+        $('#bDex').click(); await W(400); o.cover = getComputedStyle($('#dexSup1171')).display !== 'none'; o.dexLock = document.querySelectorAll('#dTabs button.lk1171').length; $('#dex').classList.remove('on');
+        d.PG1171.until = Date.now() + 6e5; d.iapShow1171(); await W(100); $('#bIapLog').click(); await W(100);
+        const st = JSON.parse(localStorage.getItem('summer-catch-iap'));
+        o.log = { rows: document.querySelectorAll('#iapLog1171>div').length, ok: st.log.length === 8 && st.log.every(e => e.p && e.o && e.t > 1.7e12), own: Object.keys(st.own).sort().join() };
+        o.all = await d.iapBuy1171('region_pack_all'); await W(200); o.allOpen = d.eco1171().regs.every(r => d.regOpen1171(r.id)); o.cov = $('#iapB [data-pid="region_desert"] button').textContent; o.coinKept = d.regHow1171('jungle');
+        o.mock = localStorage.getItem('summer-catch-iap-mockplay'); o.err = d.E1171.err; return o; });
+      check('v1.171 비소모성: 지역 열기 → 지역 해제·다시 못 삼, 도구 팩(황금 채집채·황금 뜰채·끈끈이 그물+미끼 5개씩), 사육장 +40칸·꾸미기 세트', n.buy === 'ok' && n.sav[0] && n.sav[1] === 'pass' && /가지고 있어요/.test(n.sav[2]) && !n.sav[3] && n.again === 'owned' && eq(n.tools, [1, 1, 1, 5, 5, 5]) && eq(n.terr, [40, 1, 1, 1]), JSON.stringify({ sav: n.sav, again: n.again, tools: n.tools, terr: n.terr }));
+      check('v1.171 후원자 팩: 🪙1,000 한 번·칭호·도감 특별 표지, 다시 반영해도 한 번만', eq(n.sup, [1000, 1, 'sup1171', true]) && eq(n.idem, [0, 0]) && n.title && n.cover, JSON.stringify({ sup: n.sup, idem: n.idem, title: n.title, cover: n.cover }));
+      check('v1.171 구매 기록: 상품 ID·주문 번호·시각을 기기에 저장·상점에서 보임, 세계 탐험 패스 = 전 지역', n.log.rows === 8 && n.log.ok && n.all === 'ok' && n.allOpen && /세계 탐험 패스에 포함/.test(n.cov) && n.coinKept === 'coin' && !n.err, JSON.stringify({ log: n.log, all: n.all, allOpen: n.allOpen, cov: n.cov, err: n.err }).slice(0, 400));
+      const ilay = [];
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await sleep(350); await P(() => { __dbg.PG1171.until = Date.now() + 6e5; __dbg.IAP1171.note = null; __dbg.iapShow1171(); }); await sleep(200);
+        const a = await page.evaluate(AUDIT118); const x = await P(() => { const b = document.querySelector('#iapB'); return b.scrollWidth > b.clientWidth + 1; });
+        if (a.small.length || a.off.length || a.ovl.length || x) ilay.push(`${w}x${h} ` + JSON.stringify({ small: a.small.slice(0, 3), off: a.off.slice(0, 3), ovl: a.ovl.slice(0, 3), x })); }
+      await P(() => { __dbg.iapClose1171(); __dbg.PG1171.until = 0; __dbg.pgOpen1171('shop', () => {}); }); await sleep(250);
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await sleep(300); const a = await page.evaluate(AUDIT118); if (a.small.length || a.off.length || a.ovl.length) ilay.push(`게이트 ${w}x${h} ` + JSON.stringify({ small: a.small.slice(0, 3), off: a.off.slice(0, 3), ovl: a.ovl.slice(0, 3) })); }
+      check('v1.171 보호자 상점·보호자 확인 화면 4종: 48dp·겹침·넘침 없음', !ilay.length, ilay.join(' | '));
+      await page.setViewportSize({ width: 800, height: 360 }); await P(() => document.querySelector('#bGuardNo').click());
+
+      // --- E) 앱 다시 깔기: 기기 기록이 지워져도 가진 상품(비소모성)이 복원됨, 코인 팩은 복원 안 됨 ---
+      await go({ 'summer-catch-iap-mockplay': n.mock });
+      const r = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, o = {};
+        o.before = [Object.keys(d.IAP1171.data.own).length, d.regOpen1171('savanna'), d.petCap(), s.coins];
+        await d.iapMock1171(); await W(300);
+        o.after = [Object.keys(d.IAP1171.data.own).sort().join(), d.eco1171().regs.every(x => d.regOpen1171(x.id)), d.petCap(), s.coins, s.gear.own['net:gold'], d.IAP1171.data.log.filter(e => e.y === 'con').length];
+        o.re = await d.iapRestore1171(true); o.note = d.IAP1171.note && d.IAP1171.note.m; return o; });
+      check('v1.171 재설치 복원: 켤 때 비소모성 4개가 돌아오고(지역·사육장·도구·후원자 보너스), 코인 팩은 안 돌아옴', eq(r.before, [0, false, 80, 100]) && r.after[0] === 'region_pack_all,region_savanna,supporter_pack,terrarium_expand,tools_pack' && r.after[1] === true && r.after[2] === 120 && r.after[3] === 1100 && r.after[4] === 1 && r.after[5] === 0 && r.re === 'ok', JSON.stringify(r).slice(0, 400));
+
+      // --- F) 먹이 값 · 사육장 넓히기 ---
+      const f = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+        const sp = d.SPECIES.find(x => x.reg === 'korea' && x.food), old = Date.now() - 3 * 3600e3;
+        s.pets.push({ uid: 900001, id: sp.id, fed: old, aff: 0, size: 10, t: Date.now() }); s.dex[sp.id] = s.dex[sp.id] || { n: 1, best: 10, first: Date.now() };
+        d.openPets(); await W(500); const p = s.pets.find(x => x.uid === 900001);
+        o.ui = [$('#bFeed').textContent, $('#bFeedSp1171').textContent, $('#bFeedSp1171').disabled];
+        let c0 = s.coins; $('#bFeed').click(); await W(200); o.paid = [s.coins - c0, Date.now() - p.fed < 3000, p.aff > 0];
+        p.fed = old; p.aff = 0; c0 = s.coins; $('#bFeedSp1171').click(); await W(200); o.sp = [s.coins - c0, p.fed > Date.now() + 10 * 60e3, p.aff > 4];
+        const keep = s.coins; s.coins = 3; p.fed = old; p.aff = 7; d.renderPets(); await W(80); o.freeUi = [$('#bFeed').textContent, $('#bFeedSp1171').disabled];
+        $('#bFeed').click(); await W(200); o.free = [s.coins, Date.now() - p.fed > 5 * 60e3 && Date.now() - p.fed < 15 * 60e3, p.aff];
+        $('#bFeedSp1171').click(); await W(120); o.spNo = s.coins; s.coins = keep; s.pets = s.pets.filter(x => x.uid !== 900001);
+        document.querySelectorAll('.ov.on').forEach(x => x.classList.remove('on'));
+        s.coins = 3500; const cap0 = d.petCap(); $('#bMenu').click(); await W(100); $('#bShop').click(); await W(250); [...document.querySelectorAll('#sTabs button')].find(b => b.dataset.t === 'up').click(); await W(150);
+        const row = () => $('#sBody .pc1171'); o.row = !!row() && /1,000/.test(row().querySelector('button').textContent);
+        row().querySelector('button').click(); await W(150); o.s1 = [s.petCapBonus, s.coins, d.petCap() - cap0, d.petStepCost1171()];
+        row().querySelector('button').click(); await W(150); o.s2 = [s.petCapBonus, s.coins, d.petCap() - cap0, d.petStepCost1171(), row().querySelector('button').disabled];
+        document.querySelectorAll('.ov.on').forEach(x => x.classList.remove('on')); return o; });
+      check('v1.171 먹이: 1회 🪙5·특별 먹이 🪙20(더 오래·호감도 더)·코인이 모자라면 무료 기본 먹이', /🪙5/.test(f.ui[0]) && /🪙20/.test(f.ui[1]) && !f.ui[2] && eq(f.paid, [-5, true, true]) && eq(f.sp, [-20, true, true]) && /무료/.test(f.freeUi[0]) && f.freeUi[1] && eq(f.free, [3, true, 7]) && f.spNo === 3, JSON.stringify(f).slice(0, 400));
+      check('v1.171 사육장 넓히기: 10칸에 🪙1,000 → 다음은 🪙2,000(모자라면 꺼짐)', f.row && eq(f.s1, [1, 2500, 10, 2000]) && eq(f.s2, [2, 500, 20, 3000, true]), JSON.stringify([f.s1, f.s2]));
+
+      // --- G) 예전 기록(v13) 이전: 코인 그대로·다녀온 지역 소급 해제 ---
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v13.json'), 'utf8'), fxo = JSON.parse(fx);
+      await go({ 'summer-catch-v1': fx });
+      const mg = await P(fxo => { const d = __dbg, s = d.save; const want = new Set([fxo.region]); for (const id of Object.keys(fxo.dex)) { const sp = d.SPI[id]; if (sp && sp.reg) want.add(sp.reg); } for (const k of Object.keys((fxo.zn && fxo.zn.seen) || {})) want.add(k.split(':')[0]);
+        const paid = [...want].filter(id => d.eco1171().regs.some(r => r.id === id && r.c)).sort();
+        return { v: s.v, coins: s.coins, dust: s.dust, reg: d.reg().id, ul: (s.unlockedRegions || []).slice().sort(), paid, mig: s.mig1171, pcb: s.petCapBonus, pets: s.pets.length, dex: Object.keys(s.dex).length, lockedStill: d.eco1171().regs.filter(r => r.c && !paid.includes(r.id)).every(r => !d.regOpen1171(r.id)), gear: JSON.stringify(s.gear.own) === JSON.stringify(fxo.gear.own), ach: Object.keys(fxo.ach).every(k => s.ach[k] === fxo.ach[k]) }; }, fxo);
+      check('v1.171 저장 이전 v13 → v14: 코인·별가루·도감·사육장·장비 그대로, 다녀온 지역만 소급 해제, 있던 지역에서 시작', mg.v === SAVE_V && mg.coins === fxo.coins && mg.dust === fxo.dust && mg.reg === fxo.region && mg.paid.length > 0 && eq(mg.ul, mg.paid) && mg.mig === mg.paid.length && mg.pcb === 0 && mg.pets === fxo.pets.length && mg.dex === Object.keys(fxo.dex).length && mg.lockedStill && mg.gear && mg.ach, JSON.stringify(mg));
+      await P(() => __dbg.openTravel()); await sleep(250);
+      const mt = await P(() => ({ open: document.querySelectorAll('#rGrid .rc:not(.lk1171)').length, badge: document.querySelectorAll('#rGrid .okB1171').length, lock: document.querySelectorAll('#rGrid .rc.lk1171').length }));
+      check('v1.171 저장 이전 뒤 여행 창: 소급 해제된 지역이 열린 곳에 보임', mt.open === 3 + mg.paid.length && mt.badge === mg.paid.length && mt.lock === 22 - mg.paid.length, JSON.stringify(mt));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      const ee = await P(() => __dbg.E1171);
+      check('v1.171 출시 준비 1: 오류 0', !e.length && !ee.err, e.slice(0, 4).join(' / ') + (ee.err || ''));
+    } catch (x) { check('v1.171 출시 준비 1: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

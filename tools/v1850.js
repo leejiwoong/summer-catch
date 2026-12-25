@@ -9,7 +9,7 @@
    - 저장: 새 칸 없음. 일일 미션 목록(save.q.list)에 새 이름 'photo'가 들어갈 수 있을 뿐이에요(저장 형식 v13 그대로, 사진은 v1.84 기기 칸 그대로).
 */
 const X185={ev:0,dup:0,days:0,err:null};
-const QX185={k:'photo',g:[1,2],t:g=>`📷 쌍안경으로 친구 사진 ${g}장 찍기`,rw:{c:60,s:2},night:false};
+const QX185={k:'photo',g:[1,2],t:g=>`📷 쌍안경으로 친구 사진 ${g}장 찍기`,rw:{c:20,s:1},night:false};
 QX182.push(QX185);QX182K.add('photo');QD.push(QX185);X182.ev.photo=0;
 /* 서로 다른 친구 사진이면 미션이 올라가요(같은 친구는 한 번) */
 const ph185seen=new WeakSet();

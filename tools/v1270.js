@@ -17,7 +17,7 @@ const BUSH127={korea:[0x4f7a3a,0x6a9a48,0x3d6630],jungle:[0x2f6a2a,0x3f8a34,0x24
 const H127={err:null,on:0,trk:0};
 const trk127Fill=o=>{if(!o||typeof o!=='object'||Array.isArray(o))o={};if(typeof o.n!=='number'||!(o.n>=0))o.n=0;if(!o.sp||typeof o.sp!=='object'||Array.isArray(o.sp))o.sp={};return o;};
 (function v127Mig(){save.trk=trk127Fill(save.trk);if(!save.v||save.v<13)save.v=13;persist();})();
-QD.push({k:'track',g:[1,2],t:g=>`흔적 따라 숨은 동물 ${g}번 찾기`,rw:{c:80,s:2}});
+QD.push({k:'track',g:[1,2],t:g=>`흔적 따라 숨은 동물 ${g}번 찾기`,rw:{c:25,s:1}});
 
 /* ---- 발자국 그림 ---- */
 const PRINT127={};

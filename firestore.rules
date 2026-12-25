@@ -104,5 +104,20 @@ service cloud.firestore {
         && request.resource.data.updated == request.time;
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
+
+    // v1.171 인앱결제 구매 기록: 온라인 기능이 켜진 기기가 내 익명 번호 아래에 한 번 쓰기만 함(고치기·지우기·남의 것 읽기 불가)
+    match /iap/{uid}/orders/{orderId} {
+      allow get, list: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && orderId.size() > 0 && orderId.size() <= 120
+        && request.resource.data.keys().hasOnly(['uid', 'pid', 'order', 'at', 'type', 'ver'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.pid in ['region_pack_all', 'region_amazon', 'region_savanna', 'region_desert', 'region_outback', 'tools_pack', 'terrarium_expand', 'coin_pack_small', 'coin_pack_medium', 'coin_pack_large', 'supporter_pack']
+        && shortStr(request.resource.data.order, 200)
+        && request.resource.data.at is int
+        && request.resource.data.type in ['con', 'non']
+        && request.resource.data.ver is string && request.resource.data.ver.size() <= 20;
+      allow update, delete: if false;
+    }
   }
 }

@@ -76,9 +76,9 @@ const _renderPets13=renderPets;
 renderPets=function(){_renderPets13();renderPetsListOnly();updFarm();};
 
 /* ---- 방치 보상: 친구들이 코인 · 연구 포인트를 모아요 ---- */
-const farmCapH=()=>8+2*(save.res.store||0);
+const farmCapH=()=>6+2*(save.res.store||0);
 function petRate(p){const sp=SPI[p.id];if(!sp)return{c:0,r:0};const lv=petLv(p),tr=sp.tier||1,k=(p.mut?1.5:1)*(p.rare&&sp.rare?1.3:1);
-  return{c:3*tr*(1+0.2*(lv-1))*k,r:0.25*tr*(1+0.25*(lv-1))*k};}
+  return{c:0.8*tr*(1+0.2*(lv-1))*k,r:0.25*tr*(1+0.25*(lv-1))*k};}
 function farmCalc(now){now=now||Date.now();const f=save.farm,cap=farmCapH()*3600e3,cm={};let c=0,r=0;
   for(const p of save.pets){const sp=SPI[p.id];if(!sp)continue;const t0=Math.max(f.t,p.at||f.t,p.born?p.born+10*60e3:0),el=Math.min(cap,now-t0);if(el<=0)continue;
     const fedEnd=p.fed+20*60e3*(1+0.25*(save.res.feed||0)),ff=clamp((Math.min(t0+el,fedEnd)-t0)/el,0,1),tk=tankOf(sp),comf=cm[tk]||(cm[tk]=1+0.08*Math.min(8,decorMatch(tk)));
