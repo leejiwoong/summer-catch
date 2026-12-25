@@ -50,7 +50,7 @@
 
 | 항목 | 상태 |
 |-|-|
-| 광고 SDK·광고 ID(AD_ID) 권한 없음 | 됨 (권한: 인터넷·진동·옛 안드로이드 저장소·Google Play 결제(BILLING, v1.171.0, `store-api36` 빌드만). 결제 라이브러리(Play Billing 9)가 함께 끌어오는 Google Play 서비스 구성요소는 있지만 광고 ID·위치 권한은 더하지 않아요. 빌드된 APK 권한 목록으로 확인) |
+| 광고 SDK·광고 ID(AD_ID) 권한 없음 | 됨 (권한: 인터넷·진동·옛 안드로이드 저장소·Google Play 결제(BILLING, v1.171.0, `store-api36` 빌드만). v1.171.0 `store-api36` 빌드 443 APK에서 확인한 권한: 인터넷·네트워크 상태(ACCESS_NETWORK_STATE, 결제 라이브러리가 더함)·진동·옛 안드로이드 저장소·결제(BILLING). 광고 ID(AD_ID)·위치 권한 없음. Play Billing 9가 Google Play 서비스 위치 라이브러리 코드를 함께 끌어오지만 위치 권한이 없어 위치를 읽을 수 없어요) |
 | 분석·추적 SDK 없음 | 됨 (Firebase는 SDK 없이 익명 로그인·DB REST만) |
 | 사용자 글·사진 공유 전 안전 안내 | 됨 (v1.25.0) |
 | 보호자가 온라인 기능을 켜고 끄는 방법 | 됨 (v1.25.0, 설정 → 아이·보호자) |
