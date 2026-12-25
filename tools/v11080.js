@@ -31,7 +31,7 @@ setInterval(()=>{try{dmTick1108();}catch(e){dmErr1108(e);}},500);
   h=h.replace('<small>',`<small><b class="mnD1108">${f}</b><br>`);}catch(e){dmErr1108(e);}return h;};}
 
 /* ---- 탐험 미션: 🌙 달 관찰하기 ---- */
-const QX1108={k:'moon',g:[1],t:g=>'🌙 밤하늘의 달 관찰하기',rw:{c:50,s:1},night:true};
+const QX1108={k:'moon',g:[1],t:g=>'🌙 밤하늘의 달 관찰하기',rw:{c:15,s:1},night:true};
 QX182.push(QX1108);QX182K.add('moon');QD.push(QX1108);X182.ev.moon=0;
 {const _r1108=moonRecord1106;moonRecord1106=function(k){const n0=MN1106.recN;const o=_r1108.apply(this,arguments);
   try{if(MN1106.recN>n0){DM1108.qev++;X182.ev.moon++;qev('moon',1);}}catch(e){dmErr1108(e);}return o;};}

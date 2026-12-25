@@ -41,7 +41,7 @@ const FEST_TH=[
   {k:'insect',i:'🐞',n:'곤충 주간',d:'나비·잠자리·딱정벌레·매미 같은 곤충',f:s=>s.grp===0&&s.mode!=='swim'},
   {k:'night',i:'🌙',n:'밤 친구 주간',d:'밤에만 나오는 친구',f:s=>s.time==='night'},
   {k:'beast',i:'🐾',n:'동물 친구 주간',d:'개구리·도마뱀·뱀·동물 친구',f:s=>(s.grp===1||s.grp===2)&&s.mode!=='stone'}];
-const FEST_GOAL=[{g:10,c:300,s:10,it:{honey:1,worm:1}},{g:25,c:600,s:25,it:{golden:1}}];
+const FEST_GOAL=[{g:10,c:80,s:10,it:{honey:1,worm:1}},{g:25,c:160,s:25,it:{golden:1}}];
 const FEST={ov:null,shown:false};
 function festIdx(){if(FEST.ov!=null)return FEST.ov;const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);const w=Math.round((d-new Date(2026,0,5,12))/6048e5);return ((w%FEST_TH.length)+FEST_TH.length)%FEST_TH.length;}
 function festTh(){return FEST_TH[festIdx()];}

@@ -186,6 +186,190 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1b) v1.171 출시 준비 1: 경제 재설계 · 지역 잠금 · 보호자 게이트 · 인앱결제(시험용 상점) ----------
+  // 실제 Google Play 결제는 여기서 못 봐요(라이선스 테스터·내부 테스트 트랙 필요). 웹에서 결제 코드가 꺼져 있는지와, 시험용 상점(__dbg.iapMock1171)으로 구매·취소·실패·재구매·복원 흐름을 봐요.
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    const go = async st => {
+      await bootWith(page, url, st);
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      const vis = await P(() => { const r = document.querySelector('#bStart').getBoundingClientRect(); return { ok: r.top >= 0 && r.bottom <= innerHeight, how: document.querySelector('#how1171').hidden, bar: document.querySelector('#ldBar1171').hidden || document.querySelector('#bStart').disabled }; });
+      await page.click('#bStart'); await sleep(1500);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(1300);
+      await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')));
+      return vis;
+    };
+    const passGate = () => P(() => { document.querySelector('#gYear').value = '1985'; document.querySelector('#gAns').value = String(__dbg.pgAns1171()); document.querySelector('#bGuardOk').click(); });
+    const on = q => P(q => document.querySelector(q).classList.contains('on'), q);
+    try {
+      // --- A) 경제 숫자 (브리프 10.6) ---
+      const vis = await go({});
+      check('v1.171 시작 화면(800×360): 모험 시작이 스크롤 없이 보임·놀이 방법 접힘', vis.ok && vis.how, JSON.stringify(vis));
+      const E = await P(() => { const e = __dbg.eco1171(), d = __dbg.prog1300(); return { combo: e.combo, coinT: d.coinT, qd: d.qd.map(q => q.rw.c || 0).filter(Boolean), qw: [d.qw.reduce((a, q) => a + (q.rw.c || 0), 0), d.qw.reduce((a, q) => a + (q.rw.s || 0), 0)], att: [d.att.reduce((a, r) => a + (r.c || 0), 0), d.att.reduce((a, r) => a + (r.s || 0), 0), d.att.filter(r => r.it).length],
+        fest: (d.fest || []).map(f => f.c), pr: e.petRate1, cap: d.farmCapH, items: ['honey', 'worm', 'fruit', 'perfume', 'lamp', 'bandage'].map(k => d.items[k].c), gold: [d.gear.net.find(g => g.id === 'gold').c, d.gear.scoop.find(g => g.id === 'gold').c], det: d.det19.map(x => x && x.c).filter(Boolean), bino: (__dbg.BINO134 || []).slice(1).map(b => b.c),
+        ach: [e.ach.reduce((a, x) => a + x.c, 0), e.ach.reduce((a, x) => a + ((e.achOld[x.id] || x).c || 0), 0)], regs: e.regs, feed: [e.feed, e.feedSp], pet: [e.petStep, e.petStepC], iap: e.iap, v: __dbg.save.v, ul: __dbg.save.unlockedRegions, pcb: __dbg.save.petCapBonus }; });
+      const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const ebad = [];
+      if (!eq(E.coinT, [0, 1, 2, 5, 10, 30])) ebad.push('COIN_T ' + E.coinT);
+      if (!eq(E.combo, [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.5, 1.5])) ebad.push('콤보 ' + E.combo);
+      if (!E.qd.length || Math.min(...E.qd) < 15 || Math.max(...E.qd) > 25) ebad.push('QD ' + E.qd);
+      if (!eq(E.qw, [350, 15])) ebad.push('QW ' + E.qw);
+      if (E.att[0] !== 150 || E.att[1] !== 5 || E.att[2] < 3) ebad.push('ATT ' + E.att);
+      if (!eq(E.fest, [80, 160])) ebad.push('FEST ' + E.fest);
+      if (E.pr !== 0.8 || E.cap !== 6) ebad.push('수확 ' + E.pr + '/' + E.cap);
+      if (!eq(E.items, [60, 60, 80, 90, 120, 50])) ebad.push('ITEMS ' + E.items);
+      if (!eq(E.gold, [2400, 2000])) ebad.push('황금 ' + E.gold);
+      if (!eq(E.det, [1200, 1800, 2600, 4000])) ebad.push('DET19 ' + E.det);
+      if (!eq(E.bino, [900, 3600])) ebad.push('BINO ' + E.bino);
+      if (!(E.ach[0] > E.ach[1] * 0.2 && E.ach[0] < E.ach[1] * 0.3)) ebad.push('업적 ' + E.ach);
+      if (!eq(E.feed, [5, 20]) || !eq(E.pet, [10, 1000])) ebad.push('먹이·사육장 ' + E.feed + '/' + E.pet);
+      check('v1.171 경제: 획득 축소·가격 인상 숫자(브리프 10.6)', !ebad.length, ebad.join(' | ') || `업적 합계 🪙${E.ach[1]}→${E.ach[0]}`);
+      const free = E.regs.filter(r => !r.c).map(r => r.id).sort(), t1 = E.regs.filter(r => r.c === 3000).map(r => r.id).sort(), t2 = E.regs.filter(r => r.c === 5000).length;
+      check('v1.171 지역 잠금: 한국·제주·갯벌만 무료, 4곳 3,000 · 나머지 5,000', eq(free, ['jeju', 'korea', 'mudflat']) && eq(t1, ['desert', 'jungle', 'outback', 'savanna']) && t2 === E.regs.length - 7 && E.v === SAVE_V && Array.isArray(E.ul) && !E.ul.length && E.pcb === 0, JSON.stringify({ free, t1, t2, n: E.regs.length, v: E.v, ul: E.ul }));
+      const ids = E.iap.map(p => p.id + ':' + p.type).sort();
+      check('v1.171 인앱 상품: ID 11개(확정안)·코인 팩만 소모성', eq(ids, ['coin_pack_large:con', 'coin_pack_medium:con', 'coin_pack_small:con', 'region_amazon:non', 'region_desert:non', 'region_outback:non', 'region_pack_all:non', 'region_savanna:non', 'supporter_pack:non', 'terrarium_expand:non', 'tools_pack:non']), ids.join(' '));
+
+      // --- B) 여행 창: 자물쇠·필요 코인·코인으로 열기 ---
+      const tr = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, g = document.querySelector('#rGrid'), o = {};
+        d.openTravel(); await W(200);
+        o.open = [...g.querySelectorAll('.rc:not(.lk1171)')].map(e => e.dataset.reg).sort(); o.lock = g.querySelectorAll('.rc.lk1171').length;
+        o.badge = [...g.querySelectorAll('.rc.lk1171')].every(c => /🔒/.test(c.querySelector('.lkB1171').textContent) && /[35],000/.test(c.querySelector('.lkP1171').textContent) && c.querySelector('button[data-short1171],button[data-ul1171]'));
+        o.noFly = !g.querySelector('.rc.lk1171 button[data-r]');
+        g.querySelector('[data-short1171="jungle"]').click(); await W(120);
+        o.shortQuiet = !document.querySelector('#cf1171.on') && !document.querySelector('#guardO.on') && !document.querySelector('#iapO.on') && s.coins === 100;
+        d.travelTo('jungle'); await W(300); o.blocked = d.reg().id === 'korea' && !document.querySelector('#flight.on');
+        d.addCur(3200, 0); d.renderTravel1171(); const c0 = s.coins;
+        g.querySelector('[data-ul1171="jungle"]').click(); await W(120); o.cf = document.querySelector('#cf1171.on') ? document.querySelector('#cfD1171').textContent : '';
+        document.querySelector('#cfNo1171').click(); await W(80); o.no = s.coins === c0 && !d.regOpen1171('jungle');
+        g.querySelector('[data-ul1171="jungle"]').click(); await W(120); document.querySelector('#cfOk1171').click(); await W(250);
+        o.ok = { dc: s.coins - c0, open: d.regOpen1171('jungle'), how: d.regHow1171('jungle'), card: !!g.querySelector('.rc[data-reg="jungle"]:not(.lk1171) button[data-r="jungle"]'), saved: (JSON.parse(localStorage.getItem('summer-catch-v1')).unlockedRegions || []).join() };
+        o.goal = d.goals1300().filter(x => x.k === 'reg1171').map(x => x.t + '|' + x.go)[0] || '';
+        return o; });
+      check('v1.171 여행 창: 열린 3곳·잠긴 22곳, 자물쇠+필요 코인, 부족하면 안내만(구매 창 없음)', eq(tr.open, ['jeju', 'korea', 'mudflat']) && tr.lock === 22 && tr.badge && tr.noFly && tr.shortQuiet && tr.blocked, JSON.stringify({ open: tr.open, lock: tr.lock, badge: tr.badge, noFly: tr.noFly, quiet: tr.shortQuiet, blocked: tr.blocked }));
+      check('v1.171 코인으로 지역 열기: 확인 창 → 🪙3,000 차감 → 저장', /3,000/.test(tr.cf) && tr.no && tr.ok.dc === -3000 && tr.ok.open && tr.ok.how === 'coin' && tr.ok.card && tr.ok.saved === 'jungle' && /travel1171/.test(tr.goal), JSON.stringify(tr.ok) + ' ' + tr.goal);
+      const sizes = [[800, 360], [390, 844], [1280, 720], [915, 412]]; const lay = [];
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await sleep(350); await P(() => { __dbg.renderTravel1171(); document.querySelector('#rGrid').scrollTop = 0; }); await sleep(150);
+        const a = await page.evaluate(AUDIT118); const x = await P(() => { const g = document.querySelector('#rGrid'), c = document.querySelector('#travel .card').getBoundingClientRect(); return { ovf: g.scrollWidth > g.clientWidth + 1, card: c.left >= 0 && c.right <= innerWidth + 0.5 && c.top >= 0 && c.bottom <= innerHeight + 0.5, gh: g.clientHeight }; });
+        if (a.small.length || a.off.length || a.ovl.length || x.ovf || !x.card || x.gh < 120) lay.push(`${w}x${h} ` + JSON.stringify({ small: a.small.slice(0, 3), off: a.off.slice(0, 3), ovl: a.ovl.slice(0, 3), x })); }
+      check('v1.171 여행 창 화면 4종(800×360·390×844·1280×720·915×412): 48dp·겹침·넘침 없음', !lay.length, lay.join(' | '));
+      await page.setViewportSize({ width: 800, height: 360 }); await P(() => document.querySelector('#travel').classList.remove('on'));
+
+      // --- C) 보호자 게이트 ---
+      const g1 = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, $ = q => document.querySelector(q), o = {};
+        $('#bMenu').click(); await W(150); $('#bIap1171').click(); await W(200);
+        o.gate = $('#guardO').classList.contains('on') && !$('#iapO').classList.contains('on'); o.txt = $('#guardO .card>p').textContent; o.safe = getComputedStyle($('#guardO .safe1250')).display;
+        $('#gYear').value = String(new Date().getFullYear() - 8); $('#gAns').value = String(d.pgAns1171()); $('#bGuardOk').click(); await W(80); o.kid = $('#gErr').textContent && !$('#iapO').classList.contains('on') && !d.pgOk1171();
+        $('#gYear').value = '1985'; $('#gAns').value = String(d.pgAns1171() + 1); $('#bGuardOk').click(); await W(80); o.wrong = $('#gErr').textContent && !$('#iapO').classList.contains('on') && !d.pgOk1171();
+        $('#bGuardNo').click(); await W(80); o.cancel = !$('#guardO').classList.contains('on') && !$('#iapO').classList.contains('on');
+        $('#bMenu').click(); await W(100); $('#bIap1171').click(); await W(200); return o; });
+      await passGate(); await sleep(250);
+      const g2 = await P(() => { const d = __dbg, $ = q => document.querySelector(q); return { iap: $('#iapO').classList.contains('on'), ok: d.pgOk1171(), online: JSON.parse(localStorage.getItem('summer-catch-guard') || '{}').on === true, avail: d.IAP1171.avail, state: d.IAP1171.state, buy: document.querySelectorAll('#iapB [data-iap]').length, rows: document.querySelectorAll('#iapB .gi').length, note: ($('#iapNote1171') || {}).textContent || '', cdv: typeof window.CdvPurchase, scr: [...document.scripts].filter(x => /cdv-purchase/.test(x.src)).length, txt: $('#iapB').innerText }; });
+      check('v1.171 보호자 게이트: 상점은 확인 뒤에만·어린 해/틀린 답/취소는 못 들어감·온라인 기능은 안 켜짐', g1.gate && /보호자용 화면/.test(g1.txt) && g1.safe === 'none' && g1.kid && g1.wrong && g1.cancel && g2.iap && g2.ok && !g2.online, JSON.stringify(Object.assign({}, g1, { iap: g2.iap, ok: g2.ok, online: g2.online })).slice(0, 400));
+      check('v1.171 웹(브라우저): 결제 꺼짐·결제 라이브러리 안 읽음·상품 내용만 표시', g2.avail === false && g2.state === 'off' && g2.buy === 0 && g2.rows === 11 && g2.cdv === 'undefined' && g2.scr === 0 && /Google Play에서 받은 앱에서만/.test(g2.note), JSON.stringify({ avail: g2.avail, state: g2.state, buy: g2.buy, rows: g2.rows, cdv: g2.cdv, scr: g2.scr }));
+      const pressure = (g2.txt.match(/한정|마감|서둘|지금만|오늘만|할인|\d+ ?% ?확률|남은 시간|특가/g) || []);
+      check('v1.171 상점 문구: 시간 압박·확률형 문구 없음, 코인으로도 열 수 있다고 적음', !pressure.length && /뽑기 없음/.test(g2.txt) && (g2.txt.match(/코인 🪙3,000으로도 열 수 있어요/g) || []).length === 4, pressure.join(','));
+      const g3 = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, $ = q => document.querySelector(q), o = {};
+        o.webRestore = await d.iapRestore1171(true);
+        d.iapClose1171(); d.PG1171.until = Date.now() - 1; $('#bMenu').click(); await W(100); $('#bIap1171').click(); await W(200); o.again = $('#guardO').classList.contains('on') && !$('#iapO').classList.contains('on'); $('#bGuardNo').click(); await W(80);
+        d.PG1171.until = 0; o.buyGate = await d.iapBuy1171('coin_pack_small'); o.buyGateUi = $('#guardO').classList.contains('on'); $('#bGuardNo').click(); await W(80);
+        // 온라인 기능: 꺼져 있으면 익명 로그인도 안 함, 기록 백업 창은 잠김
+        let tok = 'ok'; try { await d.Online.token(); } catch (e) { tok = String(e.message); } o.tok = tok;
+        d.openCloud(); await W(200); o.cloud = !!$('#clLock1171') && !$('#bClMake') && !$('#clIn'); $('#bGuardCl1171').click(); await W(150); o.cloudGate = $('#guardO').classList.contains('on') && /기록 백업/.test($('#guardO .card>p').textContent) && getComputedStyle($('#guardO .safe1250')).display !== 'none';
+        $('#bGuardNo').click(); await W(80); o.cloudStill = !!$('#clLock1171'); $('#cloudO').classList.remove('on');
+        o.sync = await d.iapSync1171(); return o; });
+      check('v1.171 게이트: 시간이 지나면 다시 물어봄·확인 없이는 구매 시작 안 됨·웹에서 복원은 안내만', g3.again && g3.buyGate === 'gate' && g3.buyGateUi && g3.webRestore === 'unavail', JSON.stringify(g3));
+      check('v1.171 온라인 기능 꺼짐: 익명 로그인 안 함·기록 백업 잠김(보호자 확인 창)·구매 기록 서버 전송 0', g3.tok === 'guard off' && g3.cloud && g3.cloudGate && g3.cloudStill && g3.sync === 0, JSON.stringify(g3));
+
+      // --- D) 시험용 상점: 구매·재구매(소모성)·중복 방지·취소·실패·오프라인·기록 ---
+      const m = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+        d.PG1171.until = Date.now() + 6e5; await d.iapMock1171(); d.iapShow1171(); await W(200);
+        o.state = d.IAP1171.state; o.btn = document.querySelectorAll('#iapB [data-iap]').length; o.price = $('#iapB [data-iap="coin_pack_small"]').textContent;
+        const c0 = s.coins; $('#iapB [data-iap="coin_pack_small"]').click(); await W(400); o.c1 = s.coins - c0; o.note1 = ($('#iapNote1171') || {}).textContent || '';
+        $('#iapB [data-iap="coin_pack_small"]').click(); await W(400); o.c2 = s.coins - c0;
+        const L = d.IAP1171.data.log; o.dup = d.iapTx1171({ pid: 'coin_pack_small', order: L[1].o, token: 'tok-' + L[1].o, t: Date.now() }); o.c3 = s.coins - c0;
+        await d.iapBuy1171('coin_pack_medium'); await W(150); await d.iapBuy1171('coin_pack_large'); await W(150); o.c4 = s.coins - c0;
+        d.IAP1171.drv.M.next = 'cancel'; o.cancel = await d.iapBuy1171('region_savanna'); await W(100); o.cancelNote = $('#iapNote1171').textContent; o.cancelOwn = d.iapOwn1171('region_savanna');
+        d.IAP1171.drv.M.next = 'fail'; o.fail = await d.iapBuy1171('region_savanna'); await W(100); o.failNote = $('#iapNote1171').textContent; o.failOwn = d.iapOwn1171('region_savanna') || d.regOpen1171('savanna');
+        return o; });
+      await ctx.setOffline(true); await sleep(300);
+      const off = await P(async () => { const d = __dbg, $ = q => document.querySelector(q); d.renderTravel1171; const r = await d.iapBuy1171('region_savanna'); return { r, note: $('#iapNote1171').textContent, dis: [...document.querySelectorAll('#iapB [data-iap]')].every(b => b.disabled), own: d.iapOwn1171('region_savanna'), restore: await d.iapRestore1171(true) }; });
+      await ctx.setOffline(false); await sleep(300);
+      check('v1.171 코인 팩(소모성): 구매·재구매 2,000씩·같은 주문 두 번 안 줌·7,000·15,000', m.state === 'ready' && m.btn === 10 /* 아마존은 앞에서 코인으로 열어 '코인으로 열었어요'로 보여요 */ && m.c1 === 2000 && m.c2 === 4000 && m.dup === 'dup' && m.c3 === 4000 && m.c4 === 26000 && /2,000/.test(m.note1), JSON.stringify({ state: m.state, btn: m.btn, price: m.price, c: [m.c1, m.c2, m.c3, m.c4], dup: m.dup }));
+      check('v1.171 결제 취소·실패·오프라인: 안내가 나오고 아무것도 주지 않음', m.cancel === 'cancel' && /취소/.test(m.cancelNote) && !m.cancelOwn && m.fail === 'fail' && /결제하지 못했어요/.test(m.failNote) && !m.failOwn && off.r === 'offline' && /인터넷/.test(off.note) && off.dis && !off.own && off.restore === 'offline', JSON.stringify({ cancel: m.cancel, fail: m.fail, off }).slice(0, 400));
+      const n = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+        d.iapShow1171(); await W(100);
+        o.buy = await d.iapBuy1171('region_savanna'); await W(200); o.sav = [d.iapOwn1171('region_savanna'), d.regHow1171('savanna'), $('#iapB [data-pid="region_savanna"] button').textContent, (s.unlockedRegions || []).includes('savanna')]; o.again = await d.iapBuy1171('region_savanna');
+        const it0 = [s.items.honey || 0, s.items.worm || 0, s.items.fruit || 0]; await d.iapBuy1171('tools_pack'); await W(200); o.tools = [s.gear.own['net:gold'], s.gear.own['scoop:gold'], s.gear.own['gun:sticky'], (s.items.honey || 0) - it0[0], (s.items.worm || 0) - it0[1], (s.items.fruit || 0) - it0[2]];
+        const cap0 = d.petCap(); await d.iapBuy1171('terrarium_expand'); await W(200); o.terr = [d.petCap() - cap0, s.furn.bench, s.furn.swing, s.furn.mushroom];
+        const c0 = s.coins; await d.iapBuy1171('supporter_pack'); await W(200); o.sup = [s.coins - c0, s.ach.sup1171, s.title, document.body.classList.contains('sup1171')];
+        const c1 = s.coins, h1 = s.items.honey; d.iapApply1171(); d.iapApply1171(); o.idem = [s.coins - c1, s.items.honey - h1];
+        d.iapClose1171(); d.openAch(); await W(250); o.title = !!$('#achTop [data-ti="sup1171"].on'); $('#achO').classList.remove('on');
+        $('#bDex').click(); await W(400); o.cover = getComputedStyle($('#dexSup1171')).display !== 'none'; o.dexLock = document.querySelectorAll('#dTabs button.lk1171').length; $('#dex').classList.remove('on');
+        d.PG1171.until = Date.now() + 6e5; d.iapShow1171(); await W(100); $('#bIapLog').click(); await W(100);
+        const st = JSON.parse(localStorage.getItem('summer-catch-iap'));
+        o.log = { rows: document.querySelectorAll('#iapLog1171>div').length, ok: st.log.length === 8 && st.log.every(e => e.p && e.o && e.t > 1.7e12), own: Object.keys(st.own).sort().join() };
+        o.all = await d.iapBuy1171('region_pack_all'); await W(200); o.allOpen = d.eco1171().regs.every(r => d.regOpen1171(r.id)); o.cov = $('#iapB [data-pid="region_desert"] button').textContent; o.coinKept = d.regHow1171('jungle');
+        o.mock = localStorage.getItem('summer-catch-iap-mockplay'); o.err = d.E1171.err; return o; });
+      check('v1.171 비소모성: 지역 열기 → 지역 해제·다시 못 삼, 도구 팩(황금 채집채·황금 뜰채·끈끈이 그물+미끼 5개씩), 사육장 +40칸·꾸미기 세트', n.buy === 'ok' && n.sav[0] && n.sav[1] === 'pass' && /가지고 있어요/.test(n.sav[2]) && !n.sav[3] && n.again === 'owned' && eq(n.tools, [1, 1, 1, 5, 5, 5]) && eq(n.terr, [40, 1, 1, 1]), JSON.stringify({ sav: n.sav, again: n.again, tools: n.tools, terr: n.terr }));
+      check('v1.171 후원자 팩: 🪙1,000 한 번·칭호·도감 특별 표지, 다시 반영해도 한 번만', eq(n.sup, [1000, 1, 'sup1171', true]) && eq(n.idem, [0, 0]) && n.title && n.cover, JSON.stringify({ sup: n.sup, idem: n.idem, title: n.title, cover: n.cover }));
+      check('v1.171 구매 기록: 상품 ID·주문 번호·시각을 기기에 저장·상점에서 보임, 세계 탐험 패스 = 전 지역', n.log.rows === 8 && n.log.ok && n.all === 'ok' && n.allOpen && /세계 탐험 패스에 포함/.test(n.cov) && n.coinKept === 'coin' && !n.err, JSON.stringify({ log: n.log, all: n.all, allOpen: n.allOpen, cov: n.cov, err: n.err }).slice(0, 400));
+      const ilay = [];
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await sleep(350); await P(() => { __dbg.PG1171.until = Date.now() + 6e5; __dbg.IAP1171.note = null; __dbg.iapShow1171(); }); await sleep(200);
+        const a = await page.evaluate(AUDIT118); const x = await P(() => { const b = document.querySelector('#iapB'); return b.scrollWidth > b.clientWidth + 1; });
+        if (a.small.length || a.off.length || a.ovl.length || x) ilay.push(`${w}x${h} ` + JSON.stringify({ small: a.small.slice(0, 3), off: a.off.slice(0, 3), ovl: a.ovl.slice(0, 3), x })); }
+      await P(() => { __dbg.iapClose1171(); __dbg.PG1171.until = 0; __dbg.pgOpen1171('shop', () => {}); }); await sleep(250);
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await sleep(300); const a = await page.evaluate(AUDIT118); if (a.small.length || a.off.length || a.ovl.length) ilay.push(`게이트 ${w}x${h} ` + JSON.stringify({ small: a.small.slice(0, 3), off: a.off.slice(0, 3), ovl: a.ovl.slice(0, 3) })); }
+      check('v1.171 보호자 상점·보호자 확인 화면 4종: 48dp·겹침·넘침 없음', !ilay.length, ilay.join(' | '));
+      await page.setViewportSize({ width: 800, height: 360 }); await P(() => document.querySelector('#bGuardNo').click());
+
+      // --- E) 앱 다시 깔기: 기기 기록이 지워져도 가진 상품(비소모성)이 복원됨, 코인 팩은 복원 안 됨 ---
+      await go({ 'summer-catch-iap-mockplay': n.mock });
+      const r = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, o = {};
+        o.before = [Object.keys(d.IAP1171.data.own).length, d.regOpen1171('savanna'), d.petCap(), s.coins];
+        await d.iapMock1171(); await W(300);
+        o.after = [Object.keys(d.IAP1171.data.own).sort().join(), d.eco1171().regs.every(x => d.regOpen1171(x.id)), d.petCap(), s.coins, s.gear.own['net:gold'], d.IAP1171.data.log.filter(e => e.y === 'con').length];
+        o.re = await d.iapRestore1171(true); o.note = d.IAP1171.note && d.IAP1171.note.m; return o; });
+      check('v1.171 재설치 복원: 켤 때 비소모성 4개가 돌아오고(지역·사육장·도구·후원자 보너스), 코인 팩은 안 돌아옴', eq(r.before, [0, false, 80, 100]) && r.after[0] === 'region_pack_all,region_savanna,supporter_pack,terrarium_expand,tools_pack' && r.after[1] === true && r.after[2] === 120 && r.after[3] === 1100 && r.after[4] === 1 && r.after[5] === 0 && r.re === 'ok', JSON.stringify(r).slice(0, 400));
+
+      // --- F) 먹이 값 · 사육장 넓히기 ---
+      const f = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+        const sp = d.SPECIES.find(x => x.reg === 'korea' && x.food), old = Date.now() - 3 * 3600e3;
+        s.pets.push({ uid: 900001, id: sp.id, fed: old, aff: 0, size: 10, t: Date.now() }); s.dex[sp.id] = s.dex[sp.id] || { n: 1, best: 10, first: Date.now() };
+        d.openPets(); await W(500); const p = s.pets.find(x => x.uid === 900001);
+        o.ui = [$('#bFeed').textContent, $('#bFeedSp1171').textContent, $('#bFeedSp1171').disabled];
+        let c0 = s.coins; $('#bFeed').click(); await W(200); o.paid = [s.coins - c0, Date.now() - p.fed < 60000, p.aff > 0];
+        p.fed = old; p.aff = 0; c0 = s.coins; $('#bFeedSp1171').click(); await W(200); o.sp = [s.coins - c0, p.fed > Date.now() + 10 * 60e3, p.aff > 4];
+        const keep = s.coins; s.coins = 3; p.fed = old; p.aff = 7; d.renderPets(); await W(80); o.freeUi = [$('#bFeed').textContent, $('#bFeedSp1171').disabled];
+        $('#bFeed').click(); await W(200); o.free = [s.coins, Date.now() - p.fed > 5 * 60e3 && Date.now() - p.fed < 15 * 60e3, p.aff];
+        $('#bFeedSp1171').click(); await W(120); o.spNo = s.coins; s.coins = keep; s.pets = s.pets.filter(x => x.uid !== 900001);
+        document.querySelectorAll('.ov.on').forEach(x => x.classList.remove('on'));
+        s.coins = 3500; const cap0 = d.petCap(); $('#bMenu').click(); await W(100); $('#bShop').click(); await W(250); [...document.querySelectorAll('#sTabs button')].find(b => b.dataset.t === 'up').click(); await W(150);
+        const row = () => $('#sBody .pc1171'); o.row = !!row() && /1,000/.test(row().querySelector('button').textContent);
+        row().querySelector('button').click(); await W(150); o.s1 = [s.petCapBonus, s.coins, d.petCap() - cap0, d.petStepCost1171()];
+        row().querySelector('button').click(); await W(150); o.s2 = [s.petCapBonus, s.coins, d.petCap() - cap0, d.petStepCost1171(), row().querySelector('button').disabled];
+        document.querySelectorAll('.ov.on').forEach(x => x.classList.remove('on')); return o; });
+      check('v1.171 먹이: 1회 🪙5·특별 먹이 🪙20(더 오래·호감도 더)·코인이 모자라면 무료 기본 먹이', /^먹이 주기 \(.+ 🪙5\)$/.test(f.ui[0]) && /특별.*🪙20/.test(f.ui[1]) && !f.ui[2] && eq(f.paid, [-5, true, true]) && eq(f.sp, [-20, true, true]) && /무료/.test(f.freeUi[0]) && f.freeUi[1] && eq(f.free, [3, true, 7]) && f.spNo === 3, JSON.stringify(f).slice(0, 400));
+      check('v1.171 사육장 넓히기: 10칸에 🪙1,000 → 다음은 🪙2,000(모자라면 꺼짐)', f.row && eq(f.s1, [1, 2500, 10, 2000]) && eq(f.s2, [2, 500, 20, 3000, true]), JSON.stringify([f.s1, f.s2]));
+
+      // --- G) 예전 기록(v13) 이전: 코인 그대로·다녀온 지역 소급 해제 ---
+      const fx = fs.readFileSync(path.join(HERE, 'fixtures', 'save-v13.json'), 'utf8'), fxo = JSON.parse(fx);
+      await go({ 'summer-catch-v1': fx });
+      const mg = await P(fxo => { const d = __dbg, s = d.save; const want = new Set([fxo.region]); for (const id of Object.keys(fxo.dex)) { const sp = d.SPI[id]; if (sp && sp.reg) want.add(sp.reg); } for (const k of Object.keys((fxo.zn && fxo.zn.seen) || {})) want.add(k.split(':')[0]);
+        const paid = [...want].filter(id => d.eco1171().regs.some(r => r.id === id && r.c)).sort();
+        return { v: s.v, coins: s.coins, dust: s.dust, reg: d.reg().id, ul: (s.unlockedRegions || []).slice().sort(), paid, mig: s.mig1171, pcb: s.petCapBonus, pets: s.pets.length, dex: Object.keys(s.dex).length, lockedStill: d.eco1171().regs.filter(r => r.c && !paid.includes(r.id)).every(r => !d.regOpen1171(r.id)), gear: JSON.stringify(s.gear.own) === JSON.stringify(fxo.gear.own), ach: Object.keys(fxo.ach).every(k => s.ach[k] === fxo.ach[k]) }; }, fxo);
+      check('v1.171 저장 이전 v13 → v14: 코인·별가루·도감·사육장·장비 그대로, 다녀온 지역만 소급 해제, 있던 지역에서 시작', mg.v === SAVE_V && mg.coins === fxo.coins && mg.dust === fxo.dust && mg.reg === fxo.region && mg.paid.length > 0 && eq(mg.ul, mg.paid) && mg.mig === mg.paid.length && mg.pcb === 0 && mg.pets === fxo.pets.length && mg.dex === Object.keys(fxo.dex).length && mg.lockedStill && mg.gear && mg.ach, JSON.stringify(mg));
+      await P(() => __dbg.openTravel()); await sleep(250);
+      const mt = await P(() => ({ open: document.querySelectorAll('#rGrid .rc:not(.lk1171)').length, badge: document.querySelectorAll('#rGrid .okB1171').length, lock: document.querySelectorAll('#rGrid .rc.lk1171').length }));
+      check('v1.171 저장 이전 뒤 여행 창: 소급 해제된 지역이 열린 곳에 보임', mt.open === 3 + mg.paid.length && mt.badge === mg.paid.length && mt.lock === 22 - mg.paid.length, JSON.stringify(mt));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      const ee = await P(() => __dbg.E1171);
+      check('v1.171 출시 준비 1: 오류 0', !e.length && !ee.err, e.slice(0, 4).join(' / ') + (ee.err || ''));
+    } catch (x) { check('v1.171 출시 준비 1: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
@@ -442,7 +626,7 @@ try {
         await page.waitForFunction(() => { if (document.querySelector('#quest').classList.contains('on')) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bQuest').click(); return false; }, null, { timeout: 30000, polling: 700 }).catch(() => {});
         const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins, s0 = __dbg.save.stars; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c, go: !!document.querySelector('#qBody button[data-q182]') }; });
         xInfo.claim = cl;
-        if (cl.no || cl.dc !== 70 || !cl.c) xBad.push('보상 받기 ' + JSON.stringify(cl));
+        if (cl.no || cl.dc !== 20 || !cl.c) xBad.push('보상 받기 ' + JSON.stringify(cl));
         await closeAll();
         // 눈빛 미션: 밤 바로가기 이름은 '쌍안경', 만나면 진행(같은 개체 한 번)
         await P(() => { __dbg.save.q.list[1] = { k: 'eyeF', g: 1, n: 0, c: false }; __dbg.renderQuest(); });
@@ -453,7 +637,7 @@ try {
         if (ew.n1 !== 1 || ew.n2 !== 1) xBad.push('눈빛 만남 진행 ' + JSON.stringify(ew));
         const sv = await P(() => { const s = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: s.v, k: s.q.list.map(m => m.k + ':' + m.n + (m.c ? 'c' : '')).join(), err: __dbg.X182.err }; });
         xInfo.saved = sv;
-        if (sv.v !== 13 || sv.k.indexOf('eyeF:1') < 0 || sv.k.indexOf('nbino:2c') < 0 || sv.err) xBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.k.indexOf('eyeF:1') < 0 || sv.k.indexOf('nbino:2c') < 0 || sv.err) xBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) xBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { xBad.push(e.message.split('\n')[0]); }
@@ -478,7 +662,7 @@ try {
         await openQ(); await sleep(400);
         const c1 = await P(() => { const r = document.querySelector('#qBody .qb183'); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.querySelector('button[data-b183]'), rb = b.getBoundingClientRect(); return { t: r.innerText.replace(/\n/g, ' | '), w: b.offsetWidth, h: b.offsetHeight, x: rb.x + rb.width / 2, y: rb.y + rb.height / 2, daily: !!r.nextElementSibling?.querySelector('button[data-q="bonus"]'), ds: __dbg.dsAudit1720().bad.length }; });
         yInfo.card = c1 && { w: c1.w, h: c1.h, daily: c1.daily, ds: c1.ds };
-        if (!c1 || !/320 \/ 600/.test(c1.t) || c1.w < 48 || c1.h < 48 || !c1.daily || c1.ds) yBad.push('미션 창 쌍안경 줄 ' + JSON.stringify(c1));
+        if (!c1 || !/320 \/ 900/.test(c1.t) || c1.w < 48 || c1.h < 48 || !c1.daily || c1.ds) yBad.push('미션 창 쌍안경 줄 ' + JSON.stringify(c1));
         if (c1) {
           await sleep(200); await page.mouse.click(c1.x, c1.y);
           await page.waitForFunction(() => document.querySelector('#shop').classList.contains('on') && __dbg.B183.focus >= 1, null, { timeout: 15000 }).catch(() => {});
@@ -506,7 +690,7 @@ try {
         yInfo.tips = { n: tp.n, d: tp.d, hid: !!g };
         if (!tp.n || (g && !tp.d) || tp.B.err) yBad.push('안내 ' + JSON.stringify(tp));
         const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (sv !== 13) yBad.push('저장 버전 ' + sv);
+        if (sv !== SAVE_V) yBad.push('저장 버전 ' + sv);
         const e = errDelta(errs, 0);
         if (e.length) yBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { yBad.push(e.message.split('\n')[0]); }
@@ -585,7 +769,7 @@ try {
         zInfo.full = full;
         if (full.n !== 20 || full.oldest === 1000 || full.full < 1) zBad.push('20장 넘을 때 ' + JSON.stringify(full));
         const sv = await P(() => { const j = localStorage.getItem('summer-catch-v1'); return { v: JSON.parse(j).v, img: j.includes('data:image') }; });
-        if (sv.v !== 13 || sv.img) zBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.img) zBad.push('저장 ' + JSON.stringify(sv));
         await P(() => localStorage.removeItem(__dbg.phKey184()));
         const e = errDelta(errs, 0);
         if (e.length) zBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -627,7 +811,7 @@ try {
         await P(() => __dbg.binoOff134(true)); await closeAll(); await openQ(); await sleep(300);
         const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c }; });
         wInfo.claim = cl;
-        if (cl.no || cl.dc !== 60 || !cl.c) wBad.push('보상 ' + JSON.stringify(cl));
+        if (cl.no || cl.dc !== 20 || !cl.c) wBad.push('보상 ' + JSON.stringify(cl));
         // 사진첩 일기: 오늘 + 사흘 전(밤 풍경) + 나흘 전(잡은 친구)
         await closeAll();
         await P(() => { const a = __dbg.phList184(), im = a[0].img, n = Date.now(), id = Object.keys(__dbg.SPI).find(k => __dbg.save.dex[k]); window.__w185 = __dbg.SPI[id].name;
@@ -638,7 +822,7 @@ try {
         wInfo.album = { days: al.days.length, cards: al.cards };
         if (al.days.length !== 3 || !/^📔 오늘/.test(al.days[0]) || !/3장/.test(al.days[0]) || !/밤 사진 1장/.test(al.days[1]) || !al.days[2].includes(al.nm) || al.cards !== 5 || al.pm.some(t => !/\d\d:\d\d$/.test(t) || /월/.test(t)) || Math.abs(al.w - al.gw) > 2 || al.ds.length || al.err) wBad.push('관찰 일기 ' + JSON.stringify(al));
         const sv = await P(() => { const j = localStorage.getItem('summer-catch-v1'); return { v: JSON.parse(j).v, img: j.includes('data:image') }; });
-        if (sv.v !== 13 || sv.img) wBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.img) wBad.push('저장 ' + JSON.stringify(sv));
         await P(() => localStorage.removeItem(__dbg.phKey184()));
         const e = errDelta(errs, 0);
         if (e.length) wBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -683,7 +867,7 @@ try {
         const nn = await P(ids => { document.querySelector('#dd').classList.remove('on'); const c = [...document.querySelectorAll('#dGrid .dc[data-s]')].find(b => b.dataset.s !== ids.A && b.dataset.s !== ids.B); if (!c) return { no: 1 }; c.click(); const w = document.querySelector('#ddPh186'); return { disp: w && getComputedStyle(w).display, ds: __dbg.dsAudit1720().bad, err: __dbg.X186.err || __dbg.PH184.err }; }, ids);
         if (nn.no || nn.disp !== 'none' || nn.ds.length || nn.err) xBad.push('사진 없는 친구 ' + JSON.stringify(nn));
         const sv = await P(() => { const j = localStorage.getItem('summer-catch-v1'); return { v: JSON.parse(j).v, img: j.includes('data:image') }; });
-        if (sv.v !== 13 || sv.img) xBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.img) xBad.push('저장 ' + JSON.stringify(sv));
         await P(() => localStorage.removeItem(__dbg.phKey184()));
         const e = errDelta(errs, 0);
         if (e.length) xBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -728,7 +912,7 @@ try {
         const mk = await P(() => { const S = __dbg.SPI; let bad = 0; for (const k in S) if (S[k].fact && S[k].name && __dbg.qzMask187(S[k]).includes(S[k].name)) bad++; let g = 0; const keep = __dbg.QZ187.cur; for (let i = 0; i < 60; i++) { const q = __dbg.qzNew187(), vs = q.opts.map(o => o.v), ts = q.opts.map(o => o.t); if (new Set(vs).size !== 3 || new Set(ts).size !== 3 || !vs.includes(q.ans)) g++; } __dbg.QZ187.cur = keep; return { bad, g, err: __dbg.QZ187.err, ds: __dbg.dsAudit1720().bad }; });
         if (mk.bad || mk.g || mk.err || mk.ds.length) qBad.push('문제 만들기 ' + JSON.stringify(mk));
         const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, qz: j.trk && j.trk.qz && j.trk.qz.ok }; });
-        if (sv.v !== 13 || sv.qz !== 4) qBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.qz !== 4) qBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) qBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { qBad.push(e.message.split('\n')[0]); }
@@ -774,7 +958,7 @@ try {
         if (!rd.prac || !rd.rev || !rd.inMiss || !/틀린 친구/.test(rd.lbl) || rd.gain !== 0 || rd.n !== 5) rBad.push('틀린 친구만 다시 풀기 ' + JSON.stringify(rd));
         const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, miss: Array.isArray(j.trk.qz.miss), rv: j.trk.qz.rv, ok: j.trk.qz.ok, err: __dbg.QZ188.err || __dbg.QZ187.err }; });
         rInfo.save = sv;
-        if (sv.v !== 13 || !sv.miss || sv.rv < 2 || sv.err) rBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || !sv.miss || sv.rv < 2 || sv.err) rBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) rBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { rBad.push(e.message.split('\n')[0]); }
@@ -815,7 +999,7 @@ try {
         const bk = await P(() => { document.querySelector('#dGrid button[data-qz189b]')?.click(); return { reg: __dbg.QZ189.reg, prac: __dbg.QZ187.prac, t: document.querySelector('#dGrid .qzRg189 b')?.textContent || '', st: document.querySelectorAll('#dGrid .qzRgl189 button.st').length, card: !!document.querySelector('#dGrid .qz187:not(.qzRd189)'), ds: __dbg.dsAudit1720().bad }; });
         if (bk.reg || bk.prac || !/1\//.test(bk.t) || bk.st !== 1 || !bk.card || bk.ds.length) gBad.push('그만하기 ' + JSON.stringify(bk));
         const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, st: j.trk.qz.st, err: __dbg.QZ189.err || __dbg.QZ188.err || __dbg.QZ187.err }; });
-        if (sv.v !== 13 || !sv.st || !sv.st[rid] || sv.err) gBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || !sv.st || !sv.st[rid] || sv.err) gBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) gBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { gBad.push(e.message.split('\n')[0]); }
@@ -871,7 +1055,7 @@ try {
         const ac = await P(() => ({ n: __dbg.nmN190(), g: __dbg.goals1300().filter(g => g.k === 'nm190').length }));
         if (ac.n !== 2 || ac.g !== 0) nBad.push('업적·길잡이 ' + JSON.stringify(ac));
         const sv = await P(() => { __dbg.nmSet190(__dbg.save.pets[0], '콩이'); const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, nm: j.pets[0].nm, trk: j.trk.nm, n: j.pets.length, err: __dbg.NM190.err }; });
-        if (sv.v !== 13 || sv.nm !== '콩이' || sv.trk !== 2 || sv.n !== 11 || sv.err) nBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.nm !== '콩이' || sv.trk !== 2 || sv.n !== 11 || sv.err) nBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { nBad.push(e.message.split('\n')[0]); }
@@ -927,7 +1111,7 @@ try {
           document.querySelector('#quest').classList.remove('on'); return { on1, on2, frozen: Math.abs(b - a) < 400 }; });
         if (!pz.on1 || pz.on2 || !pz.frozen) bBad.push('창 열림 ' + JSON.stringify(pz));
         const sv = await P(() => { const j = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: j.v, nms: j.pets.filter(p => p.nm).length, err: __dbg.NB191.err, e190: __dbg.NM190.err }; });
-        if (sv.v !== 13 || sv.nms < 1 || sv.err || sv.e190) bBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.nms < 1 || sv.err || sv.e190) bBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) bBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { bBad.push(e.message.split('\n')[0]); }
@@ -980,7 +1164,7 @@ try {
         const after = await snap();
         if (before !== after) cBad.push('저장 바뀜');
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.PC192.err }));
-        if (sv.v !== 13 || sv.err) cBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err) cBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) cBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { cBad.push(e.message.split('\n')[0]); }
@@ -1069,7 +1253,7 @@ try {
         if (!ac) fBad.push('업적 fw10');
         const ds = await P(() => __dbg.dsAudit1720().bad); if (ds.length) fBad.push('디자인 ' + JSON.stringify(ds).slice(0, 200));
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.FW194.err }));
-        if (sv.v !== 13 || sv.err) fBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err) fBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { fBad.push(e.message.split('\n')[0]); }
@@ -1114,7 +1298,7 @@ try {
           if (tag === '829x690' || tag === '800x360') await shot('v195-pets-' + tag);
         }
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.pm195().err, e135: __dbg.V135 && __dbg.V135.err }));
-        if (sv.v !== 13 || sv.err || sv.e135) mBad.push('저장·오류 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err || sv.e135) mBad.push('저장·오류 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) mBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { mBad.push(e.message.split('\n')[0]); }
@@ -1183,7 +1367,7 @@ try {
         if (!ac) wBad.push('업적 fwk5');
         const ds = await P(() => __dbg.dsAudit1720().bad); if (ds.length) wBad.push('디자인 ' + JSON.stringify(ds).slice(0, 200));
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.FW194.err || __dbg.FW196.err }));
-        if (sv.v !== 13 || sv.err) wBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err) wBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) wBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { wBad.push(e.message.split('\n')[0]); }
@@ -1235,7 +1419,7 @@ try {
           }
         }
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.pn197().pnErr, e195: __dbg.pm195().err, e135: __dbg.V135 && __dbg.V135.err }));
-        if (sv.v !== 13 || sv.err || sv.e195 || sv.e135) nBad.push('저장·오류 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err || sv.e195 || sv.e135) nBad.push('저장·오류 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) nBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { nBad.push(e.message.split('\n')[0]); }
@@ -1308,7 +1492,7 @@ try {
         const o1 = await P(() => ({ d: document.querySelector('#cmp198').style.display, u: __dbg.save.trk.cmp198.u }));
         if (o1.d !== 'none' || o1.u !== null) cBad.push('쉬게 하기 ' + JSON.stringify(o1));
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.CMP198.err }));
-        if (sv.v !== 13 || sv.err) cBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err) cBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) cBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { cBad.push(e.message.split('\n')[0]); }
@@ -1367,7 +1551,7 @@ try {
         const r1 = await P(() => { __dbg.save.trk.cmp198.P = 10; __dbg.achCheck(true); return { ach: !!__dbg.save.achSeen.cmpph10 }; });
         if (!r1.ach) dBad.push('업적 cmpph10');
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.CMP199.err, err198: __dbg.CMP198.err }));
-        if (sv.v !== 13 || sv.err || sv.err198) dBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err || sv.err198) dBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) dBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { dBad.push(e.message.split('\n')[0]); }
@@ -1420,7 +1604,7 @@ try {
         }
         await P(() => { if (document.querySelector('#pets.on')) document.querySelector('#bPetX')?.click(); });
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.fm1100().err, e197: __dbg.pn197().pnErr }));
-        if (sv.v !== 13 || sv.err || sv.e197) fBad.push('저장·오류 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err || sv.e197) fBad.push('저장·오류 ' + JSON.stringify(sv));
         if (!s0) fBad.push('시작 저장 없음');
         const e = errDelta(errs, 0);
         if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -1473,7 +1657,7 @@ try {
         const q1 = await P(() => { __dbg.MET1101.wishOk = false; document.querySelector('#quest').classList.add('on'); const a = __dbg.metSky1101(), b = __dbg.metSpawn1101(); document.querySelector('#quest').classList.remove('on'); __dbg.toggleNight(); const c = __dbg.metSky1101(), d = __dbg.metSpawn1101(); return { a, b, c, d }; });
         if (q1.a || q1.b || q1.c || q1.d) mBad.push('창 열림·낮 ' + JSON.stringify(q1));
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: __dbg.MET1101.err }));
-        if (sv.v !== 13 || sv.err) mBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err) mBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) mBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { mBad.push(e.message.split('\n')[0]); }
@@ -1525,7 +1709,7 @@ try {
           __dbg.SH1102.force = false; __dbg.MET1101.next = 60; __dbg.shTick1102(); const nf = __dbg.MET1101.next; __dbg.SH1102.force = null; return { sky, t, nx, nf, n: { fast: __dbg.SH1102.n.fast, show: __dbg.SH1102.n.show - n0 } }; });
         if (!sh.sky || !/유성우/.test(sh.t) || !(sh.nx >= 12 && sh.nx <= 20) || sh.nf !== 60 || sh.n.show !== 1) sBad.push('유성우 ' + JSON.stringify(sh));
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.MET1101.err, __dbg.SH1102.err].filter(Boolean) }));
-        if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
@@ -1585,7 +1769,7 @@ try {
         if (!dv || !dv.on || !dv.under || !(dv.n >= 1)) sBad.push('잠수 ' + JSON.stringify(dv) + ' fps ' + sInfo.fps);
         await P(() => { __dbg.SW.d = 0; });
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.OC.err, __dbg.CLM.err].filter(Boolean) }));
-        if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
@@ -1645,7 +1829,7 @@ try {
           const o = await P(() => ({ dex: !!document.querySelector('#dex.on'), on: !!document.querySelector('#dTabs [data-r="con1104"].on'), cls: [...document.querySelectorAll('#dGrid .cnC1104')].map(c => c.className.replace('cnC1104 ', '')).join() }));
           if (!o.dex || !o.on || o.cls !== 'done,done,now,lock,lock') sBad.push('완성 → 수첩 ' + JSON.stringify(o)); }
         const sv = await P(() => ({ v: JSON.parse(localStorage.getItem('summer-catch-v1')).v, err: [__dbg.CN1104.err, __dbg.MET1101.err, __dbg.SH1102.err].filter(Boolean) }));
-        if (sv.v !== 13 || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
+        if (sv.v !== SAVE_V || sv.err.length) sBad.push('저장 ' + JSON.stringify(sv));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
@@ -1744,7 +1928,7 @@ try {
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         const pv = s => { try { const o = JSON.parse(s); return JSON.stringify([o.v, o.pets.length]); } catch (e) { return 'x'; } };
         if (sv0 && sv1 && pv(sv1) !== pv(sv0)) sBad.push('저장 바뀜 ' + pv(sv0) + '→' + pv(sv1));
-        if (JSON.parse(sv1 || '{}').v !== 13 || c.err) sBad.push('저장/오류 ' + JSON.stringify({ v: JSON.parse(sv1 || '{}').v, err: c.err }));
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V || c.err) sBad.push('저장/오류 ' + JSON.stringify({ v: JSON.parse(sv1 || '{}').v, err: c.err }));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
@@ -1813,7 +1997,7 @@ try {
         const k1 = await P(() => __dbg.MN1106.k); sInfo.k = [k0, k1];
         if (k1 !== (k0 + 1) % 8) sBad.push('밤마다 한 칸 ' + k0 + '→' + k1);
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
-        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.MN1106.err); if (er) sBad.push('MN 오류 ' + er.slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -1873,7 +2057,7 @@ try {
         /* v1.109: 저장 문자열 통째 비교는 게임의 다른 자동 저장에 흔들려요(CI #331) → 달 기록·코인·저장 버전만 비교 */ if (((s1, s0) => { const k = s => { try { const o = JSON.parse(s || '{}'), t = o.trk || {}; return JSON.stringify([t.moon1106 || null, o.coins, o.v]); } catch (e) { return s; } }; return k(s1) !== k(s0); })(await P(() => localStorage.getItem('summer-catch-v1')), sv0)) sBad.push('수첩 보기만 했는데 저장 바뀜');
         await P(() => { __dbg.CN1104.force = false; });
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
-        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.CM1107.err || __dbg.MN1106.err || __dbg.CMP198.err); if (er) sBad.push('오류 ' + er.slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -1926,9 +2110,9 @@ try {
         if (!af.q || af.q.n !== 1 || af.quest || !af.night || af.nid <= nk0 || af.go !== 1) sBad.push('달 보기 ' + JSON.stringify(af) + ' nk0 ' + nk0);
         await closeAll(); await openQ(); await sleep(300);
         const cl = await P(() => { const b = document.querySelector('#qBody button[data-q="d2"]'); if (!b || b.disabled) return { no: true, t: b && b.textContent }; const c0 = __dbg.save.coins; b.click(); return { dc: __dbg.save.coins - c0, c: __dbg.save.q.list[2].c }; });
-        if (cl.no || cl.dc !== 50 || !cl.c) sBad.push('보상 ' + JSON.stringify(cl));
+        if (cl.no || cl.dc !== 15 || !cl.c) sBad.push('보상 ' + JSON.stringify(cl));
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
-        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.DM1108.err || __dbg.CM1107.err || __dbg.MN1106.err || __dbg.X182.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -1975,7 +2159,7 @@ try {
         const ofs = await P(() => { const D = __dbg; D.toggleNight(); D.rbTick1109(); const a = D.RB1109.on; D.toggleNight(); D.rbStart1109({ quiet: true }); const b = D.RB1109.on; D.setWx1109('rain'); D.rbTick1109(); return { night: a, restart: b, rain: D.RB1109.on, chip: document.querySelector('#lWx').textContent }; });
         if (ofs.night || !ofs.restart || ofs.rain || /🌈/.test(ofs.chip)) sBad.push('사라짐 ' + JSON.stringify(ofs));
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
-        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.RB1109.err || __dbg.CM1107.err || __dbg.MN1106.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -2055,7 +2239,7 @@ try {
           if (!z1.aim || z1.fov > 45 || z1.o !== 'block' || z1.act !== 'hidden' || z2.aim || z2.fov < 70 || z2.fire < 1) fBad.push('새총 확대 ' + JSON.stringify([z1, z2]));
         }
         const er = await P(() => __dbg.V1120.err); if (er) fBad.push('오류 ' + String(er).slice(0, 200));
-        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1') || '{}').v); if (sv !== 13) fBad.push('저장 v ' + sv);
+        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1') || '{}').v); if (sv !== SAVE_V) fBad.push('저장 v ' + sv);
         const e = errDelta(errs, 0); if (e.length) fBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { fBad.push(e.message.split('\n')[0]); }
       await ctx.close();
@@ -2103,7 +2287,7 @@ try {
         const dr = await P(() => ({ n: __dbg.PD1110.list.length, goal: __dbg.goals1110().some(x => x.k === 'pdl1110') }));
         if (dr.n || dr.goal) sBad.push('마름 ' + JSON.stringify(dr));
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
-        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.PD1110.err || __dbg.RB1109.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -2160,7 +2344,7 @@ try {
         const dr = await P(() => ({ pd: __dbg.PD1110.list.length, pf: __dbg.pfAlive1111().filter(c => c.dist > 9.5).length, leave: __dbg.PF1111.n.leave }));
         if (dr.pd || dr.pf || dr.leave < 1) sBad.push('마름 ' + JSON.stringify(dr)); // 9m 안 손님은 기다려 줌(설계)
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
-        if (JSON.parse(sv1 || '{}').v !== 13) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
+        if (JSON.parse(sv1 || '{}').v !== SAVE_V) sBad.push('저장 v ' + JSON.parse(sv1 || '{}').v);
         const er = await P(() => __dbg.PF1111.err || __dbg.PD1110.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -2228,7 +2412,7 @@ try {
         if (wl.n) sBad.push('시듦 ' + JSON.stringify(Object.assign(wl, await P(() => ({ p: __dbg.paused ? __dbg.paused() : '?', ov: [...document.querySelectorAll('.ov.on')].map(o => o.id).join(','), w: __dbg.MS1112.list.map(s => +s.w.toFixed(2)).join(',') })))));
         const sv1 = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1') || '{}'); delete o.tips; return JSON.stringify(o); }) /* 처음 안내(tips)는 늦게 뜰 수 있어 빼고 비교 */;
         const sj = JSON.parse(sv1 || '{}');
-        if (sj.v !== 13) sBad.push('저장 v ' + sj.v);
+        if (sj.v !== SAVE_V) sBad.push('저장 v ' + sj.v);
         if (!sj.trk || !sj.trk.msh1112 || sj.trk.msh1112.N !== 3) sBad.push('저장 기록 ' + JSON.stringify(sj.trk && sj.trk.msh1112));
         const er = await P(() => __dbg.MS1112.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
@@ -2291,7 +2475,7 @@ try {
         const gg = await page.waitForFunction(() => !document.querySelector('#dex.on') && __dbg.MS1112.n.go >= 1 ? { go: __dbg.MN1113.n.go, ms: __dbg.MS1112.n.go } : null, null, { timeout: 10000, polling: 300 }).then(h => h.jsonValue()).catch(() => null);
         if (!gg || gg.go < 1) sBad.push('버섯 찾기 ' + JSON.stringify(gg));
         const sj = JSON.parse((await P(() => localStorage.getItem('summer-catch-v1'))) || '{}');
-        if (sj.v !== 13) sBad.push('저장 v ' + sj.v);
+        if (sj.v !== SAVE_V) sBad.push('저장 v ' + sj.v);
         const er = await P(() => __dbg.MN1113.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
         const e = errDelta(errs, 0);
         if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
@@ -3750,7 +3934,7 @@ try {
           sInfo.n = await P(() => window.__dbg.SL1136.n);
         }
         const er = await P(() => window.__dbg.SL1136.err || window.__dbg.V1120.err); if (er) sBad.push('오류 ' + String(er).slice(0, 200));
-        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1') || '{}').v); if (sv !== 13) sBad.push('저장 v ' + sv);
+        const sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1') || '{}').v); if (sv !== SAVE_V) sBad.push('저장 v ' + sv);
         const e = errDelta(errs, 0); if (e.length) sBad.push('오류 ' + e.slice(0, 3).join(' / '));
       } catch (e) { sBad.push(e.message.split('\n')[0]); }
       await ctx.close();
@@ -7726,7 +7910,7 @@ try {
         await P(() => __dbg.travel('korea')); await sleep(4000);
         await P(() => __dbg.setWx('clear'));
         got9.mig = await P(() => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { v: o.v, trk: !!o.trk && o.trk.n === 0 }; });
-        if (got9.mig.v !== 13 || !got9.mig.trk) bad9.push('저장 이전 v13 ' + JSON.stringify(got9.mig));
+        if (got9.mig.v !== SAVE_V || !got9.mig.trk) bad9.push('저장 이전 v13 ' + JSON.stringify(got9.mig));
         // 채집채 모양: 장비를 바꾸면 모양도 바뀌어요
         await P(() => { __dbg.save.gear.net = 'gold'; });
         await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); return __dbg.NET127.fly === 'gold'; }, null, { timeout: 20000, polling: 300 }).catch(() => {});
@@ -7809,7 +7993,7 @@ try {
           const b = document.querySelector('#sBody button[data-bino134b]'); const t = b ? b.textContent : ''; const c0 = s.coins; b && b.click();
           const b2 = document.querySelector('#sBody button[data-bino134b]'); const t2 = b2 ? b2.textContent : ''; b2 && b2.click();
           const own = document.querySelector('#sBody .bino134 .eqb'); return { t, t2, lv: __dbg.binoLv134(), dc: c0 - s.coins, own: !!own, saved: JSON.parse(localStorage.getItem('summer-catch-v1')).gear.own }; });
-        if (!/600/.test(gotB.shop.t) || !/2,400/.test(gotB.shop.t2) || gotB.shop.lv !== 2 || gotB.shop.dc !== 3000 || !gotB.shop.own || !gotB.shop.saved.bino || !gotB.shop.saved.bino2) badB.push('장비점 구매 ' + JSON.stringify(gotB.shop));
+        if (!/900/.test(gotB.shop.t) || !/3,600/.test(gotB.shop.t2) || gotB.shop.lv !== 2 || gotB.shop.dc !== 4500 || !gotB.shop.own || !gotB.shop.saved.bino || !gotB.shop.saved.bino2) badB.push('장비점 구매 ' + JSON.stringify(gotB.shop));
         await closeOv();
         // 가방 → 보기
         gotB.on = await P(() => { document.querySelector('#bBag').click(); const b = document.querySelector('#bagP button[data-bino134]'); const ok = !!b; b && b.click();
@@ -7938,7 +8122,7 @@ try {
         if (errs.length) badB.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         if (await P(() => __dbg.B134.err || __dbg.H127.err || null)) badB.push('쌍안경 코드 오류 ' + await P(() => __dbg.B134.err || __dbg.H127.err));
         gotB.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotB.v !== 13) badB.push('저장 버전 ' + gotB.v);
+        if (gotB.v !== SAVE_V) badB.push('저장 버전 ' + gotB.v);
       } catch (e) { badB.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('쌍안경: 장비점 구매·가방에서 켜기·숨은 동물 찾기·이름표·6배·내리기·스페이스/V·밤 관찰(v1.78)', !badB.length, badB.length ? badB.slice(0, 5).join(' / ') : JSON.stringify(gotB).slice(0, 360));
@@ -7987,7 +8171,7 @@ try {
         if (before !== after) badK.push('길잡이를 눌렀는데 기록이 바뀜');
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.v !== 13) badK.push('저장 버전 ' + gotK.v);
+        if (gotK.v !== SAVE_V) badK.push('저장 버전 ' + gotK.v);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('뽑기 표 보정·길잡이: ★3 이상 몫 커짐(최대 4배)·뽑으면 처음으로·기기 저장·점검 표·땅속/물속 친구 줄 → 도감 탭', !badK.length, badK.length ? badK.slice(0, 5).join(' / ') : JSON.stringify(gotK).slice(0, 360));
@@ -8121,7 +8305,7 @@ try {
         if (errs.length) badV.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         const e135 = await P(() => __dbg.V135.err); if (e135) badV.push('v1.36 코드 오류 ' + String(e135).slice(0, 200));
         gotV.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotV.v !== 13) badV.push('저장 버전 ' + gotV.v);
+        if (gotV.v !== SAVE_V) badV.push('저장 버전 ' + gotV.v);
       } catch (e) { badV.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('잘 보이는 친구들(v1.36): 등 뒤 친구 안 잡힘·바라보면 동그라미·작은 곤충 크게·손 도구=장비·새총으로 새 잡기·신비한 친구 그림·폴드/태블릿 사육장 놓아주기', !badV.length, badV.length ? badV.join(' / ').slice(0, 2000) : JSON.stringify(gotV).slice(0, 420));
@@ -8206,7 +8390,7 @@ try {
         if (errs.length) badW.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         const e136 = await P(() => __dbg.S136.err); if (e136) badW.push('v1.37 코드 오류 ' + String(e136).slice(0, 1000));
         gotW.v = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotW.v !== 13) badW.push('저장 버전 ' + gotW.v);
+        if (gotW.v !== SAVE_V) badW.push('저장 버전 ' + gotW.v);
       } catch (e) { badW.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('손에 닿는 세상(v1.37): 풀·잎 흔들림·나무에 부딪히면 흔들림·돌 충돌·집 문 열고 닫기·신비한 세계 버섯', !badW.length, badW.length ? badW.join(' / ').slice(0, 1600) : JSON.stringify(gotW).slice(0, 420));
@@ -8294,7 +8478,7 @@ try {
         if (errs.length) badX.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         const e137 = await P(() => __dbg.V137.err); if (e137) badX.push('v1.38 코드 오류 ' + String(e137).slice(0, 300));
         gotX.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotX.sv !== 13) badX.push('저장 버전 ' + gotX.sv);
+        if (gotX.sv !== SAVE_V) badX.push('저장 버전 ' + gotX.sv);
       } catch (e) { badX.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('두근두근 보물 파기(v1.38): 등급 비율·14번 보장·빛 오르기·보물 카드·빛기둥·같은 보물 코인·보물 상자·여러 화면', !badX.length, badX.length ? badX.join(' / ').slice(0, 1600) : JSON.stringify(gotX).slice(0, 420));
@@ -8385,7 +8569,7 @@ try {
         if (errs.length) badY.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         const e139 = await P(() => __dbg.SKY.err); if (e139) badY.push('v1.39 코드 오류 ' + String(e139).slice(0, 300));
         gotY.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotY.sv !== 13) badY.push('저장 버전 ' + gotY.sv);
+        if (gotY.sv !== SAVE_V) badY.push('저장 버전 ' + gotY.sv);
       } catch (e) { badY.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('하늘 마을 가는 길(v1.39): 통통 버섯 계단·하늘 마을·섬 가장자리·요정 날개·날기/내려앉기·무지개 미끄럼틀·날기 버튼 여러 화면', !badY.length, badY.length ? badY.join(' / ').slice(0, 1600) : JSON.stringify(gotY).slice(0, 420));
@@ -8458,7 +8642,7 @@ try {
         if (errs.length) badD.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         const e140 = await P(() => __dbg.SKD.err); if (e140) badD.push('v1.40 코드 오류 ' + String(e140).slice(0, 600));
         gotD.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotD.sv !== 13) badD.push('저장 버전 ' + gotD.sv);
+        if (gotD.sv !== SAVE_V) badD.push('저장 버전 ' + gotD.sv);
       } catch (e) { badD.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('하늘 드래곤(v1.40): 하늘 마을 둘레 2마리·땅에서는 못 잡음·숨 고르기·날아가서 잡기·도감 8종·그림', !badD.length, badD.length ? badD.join(' / ').slice(0, 1600) : JSON.stringify(gotD).slice(0, 420));
@@ -8514,7 +8698,7 @@ try {
         if (gotW.err) badW.push('오류 ' + String(gotW.err).slice(0, 600));
         if (errs.length) badW.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotW.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotW.sv !== 13) badW.push('저장 버전 ' + gotW.sv);
+        if (gotW.sv !== SAVE_V) badW.push('저장 버전 ' + gotW.sv);
       } catch (e) { badW.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('무지개 호수 물속 친구(v1.41): 신비한 세계 물속 5종·현실 물속 그대로·빛 방울·호숫가 알림·도감 13종·그림', !badW.length, badW.length ? badW.join(' / ').slice(0, 1600) : JSON.stringify(gotW).slice(0, 420));
@@ -8586,7 +8770,7 @@ try {
         if (gotS.err) badS.push('오류 ' + String(gotS.err).slice(0, 600));
         if (errs.length) badS.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotS.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotS.sv !== 13) badS.push('저장 버전 ' + gotS.sv);
+        if (gotS.sv !== SAVE_V) badS.push('저장 버전 ' + gotS.sv);
       } catch (e) { badS.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('깊은 바다 세계(v1.42): 연못 소용돌이·바다 지도·바다 친구 8종·거품 마법·돌아오기·지역 이동·도감·그림', !badS.length, badS.length ? badS.join(' / ').slice(0, 1600) : JSON.stringify(gotS).slice(0, 420));
@@ -8638,7 +8822,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('캐나다 로키 산맥(v1.43): 지역·친구 13종·그림·가문비 숲·봉우리·오두막·캠프 사람·작은 구역 2곳·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -8782,7 +8966,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('북극 툰드라(v1.47): 지역·친구 13종·그림·덤불·눈·얼음 조각·빙하·연구소·이누크슈크·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -8834,7 +9018,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('갈라파고스 제도(v1.48): 지역·친구 13종·그림·선인장·팔로산토·맹그로브·먼 섬·연구소·울타리·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -8886,7 +9070,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('마다가스카르(v1.49): 지역·친구 13종·그림·바오바브 길·숲·가시나무·칭기·오두막·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -8938,7 +9122,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('보르네오(v1.50): 지역·친구 13종·그림·수액 나무·니파야자·키나발루산·롱하우스·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9009,7 +9193,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('서해 갯벌(v1.52): 지역·친구 13종·그림·곰솔·칠면초·데크 길·체험관·염전·섬·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9062,7 +9246,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('몽골 초원(v1.54): 지역·친구 14종·그림·낙엽송·자작나무·게르·어워·먼 산·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9115,7 +9299,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('제주도(v1.55): 지역·친구 13종·그림·숲·귤밭·돌담·유채꽃·해녀의 집·돌하르방·섬·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9168,7 +9352,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('에버글레이즈 습지(v1.56): 지역·친구 14종·그림·사이프러스 숲·맹그로브·야자·데크 길·레인저 사무소·에어보트·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9243,7 +9427,7 @@ try {
         gotL.ach = await P(() => ['lc1', 'lc3'].every(id => __dbg.ACH_BY ? !!__dbg.ACH_BY[id] : true));
         gotL.err = await P(() => __dbg.LC157.err); if (gotL.err) badL.push('오류 ' + String(gotL.err).slice(0, 600));
         if (errs.length) badL.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
-        gotL.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotL.sv !== 13) badL.push('저장 버전 ' + gotL.sv);
+        gotL.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotL.sv !== SAVE_V) badL.push('저장 버전 ' + gotL.sv);
       } catch (e) { badL.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('나비 한살이 관찰 상자(v1.57): 고르기·알·애벌레·잎 5장·번데기·나비·날려 보내기·사육장·시간 흐름·화면 4종', !badL.length, badL.length ? badL.join(' / ').slice(0, 1600) : JSON.stringify(gotL).slice(0, 420));
@@ -9332,7 +9516,7 @@ try {
         if (gotZ.img !== 8) badZ.push('그림 ' + gotZ.img + '/8');
         gotZ.err = await P(() => __dbg.LC158.err || __dbg.LC157.err); if (gotZ.err) badZ.push('오류 ' + String(gotZ.err).slice(0, 600));
         if (errs.length) badZ.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
-        gotZ.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotZ.sv !== 13) badZ.push('저장 버전 ' + gotZ.sv);
+        gotZ.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotZ.sv !== SAVE_V) badZ.push('저장 버전 ' + gotZ.sv);
       } catch (e) { badZ.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('장수풍뎅이·잠자리 한살이(v1.58): 고르기 4종·흙/물 그림·굼벵이·번데기방·수채·날개돋이(번데기 없음)·놓아주기·사육장·업적·화면 4종', !badZ.length, badZ.length ? badZ.join(' / ').slice(0, 1600) : JSON.stringify(gotZ).slice(0, 420));
@@ -9412,7 +9596,7 @@ try {
         if (gotL.img !== 4) badL.push('그림 ' + gotL.img + '/4');
         gotL.err = await P(() => __dbg.LAMP159.err); if (gotL.err) badL.push('오류 ' + String(gotL.err).slice(0, 600));
         if (errs.length) badL.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
-        gotL.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotL.sv !== 13) badL.push('저장 버전 ' + gotL.sv);
+        gotL.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v); if (gotL.sv !== SAVE_V) badL.push('저장 버전 ' + gotL.sv);
       } catch (e) { badL.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('밤 불빛 채집(v1.59): 장비점 구매·낮에는 못 펴기·가방 펴기·천과 등불·첫 손님 긴꼬리산누에나방·5마리까지·아침/멀어지면 접기·업적·화면 4종', !badL.length, badL.length ? badL.join(' / ').slice(0, 1600) : JSON.stringify(gotL).slice(0, 420));
@@ -9467,7 +9651,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('쓰촨 대나무 숲(v1.60): 지역·친구 15종·그림·대나무 숲·산 숲·참나무·판다 연구소·먹이 단·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9526,7 +9710,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('스위스 알프스(v1.61): 지역·친구 15종·그림·눈 덮인 산·가문비나무 숲·참나무·나무 산장·우유통 단·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9586,7 +9770,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('인도 정글(v1.62): 지역·친구 15종·그림·숲·참나무·관찰 망루·나무 수레·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9646,7 +9830,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('코스타리카 구름숲(v1.63): 지역·친구 15종·그림·이끼 숲·참나무·비 쉼터·꿀물 기둥·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9706,7 +9890,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('콩고 열대우림(v1.64): 지역·친구 15종·그림·빽빽한 숲·참나무·오두막·카누·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9766,7 +9950,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('하와이 화산섬(v1.65): 지역·친구 15종·그림·숲·참나무·하레 오두막·서핑보드 거치대·화산·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9826,7 +10010,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('파타고니아(v1.66): 지역·친구 15종·그림·숲·참나무·양털 창고·말 매는 난간·봉우리·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9886,7 +10070,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('뉴질랜드(v1.69): 지역·친구 15종·그림·고사리 숲·참나무·산장·카약 걸이·남알프스·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -9946,7 +10130,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('코모도 섬(v1.73): 지역·친구 12종·그림·나무·야자·참나무·레인저 초소·고깃배·섬·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));
@@ -10006,7 +10190,7 @@ try {
         if (gotK.err) badK.push('오류 ' + String(gotK.err).slice(0, 600));
         if (errs.length) badK.push('콘솔 오류 ' + errs.slice(0, 2).join(' / '));
         gotK.sv = await P(() => JSON.parse(localStorage.getItem('summer-catch-v1')).v);
-        if (gotK.sv !== 13) badK.push('저장 버전 ' + gotK.sv);
+        if (gotK.sv !== SAVE_V) badK.push('저장 버전 ' + gotK.sv);
       } catch (e) { badK.push(e.message.split('\n')[0]); }
       await ctx.close();
       check('홋카이도(v1.74): 지역·친구 12종·그림·숲·호숫가 나무·참나무·농장 창고·라벤더 꽃수레·화산·캠프 사람·작은 구역 2곳·보물·소리·도감', !badK.length, badK.length ? badK.join(' / ').slice(0, 1600) : JSON.stringify(gotK).slice(0, 420));

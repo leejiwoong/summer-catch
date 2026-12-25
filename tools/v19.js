@@ -41,10 +41,10 @@ const ZONES19={
       secrets:[[-50,-50,'코알라 낮잠 나무'],[30,56,'무지개 웅덩이']],gates:[{to:0,x:-58,z:-62}]}]};
 /* 감지 지도 단계: 반경·오차·탐지 종류(g 땅·나무 / w 물속 / s 하늘)·밤 탐지·이름 표시 */
 const DET19=[{r:0},
-  {r:55,noise:9,types:'g',c:800,s:20,d:'땅·나무 위 귀한 친구'},
-  {r:80,noise:6,types:'gw',c:900,s:25,d:'+ 물속 친구 · 반경 80m'},
-  {r:110,noise:3,types:'gws',night:1,c:1400,s:35,d:'+ 하늘 친구 · 밤에도 멀리 · 반경 110m'},
-  {r:150,noise:0,types:'gws',night:1,name:1,c:2200,s:50,d:'정확한 위치·이름 · 반경 150m'}];
+  {r:55,noise:9,types:'g',c:1200,s:20,d:'땅·나무 위 귀한 친구'},
+  {r:80,noise:6,types:'gw',c:1800,s:25,d:'+ 물속 친구 · 반경 80m'},
+  {r:110,noise:3,types:'gws',night:1,c:2600,s:35,d:'+ 하늘 친구 · 밤에도 멀리 · 반경 110m'},
+  {r:150,noise:0,types:'gws',night:1,name:1,c:4000,s:50,d:'정확한 위치·이름 · 반경 150m'}];
 /* ---- 저장 v7 ---- */
 (function v19Mig(){let z=save.zn;if(!z||typeof z!=='object'||Array.isArray(z))z=save.zn={};for(const k of['cur','seen','camps','sec'])if(!z[k]||typeof z[k]!=='object'||Array.isArray(z[k]))z[k]={};
   let d=save.det;if(!d||typeof d!=='object')d=save.det={lv:0};if(typeof d.lv!=='number')d.lv=0;if(save.gear&&save.gear.own&&save.gear.own.detector&&d.lv<1)d.lv=1;

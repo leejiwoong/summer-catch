@@ -254,7 +254,7 @@ const _tk15=tvKind;tvKind=function(sp){return sp.mode==='bird'?'fly':_tk15(sp);}
 const _pk15=puffKind;puffKind=function(sp){return sp.mode==='bird'?5:_pk15(sp);};
 const _sp15=showPreview;showPreview=function(sp,rare,size,spin){_sp15(sp,rare,size,spin);if(sp.mode==='bird'&&pvModel){pvModel.visible=false;pvR.render(pvS,pvC);}};
 const _to15=toolOf;toolOf=function(sp){return sp.mode==='bird'?{i:'🎯',t:'그물 발사기'}:_to15(sp);};
-QD.push({k:'bird',g:[1,2],t:g=>`하늘을 나는 친구 ${g}마리 잡기`,rw:{c:90,s:2}});
+QD.push({k:'bird',g:[1,2],t:g=>`하늘을 나는 친구 ${g}마리 잡기`,rw:{c:25,s:1}});
 /* ---- 하늘 조준: 그물 발사기를 꾹 누른 채 날고 있는 새를 바라보면 자동으로 따라가요 ---- */
 const b15RetTex=canvasTex(128,128,(g)=>{g.strokeStyle='#ff8a1a';g.lineWidth=9;g.beginPath();g.arc(64,64,50,0,6.283);g.stroke();g.lineWidth=7;
   [[64,2,64,24],[64,104,64,126],[2,64,24,64],[104,64,126,64]].forEach(a=>{g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(a[2],a[3]);g.stroke();});g.fillStyle='#ff8a1a';g.beginPath();g.arc(64,64,5,0,6.283);g.fill();});
