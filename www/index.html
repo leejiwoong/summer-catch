@@ -27956,7 +27956,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (max-width:560px){#travel .dh h2{font-size:23px}#trTop1171{order:3;flex-basis:100%}}
 @media (max-width:480px){#rGrid{grid-template-columns:1fr 1fr;gap:8px}#rGrid .rc h3{font-size:18px}#rGrid .rc p{font-size:12.5px;min-height:0}#rGrid .rc .big{font-size:15px;padding:10px 6px;min-height:48px}#rGrid .rc .tx{padding:8px 9px 10px;display:flex;flex-direction:column;flex:1}#rGrid .rc .tx .big{margin-top:auto}#rGrid .rc .lkBar1171{margin-top:auto}#rGrid .rc .lkBar1171+.big{margin-top:0}#rGrid .rc .art{height:70px}.rc .lkB1171,.rc .okB1171{font-size:12px;padding:2px 8px}.rc .lkP1171{font-size:13px}}
 /* 먹이 · 사육장 넓히기 */
-#bFeedSp1171{grid-column:1/-1;min-height:48px;padding:10px 12px;font-size:17px;background:#fff6dc;color:#7a5200;box-shadow:0 4px 0 #ecd9a4}
+/* 먹이 주기 · 특별 먹이 · 짝짓기를 한 줄에(줄을 늘리면 태블릿에서 놓아주기 버튼이 화면 밖으로 밀려요) */
+#pets .pact{grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:8px}
+.pact>#bFeed{order:1;padding-left:8px;padding-right:8px}.pact>#bFeedSp1171{order:2}.pact>#bBreed{order:3;padding-left:8px;padding-right:8px}
+#bFeedSp1171{min-width:64px;min-height:56px;padding:6px 10px;border-radius:18px;font:13px/1.25 'Jua',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap;background:#fff6dc;color:#7a5200;box-shadow:0 4px 0 #ecd9a4}
+#bFeedSp1171 b{font-weight:400;font-size:15px}
+@media (max-width:420px){#bFeedSp1171 i{display:none}}#bFeedSp1171 i{font-style:normal}
 #bFeedSp1171:disabled{background:var(--c-off-bg,#d9dfd6);color:var(--c-off-ink,#7a8a7e);box-shadow:none}
 .gi.pc1171 .tx small b{color:var(--leaf2)}
 /* 보호자 상점 */
@@ -28013,7 +28018,7 @@ $('#bTrStore1171').addEventListener('click',()=>{try{sfx('tap');}catch(e){}iapOp
 /* ================= 먹이 비용 ================= */
 const FEED1171={mode:'',pre:null,sp:false,n:0,free:0};
 const feedDur1171=()=>20*60e3*(1+0.25*((save.res&&save.res.feed)||0));
-$('.pact').insertAdjacentHTML('beforeend','<button class="big" id="bFeedSp1171">✨ 특별 먹이</button>');
+$('.pact').insertAdjacentHTML('beforeend','<button id="bFeedSp1171" aria-label="특별 먹이"><span>✨ 특별<i> 먹이</i></span><b></b></button>');
 /* 먹이 버튼을 누르는 순간(다른 처리보다 먼저): 코인이 있으면 🪙5를 내고, 모자라면 무료 기본 먹이로 바꿔요 */
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#bFeed');if(!b||!vvSp)return;
   const sp=FEED1171.sp;FEED1171.sp=false;const cost=sp?ECO1171.feedSp:ECO1171.feed;
@@ -28027,8 +28032,8 @@ $('#bFeed').addEventListener('click',()=>{const m=FEED1171.mode,L=FEED1171.pre;F
     persist();renderPets();}catch(e){err1171(e);}});
 $('#bFeedSp1171').addEventListener('click',()=>{if(!vvSp||save.coins<ECO1171.feedSp)return;FEED1171.sp=true;$('#bFeed').click();});
 function feedUI1171(){try{const b=$('#bFeed'),s=$('#bFeedSp1171');if(!b||!s||!vvSp)return;const food=FOOD[vvSp.food]?FOOD[vvSp.food][0]:'먹이';
-  b.textContent=save.coins>=ECO1171.feed?`먹이 주기 (${food}) 🪙${ECO1171.feed}`:`기본 먹이 주기 (무료)`;
-  s.textContent=`✨ 특별 먹이 🪙${ECO1171.feedSp}`;s.disabled=save.coins<ECO1171.feedSp;s.title=s.disabled?'코인이 모자라요':'';}catch(e){err1171(e);}}
+  b.textContent=save.coins>=ECO1171.feed?`먹이 주기 (${food} 🪙${ECO1171.feed})`:`기본 먹이 주기 (무료)`;
+  s.querySelector('b').textContent=`🪙${ECO1171.feedSp}`;s.setAttribute('aria-label',`특별 먹이 코인 ${ECO1171.feedSp}`);s.disabled=save.coins<ECO1171.feedSp;s.title=s.disabled?'코인이 모자라요':'특별 먹이: 오래 배부르고 더 좋아해요';}catch(e){err1171(e);}}
 {const _rp=renderPets;renderPets=function(){const r=_rp.apply(this,arguments);feedUI1171();return r;};}
 
 /* ================= 사육장 넓히기 (10칸마다 값이 🪙1,000씩 올라요) ================= */
