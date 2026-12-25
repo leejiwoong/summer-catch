@@ -7993,7 +7993,7 @@ try {
           const b = document.querySelector('#sBody button[data-bino134b]'); const t = b ? b.textContent : ''; const c0 = s.coins; b && b.click();
           const b2 = document.querySelector('#sBody button[data-bino134b]'); const t2 = b2 ? b2.textContent : ''; b2 && b2.click();
           const own = document.querySelector('#sBody .bino134 .eqb'); return { t, t2, lv: __dbg.binoLv134(), dc: c0 - s.coins, own: !!own, saved: JSON.parse(localStorage.getItem('summer-catch-v1')).gear.own }; });
-        if (!/600/.test(gotB.shop.t) || !/2,400/.test(gotB.shop.t2) || gotB.shop.lv !== 2 || gotB.shop.dc !== 3000 || !gotB.shop.own || !gotB.shop.saved.bino || !gotB.shop.saved.bino2) badB.push('장비점 구매 ' + JSON.stringify(gotB.shop));
+        if (!/900/.test(gotB.shop.t) || !/3,600/.test(gotB.shop.t2) || gotB.shop.lv !== 2 || gotB.shop.dc !== 4500 || !gotB.shop.own || !gotB.shop.saved.bino || !gotB.shop.saved.bino2) badB.push('장비점 구매 ' + JSON.stringify(gotB.shop));
         await closeOv();
         // 가방 → 보기
         gotB.on = await P(() => { document.querySelector('#bBag').click(); const b = document.querySelector('#bagP button[data-bino134]'); const ok = !!b; b && b.click();
