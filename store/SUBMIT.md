@@ -201,12 +201,15 @@ Play Console → 정책 → 앱 콘텐츠의 항목 순서예요. 초안이니 C
 
 ## 7. 빌드에서 확인한 것
 
+v1.172.0 `store-api36` 빌드(build.447, 2026-12-26)에서 확인했어요.
+
 | 확인 | 결과 |
 |-|-|
-| v1.172.0 `store-api36` 빌드 권한 | 결과 보고(스레드)와 `IAP.md` 2장에 적어요 |
-| 광고 ID(`AD_ID`)·위치 권한 | 없음이어야 해요 |
-| 서명 없는 상태의 AAB 만들기 연습 | CI가 버리는 임시 키로 `bundleRelease`를 돌려 AAB가 만들어지는지만 확인하고, 결과물은 올리지 않아요 |
-| 서명된 AAB | Secrets가 들어오면 자동. 인증서 SHA-256 지문을 Actions 요약에 보여 줘요(Play Console의 업로드 키 지문과 비교용) |
+| 스모크 20부 | main·store-api36 모두 통과 |
+| 앱 권한 | INTERNET, ACCESS_NETWORK_STATE, VIBRATE, BILLING, READ_EXTERNAL_STORAGE(안드로이드 12 이하만), WRITE_EXTERNAL_STORAGE(안드로이드 10 이하만) |
+| 광고 ID(`AD_ID`)·위치·연락처·마이크·카메라 권한 | 없음. 빌드마다 자동으로 검사하고, 들어 있으면 빌드가 멈춰요 |
+| AAB 만들기 연습(버리는 임시 키) | `bundleRelease` 성공, 서명 확인 `jar verified`, 약 57.2MB. 결과물은 지우고 올리지 않아요 |
+| 서명된 AAB | 아직 없음. Secrets 4개가 들어오면 다음 빌드부터 자동으로 Releases에 붙고, 인증서 SHA-256 지문을 Actions 요약에 보여 줘요(Play Console의 업로드 키 지문과 비교용) |
 
 ## 8. Claude가 할 수 없는 것
 
