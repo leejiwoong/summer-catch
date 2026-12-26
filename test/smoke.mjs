@@ -384,6 +384,7 @@ try {
       const co = [];
       for (const [w, h] of [[800, 360], [640, 360], [915, 412], [1280, 720], [390, 844]]) {
         await page.setViewportSize({ width: w, height: h }); await sleep(450);
+        await P(() => Promise.race([Promise.all(document.querySelector('#coach').getAnimations().map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 3000))])); await sleep(150);
         co.push(await P(() => { const c = document.querySelector('#coach'), r = c.getBoundingClientRect(); return { s: innerWidth + 'x' + innerHeight, on: c.classList.contains('on'), in: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width >= 200, bad: __dbg.hudAudit1220().bad.filter(b => /coach|cSkip/.test(b)) }; }));
       }
       check('v1.172 첫 실행 도우미 상자: 화면비 5종(800×360·640×360·915×412·1280×720·세로 390×844)에서 버튼과 안 겹치고 화면 안', co.every(c => c.on && c.in && !c.bad.length), JSON.stringify(co.filter(c => !(c.on && c.in && !c.bad.length))).slice(0, 400));

@@ -35,7 +35,7 @@ function gfxAudit1172(){const q=gx1172(),o={reg:REG.id,runway:0,gap:0,under:0,sl
   }catch(e){o.err=String(e&&e.message||e);}
   return o;}
 {const st=document.createElement('style');st.id='st1172';
-  st.textContent='@keyframes cpop1172{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}'
+  st.textContent='@keyframes cpop1172{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
    +'body #coach{width:min(44vw,420px)}'
    +'@media (orientation:landscape) and (max-width:860px){body #coach{left:calc(162px + var(--safe-area-inset-left,env(safe-area-inset-left)));right:calc(226px + var(--safe-area-inset-right,env(safe-area-inset-right)));width:auto;transform:none}body #coach.on{animation:cpop1172 .25s ease-out}}'
    +'@media (orientation:portrait),(max-width:560px){body #coach{left:calc(12px + var(--safe-area-inset-left,env(safe-area-inset-left)));right:auto;transform:none;width:calc(100vw - 104px);max-width:440px;bottom:calc(196px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}body #coach.on{animation:cpop1172 .25s ease-out}}';

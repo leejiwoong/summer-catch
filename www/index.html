@@ -1228,7 +1228,7 @@ function buildArtWorld(pick,clear){const c=AW[REG.id]||AW[REG.terrain]||AW.savan
     for(const kd of kinds)if(clump(kd[0])){if(ok.length){kd[0]=ok[ok.length-1];kd[1]=8;kd[2]=Math.min(kd[2],0.24);}else kd[1]=0;q.swap++;}
     if(REG.id==='desert'){kinds[0][1]=6;kinds[0][3]=1;}}
   for(const [k,n,sz,roll] of kinds)for(let i=0;i<n;i++){const sp=new T.Sprite(artMat(k,{soft:true}));const a=artAsp(k),h=sz*R(0.8,1.3);sp.scale.set(h*a,h,1);
-    sp.position.set(player.x+R(-20,20),heightAt(player.x,player.z)+R(0.5,4),player.z+R(-20,20));sp.userData={ph:R(0,6.28),sp:R(0.7,1.3),h0:h};if(roll){sp.userData.roll=1;gx1172().roll++;}world.add(sp);windP.push(sp);}
+    sp.position.set(player.x+R(-20,20),heightAt(player.x,player.z)+R(0.5,4),player.z+R(-20,20));sp.userData={ph:R(0,6.28),sp:R(0.7,1.3),h0:h};if(roll){sp.userData.roll=1;sp.position.y=heightAt(sp.position.x,sp.position.z)+h*0.5;gx1172().roll++;}world.add(sp);windP.push(sp);}
 }
 function artUpdate(dt){
   if(!windP.length&&!artSprites.length)return;
@@ -1237,8 +1237,8 @@ function artUpdate(dt){
   for(const p of windP){const u=p.userData,q=p.position;
     q.x+=(wx*u.sp+Math.sin(now*1.7+u.ph)*0.5)*dt;q.z+=(wz*u.sp+Math.cos(now*1.3+u.ph)*0.4)*dt;q.y+=Math.sin(now*2.1+u.ph)*0.35*dt-0.12*dt;
     p.material.rotation=u.roll?-now*2.4:0;const g=heightAt(q.x,q.z);
-    if(u.roll)q.y=g+u.h0*0.5+Math.abs(Math.sin(now*3.1+u.ph))*0.22;/* v1.172 회전초: 통통 튀며 땅 위를 굴러요 */
     if(q.y<g+0.15||Math.hypot(q.x-player.x,q.z-player.z)>24){const a=Math.atan2(-wz,-wx)+R(-1.1,1.1),r=R(12,22);q.set(player.x+Math.cos(a)*r,0,player.z+Math.sin(a)*r);q.y=heightAt(q.x,q.z)+R(1,4.5);}
+    if(u.roll)q.y=heightAt(q.x,q.z)+u.h0*0.5+Math.abs(Math.sin(now*3.1+u.ph))*0.22;/* v1.172 회전초: 통통 튀며 땅 위를 굴러요(다시 놓일 때도 바로 땅 위) */
     p.visible=nf<0.6;}
 }
 
@@ -28336,7 +28336,7 @@ function gfxAudit1172(){const q=gx1172(),o={reg:REG.id,runway:0,gap:0,under:0,sl
   }catch(e){o.err=String(e&&e.message||e);}
   return o;}
 {const st=document.createElement('style');st.id='st1172';
-  st.textContent='@keyframes cpop1172{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}'
+  st.textContent='@keyframes cpop1172{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
    +'body #coach{width:min(44vw,420px)}'
    +'@media (orientation:landscape) and (max-width:860px){body #coach{left:calc(162px + var(--safe-area-inset-left,env(safe-area-inset-left)));right:calc(226px + var(--safe-area-inset-right,env(safe-area-inset-right)));width:auto;transform:none}body #coach.on{animation:cpop1172 .25s ease-out}}'
    +'@media (orientation:portrait),(max-width:560px){body #coach{left:calc(12px + var(--safe-area-inset-left,env(safe-area-inset-left)));right:auto;transform:none;width:calc(100vw - 104px);max-width:440px;bottom:calc(196px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}body #coach.on{animation:cpop1172 .25s ease-out}}';
