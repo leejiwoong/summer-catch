@@ -96,17 +96,63 @@ jobs:
           # QR용 고정 이름 (releases/latest/download/summer-catch.apk 가 항상 최신을 가리킴)
           cp android/app/build/outputs/apk/debug/app-debug.apk summer-catch.apk
 
-      - name: 스토어용 AAB 빌드 (정식 서명키가 Secrets에 있을 때만)
+      - name: 스토어용 AAB 빌드 (업로드 키가 Secrets에 있을 때만)
         if: env.HAS_KS == 'true'
         working-directory: android
         env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           SC_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SC_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           SC_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/upload.keystore"
-          SC_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore" ./gradlew bundleRelease --no-daemon --stacktrace
-          cp app/build/outputs/bundle/release/app-release.aab "../summer-catch-${{ steps.ver.outputs.tag }}.aab"
+          # 비밀값은 환경 변수로만 받아요(명령 줄·로그에 쓰지 않아요). 키 파일은 러너 임시 폴더에만 두고 끝나면 지워요.
+          KS="$RUNNER_TEMP/upload.keystore"
+          printf '%s' "$KS_B64" | tr -d '[:space:]' | base64 -d > "$KS"
+          if ! keytool -list -keystore "$KS" -storepass "$SC_KEYSTORE_PASSWORD" -alias "$SC_KEY_ALIAS" >/dev/null 2>&1; then
+            rm -f "$KS"
+            echo "::error::업로드 키를 열 수 없어요. Secrets 4개(ANDROID_KEYSTORE_B64·ANDROID_KEYSTORE_PASSWORD·ANDROID_KEY_ALIAS·ANDROID_KEY_PASSWORD)를 다시 확인해 주세요"; exit 1
+          fi
+          SC_KEYSTORE_FILE="$KS" ./gradlew bundleRelease --no-daemon --stacktrace
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" > "$RUNNER_TEMP/verify.txt" 2>&1 || true
+          if ! grep -q "jar verified" "$RUNNER_TEMP/verify.txt"; then rm -f "$KS"; echo "::error::AAB 서명 확인에 실패했어요"; exit 1; fi
+          # 인증서 지문은 공개 정보예요. Play Console → 앱 무결성 → 업로드 키 인증서의 SHA-256과 같아야 해요.
+          FP=$(keytool -list -v -keystore "$KS" -storepass "$SC_KEYSTORE_PASSWORD" -alias "$SC_KEY_ALIAS" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+          rm -f "$KS"
+          OUT="summer-catch-${{ steps.ver.outputs.tag }}.aab"
+          cp "$AAB" "../$OUT"
+          {
+            echo "### 서명된 AAB"
+            echo ""
+            echo "- 파일: `$OUT` ($(stat -c %s "$AAB") 바이트)"
+            echo "- versionCode: ${{ github.run_number }}"
+            echo "- 서명 확인: jar verified"
+            echo "- 업로드 키 인증서 SHA-256: `$FP`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: AAB 만들기 연습 (업로드 키가 아직 없을 때, 버리는 임시 키로 만들어만 보고 올리지 않아요)
+        if: env.HAS_KS != 'true' && env.IS_MAIN != 'true'
+        working-directory: android
+        run: |
+          PW=$(openssl rand -hex 16)
+          echo "::add-mask::$PW"
+          KS="$RUNNER_TEMP/dry-run.keystore"
+          keytool -genkeypair -keystore "$KS" -storepass "$PW" -keypass "$PW" -alias dryrun -keyalg RSA -keysize 2048 -validity 2 -dname "CN=dry-run" >/dev/null 2>&1
+          SC_KEYSTORE_FILE="$KS" SC_KEYSTORE_PASSWORD="$PW" SC_KEY_ALIAS=dryrun SC_KEY_PASSWORD="$PW" ./gradlew bundleRelease --no-daemon --stacktrace
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" > "$RUNNER_TEMP/verify.txt" 2>&1 || true
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt" || { echo "::error::AAB 만들기 연습: 서명 확인 실패"; exit 1; }
+          SIZE=$(stat -c %s "$AAB")
+          # 임시 키로 서명한 AAB는 Play에 올릴 수 없어요. 섞여 올라가지 않게 바로 지워요.
+          rm -f "$AAB" "$KS"
+          {
+            echo "### AAB 만들기 연습 (임시 키)"
+            echo ""
+            echo "- bundleRelease 성공, 서명 확인: jar verified, 크기 $SIZE 바이트"
+            echo "- 이 AAB는 지웠어요. 업로드 키를 Secrets에 넣으면 다음 빌드부터 진짜 AAB가 Releases에 붙어요 (store/SIGNING.md)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Releases에 올리기
         uses: softprops/action-gh-release@v2
