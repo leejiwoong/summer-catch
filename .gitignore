@@ -10,3 +10,11 @@ test/out/
 *upload*.keystore
 key.txt
 *.aab
+
+# 테스터 명단(이메일)은 올리지 않아요. 양식만 예외 (store/TESTERS.md 3장)
+store/testers.csv
+store/testers-*.csv
+!store/testers-template.csv
+
+# 처리방침 웹 페이지 결과물 (tools/privacy-html.cjs)
+_site/
