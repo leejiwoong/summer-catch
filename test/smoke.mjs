@@ -2621,7 +2621,8 @@ try {
           await page.waitForFunction(() => /bite/.test(__dbg.bobInfo1116().cls), null, { timeout: 10000, polling: 100 }).catch(() => {});
           // 쑥으로 바뀐 그 화면에는 찌가 아직 기다림 자리라 다음 화면들을 기다려요(느린 화면 대비)
           await page.waitForFunction(() => __dbg.bobInfo1116().dy < -0.06, null, { timeout: 10000, polling: 100 }).catch(() => {});
-          const b = await P(() => __dbg.bobInfo1116()); bInfo.b = { tag: b.tag, near: b.near, dy: b.dy, s: b.s };
+          // 쑥 들어간 찌는 위아래로 흔들려요(-0.08~-0.02 × 배율). 한 순간만 재면 꼭대기에 걸릴 때가 있어(v1.172 CI main #446·store #447: 360x640에서 -0.051), 1초 동안 가장 깊이 들어간 값을 봐요
+          const b = await P(async () => { let m = null; for (let i = 0; i < 12; i++) { const x = __dbg.bobInfo1116(); if (!m || x.dy < m.dy) m = x; await new Promise(r => setTimeout(r, 80)); } return m; }); bInfo.b = { tag: b.tag, near: b.near, dy: b.dy, s: b.s };
           if (b.cls !== 'on bite' || !(b.near || /쑥/.test(b.tag))) bBad.push('쑥 고리 ' + JSON.stringify(b));
           if (!(b.dy < -0.06)) bBad.push('쑥 들어감이 작음 ' + JSON.stringify(b));
           if (b.ring && (b.ring[1] < 0 || b.ring[3] > vp.height)) bBad.push('고리 화면 밖 ' + JSON.stringify(b));
