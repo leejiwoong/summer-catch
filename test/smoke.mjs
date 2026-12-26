@@ -370,6 +370,42 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1c) v1.172 그래픽 최종 점검 ----------
+  // 활주로가 땅 높이를 따라가는지(뜨거나 묻히지 않음) · 풀포기 그림이 하늘을 날지 않는지 · 회전초가 땅 위를 구르는지 · 먼 구름띠가 부드러운 그림인지 · 첫 실행 도우미 상자가 버튼과 안 겹치는지
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => !!document.querySelector('#coach.on'), null, { timeout: 20000 }).catch(() => {});
+      await sleep(600);
+      const co = [];
+      for (const [w, h] of [[800, 360], [640, 360], [915, 412], [1280, 720], [390, 844]]) {
+        await page.setViewportSize({ width: w, height: h }); await sleep(450);
+        await P(() => Promise.race([Promise.all(document.querySelector('#coach').getAnimations().map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 3000))])); await sleep(150);
+        co.push(await P(() => { const c = document.querySelector('#coach'), r = c.getBoundingClientRect(); return { s: innerWidth + 'x' + innerHeight, on: c.classList.contains('on'), in: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width >= 200, bad: __dbg.hudAudit1220().bad.filter(b => /coach|cSkip/.test(b)) }; }));
+      }
+      check('v1.172 첫 실행 도우미 상자: 화면비 5종(800×360·640×360·915×412·1280×720·세로 390×844)에서 버튼과 안 겹치고 화면 안', co.every(c => c.on && c.in && !c.bad.length), JSON.stringify(co.filter(c => !(c.on && c.in && !c.bad.length))).slice(0, 400));
+      await page.setViewportSize({ width: 800, height: 360 }); await sleep(300);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')));
+      const G = {};
+      for (const reg of ['korea', 'desert', 'savanna', 'borneo', 'costarica', 'congo', 'hawaii', 'hokkaido', 'mudflat', 'ocean']) {
+        G[reg] = await P(async reg => { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); return __dbg.gfxAudit1172(); }, reg);
+      }
+      const L = Object.values(G);
+      check('v1.172 활주로: 10개 지역에서 땅 높이를 따라가요(틈 2cm 이하 · 땅 밑 꼭짓점 0)', L.every(g => g.runway === 1 && g.gap <= 0.02 && g.under === 0) && G.desert.slope[1] > 1 && G.savanna.slope[0] < -0.3, JSON.stringify(L.map(g => [g.reg, g.runway, g.gap, g.under, g.slope])).slice(0, 400));
+      check('v1.172 바람 입자: 풀포기 그림이 하늘을 날지 않아요(홋카이도·갯벌·하와이는 잎·씨앗으로 바뀜)', L.every(g => g.clump === 0 && g.wind >= 20) && G.hokkaido.swap >= 1 && G.mudflat.swap >= 1 && G.hawaii.swap >= 1 && G.korea.swap === 0, JSON.stringify(L.map(g => [g.reg, g.wind, g.clump, g.swap])).slice(0, 400));
+      check('v1.172 사막 회전초: 땅 위를 굴러요(높이 1.2m 이하)', G.desert.roll >= 3 && G.desert.high === 0 && G.korea.roll === 0, JSON.stringify([G.desert.roll, G.desert.high]));
+      check('v1.172 먼 구름띠·물안개·화산 연기: 부드러운 그림으로(보르네오·코스타리카·콩고·하와이)', G.borneo.mist >= 5 && G.costarica.mist >= 15 && G.congo.mist >= 10 && G.hawaii.mist >= 8 && G.korea.mist === 0, JSON.stringify(L.map(g => [g.reg, g.mist])).slice(0, 300));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.172 그래픽 최종 점검: 오류 0', !e.length && L.every(g => !g.err), e.slice(0, 4).join(' / ') + (L.find(g => g.err) || {}).err || '');
+    } catch (x) { check('v1.172 그래픽 최종 점검: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

@@ -1223,8 +1223,12 @@ function buildArtWorld(pick,clear){const c=AW[REG.id]||AW[REG.terrain]||AW.savan
   for(const m of pick(W.ZS.meadow,c.nr)){if(!clear(m.p.x,m.p.z))continue;artSprite('rock',R(c.rock[0],c.rock[1]),m.p.x,m.p.y-0.15,m.p.z);}
   // 바람에 날리는 것들
   const kinds=[['wind_a',14,c.wz[0]],['wind_b',10,c.wz[1]],['wind_c',12,c.wz[2]]];
-  for(const [k,n,sz] of kinds)for(let i=0;i<n;i++){const sp=new T.Sprite(artMat(k,{soft:true}));const a=artAsp(k),h=sz*R(0.8,1.3);sp.scale.set(h*a,h,1);
-    sp.position.set(player.x+R(-20,20),heightAt(player.x,player.z)+R(0.5,4),player.z+R(-20,20));sp.userData={ph:R(0,6.28),sp:R(0.7,1.3),h0:h};world.add(sp);windP.push(sp);}
+  /* v1.172: 풀포기 그림(가로세로 2.306)이 바람 입자로 하늘을 날던 지역은 꽃잎·씨앗 그림으로 바꾸고 수를 줄여요(14 → 8). 사막 회전초는 땅 위를 굴러요 */
+  {const q=gx1172(),clump=k=>Math.abs(artAsp(k)-2.306)<0.02,ok=kinds.map(k=>k[0]).filter(k=>!clump(k));q.swap=0;q.roll=0;
+    for(const kd of kinds)if(clump(kd[0])){if(ok.length){kd[0]=ok[ok.length-1];kd[1]=8;kd[2]=Math.min(kd[2],0.24);}else kd[1]=0;q.swap++;}
+    if(REG.id==='desert'){kinds[0][1]=6;kinds[0][3]=1;}}
+  for(const [k,n,sz,roll] of kinds)for(let i=0;i<n;i++){const sp=new T.Sprite(artMat(k,{soft:true}));const a=artAsp(k),h=sz*R(0.8,1.3);sp.scale.set(h*a,h,1);
+    sp.position.set(player.x+R(-20,20),heightAt(player.x,player.z)+R(0.5,4),player.z+R(-20,20));sp.userData={ph:R(0,6.28),sp:R(0.7,1.3),h0:h};if(roll){sp.userData.roll=1;sp.position.y=heightAt(sp.position.x,sp.position.z)+h*0.5;gx1172().roll++;}world.add(sp);windP.push(sp);}
 }
 function artUpdate(dt){
   if(!windP.length&&!artSprites.length)return;
@@ -1232,8 +1236,9 @@ function artUpdate(dt){
   const gust=0.6+0.4*Math.sin(now*0.35)+0.25*Math.sin(now*1.3),wx=1.7*gust,wz=0.7*gust;
   for(const p of windP){const u=p.userData,q=p.position;
     q.x+=(wx*u.sp+Math.sin(now*1.7+u.ph)*0.5)*dt;q.z+=(wz*u.sp+Math.cos(now*1.3+u.ph)*0.4)*dt;q.y+=Math.sin(now*2.1+u.ph)*0.35*dt-0.12*dt;
-    p.material.rotation=0;const g=heightAt(q.x,q.z);
+    p.material.rotation=u.roll?-now*2.4:0;const g=heightAt(q.x,q.z);
     if(q.y<g+0.15||Math.hypot(q.x-player.x,q.z-player.z)>24){const a=Math.atan2(-wz,-wx)+R(-1.1,1.1),r=R(12,22);q.set(player.x+Math.cos(a)*r,0,player.z+Math.sin(a)*r);q.y=heightAt(q.x,q.z)+R(1,4.5);}
+    if(u.roll)q.y=heightAt(q.x,q.z)+u.h0*0.5+Math.abs(Math.sin(now*3.1+u.ph))*0.22;/* v1.172 회전초: 통통 튀며 땅 위를 굴러요(다시 놓일 때도 바로 땅 위) */
     p.visible=nf<0.6;}
 }
 
@@ -4218,7 +4223,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.171.0';
+const APP_VER='1.172.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -4630,13 +4635,18 @@ function propTank(x,z){const y=heightAt(x,z),g=new T.Group();g.position.set(x,y,
   world.add(g);}
 function propPillar(x,z,hh,i){const y=heightAt(x,z),sy=hh/1.3;const m=addM(world,rockGeo(i%3,true,false),pmat('rock_sandstone',()=>mStd({map:ptex('sandstone'),vertexColors:true,roughness:0.93})),x,y+0.35*sy,z,0,R(0,6),0);m.scale.set(0.42,sy,0.42);}/* ---- 활주로 · 바람자루 · 비행기 ---- */
 function propRunway(x,y,z,ry){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;
-  addM(g,uvs(new T.BoxGeometry(5,0.06,24),1.6,8),pmat('asph',()=>mStd({map:ptex('asphalt'),roughness:0.95,color:0xbcbcbc})),0,0.02,-4).castShadow=false;
-  const pm=pmat('paint',()=>mStd({color:0xf2f2ee,roughness:0.7}));
-  for(let k=-3;k<=3;k++)addM(g,new T.BoxGeometry(0.22,0.02,1.4),pm,0,0.06,-4+k*2.8).castShadow=false;
-  for(const zz of[-15.2,7.2])for(let i=0;i<6;i++)addM(g,new T.BoxGeometry(0.28,0.02,1.4),pm,-1.9+i*0.76,0.06,zz).castShadow=false;
-  const lm=pmat('rwLight',()=>new T.MeshBasicMaterial({color:0xffe9a0})),lg=new T.SphereGeometry(0.06,6,4);for(let k=0;k<7;k++)for(const sx of[-2.6,2.6])addM(g,lg,lm,sx,0.08,-15+k*3.7).castShadow=false;
-  const px=4,pz=2;addM(g,new T.CylinderGeometry(0.04,0.05,3.2,6),MMET(),px,1.6,pz);
-  const sock=new T.Group();sock.position.set(px,3.05,pz);g.add(sock);const sg=new T.ConeGeometry(0.22,1.2,12,4,true);sg.rotateX(-Math.PI/2);sg.translate(0,0,-0.6);
+  /* v1.172: 납작한 판이 비탈에서 떠 보이거나 땅에 묻히던 것 → 아스팔트·흰 줄·등불·바람 자루가 땅 높이를 따라가요 */
+  const cs1172=Math.cos(ry),sn1172=Math.sin(ry),gy=(lx,lz)=>heightAt(x+lx*cs1172+lz*sn1172,z-lx*sn1172+lz*cs1172)-y;
+  const drape=(w,l,cx,cz,up,sw,sl)=>{const ge=new T.PlaneGeometry(w,l,sw,sl);ge.rotateX(-Math.PI/2);const p=ge.attributes.position;for(let i=0;i<p.count;i++){const lx=p.getX(i)+cx,lz=p.getZ(i)+cz;p.setXYZ(i,lx,gy(lx,lz)+up,lz);}ge.computeVertexNormals();return ge;};
+  const lay=(ge,mat,ro)=>{const m=new T.Mesh(ge,mat);m.receiveShadow=true;m.castShadow=false;m.renderOrder=ro;g.add(m);return m;};
+  lay(uvs(drape(5,24,0,-4,0.07,6,30),1.6,8),pmat('asph1172',()=>mStd({map:ptex('asphalt'),roughness:0.95,color:0xbcbcbc,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})),0).name='rwAsph1172';
+  const pm=pmat('paint1172',()=>mStd({color:0xf2f2ee,roughness:0.7,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+  for(let k=-3;k<=3;k++)lay(drape(0.22,1.4,0,-4+k*2.8,0.09,1,2),pm,1);
+  for(const zz of[-15.2,7.2])for(let i=0;i<6;i++)lay(drape(0.28,1.4,-1.9+i*0.76,zz,0.09,1,2),pm,1);
+  const lm=pmat('rwLight',()=>new T.MeshBasicMaterial({color:0xffe9a0})),lg=new T.SphereGeometry(0.06,6,4);for(let k=0;k<7;k++)for(const sx of[-2.6,2.6]){const lz=-15+k*3.7;addM(g,lg,lm,sx,gy(sx,lz)+0.1,lz).castShadow=false;}
+  const px=4,pz=2,py1172=gy(px,pz);addM(g,new T.CylinderGeometry(0.04,0.05,3.2,6),MMET(),px,py1172+1.6,pz);
+  {let mn=9,mx=-9;for(let lz=-16;lz<=8;lz+=1)for(const lx of[-2.5,0,2.5]){const h=gy(lx,lz);if(h<mn)mn=h;if(h>mx)mx=h;}const q=gx1172();q.runway++;q.slope=[+mn.toFixed(2),+mx.toFixed(2)];}
+  const sock=new T.Group();sock.position.set(px,py1172+3.05,pz);g.add(sock);const sg=new T.ConeGeometry(0.22,1.2,12,4,true);sg.rotateX(-Math.PI/2);sg.translate(0,0,-0.6);
   const st=canvasTex(16,64,(c)=>{for(let i=0;i<5;i++){c.fillStyle=i%2?'#ffffff':'#ff6a1a';c.fillRect(0,i*12.8,16,12.8);}});
   addM(sock,sg,pmat('sock',()=>mStd({map:st,roughness:0.9,side:T.DoubleSide})),0,0,0);
   PROPA.push((dt,t)=>{sock.rotation.y=0.8+Math.sin(t*0.4)*0.35;sock.rotation.x=0.25+Math.sin(t*1.7)*0.08*(WX.id==='rain'?2:1);});
@@ -11768,7 +11778,7 @@ function bnKinabalu150(mb){
   try{const cx=-40,cz=-165;
     mb.put('flat',new T.ConeGeometry(1,1,7),new T.Color().setHSL(0.3,0.35,0.26),[cx,8,cz],[70,34,46]);
     for(let k=0;k<7;k++){const hh=R(14,26);mb.put('flat',new T.ConeGeometry(1,1,5),new T.Color().setHSL(0.6,0.05,R(0.42,0.52)),[cx+R(-16,16),26+hh/2,cz+R(-8,8)],[R(4,7),hh,R(4,7)],[0,R(0,3),0]);}
-    for(let k=0;k<5;k++)mb.put('flat',GEO.sph,0xf4f8f8,[cx+R(-40,40),R(28,34),cz+R(18,30)],[R(10,16),2.2,R(5,8)]);
+    for(let k=0;k<7;k++)mist1172(cx+R(-44,44),R(27,34),cz+R(18,30),R(34,52),R(9,13),0.9);/* v1.172 */
     for(let i=0;i<14;i++){const a=R(0,6.283),r=R(130,170);if(Math.sin(a)<-0.6&&Math.abs(Math.cos(a))<0.5)continue;mb.put('flat',GEO.sph,new T.Color().setHSL(0.3,0.4,R(0.2,0.28)),[Math.cos(a)*r,-4,Math.sin(a)*r],[R(20,30),R(10,16),R(16,24)]);}
     BN150.kina=1;}catch(e){err150(e);}
 }
@@ -12965,7 +12975,7 @@ function crHorizon163(mb){
       mb.put('flat',GEO.sph,new T.Color().setHSL(R(0.3,0.38),0.22,R(0.3,0.36)),[px,-3,pz],[rr,hh,rr*0.85],[0,R(0,3),0]);
       CR163.horizon++;}
     for(let i=0;i<22;i++){const a=i/22*6.283+R(-0.1,0.1),r=R(115,150);
-      mb.put('flat',GEO.sph,0xeef2f0,[Math.cos(a)*r,R(14,24),Math.sin(a)*r],[R(18,30),R(2.5,4),R(10,16)],[0,a,0]);}
+      mist1172(Math.cos(a)*r,R(14,24),Math.sin(a)*r,R(52,84),R(11,17),0.88);/* v1.172 */}
   }catch(e){err163(e);}
 }
 /* 작은 구역 */
@@ -13048,7 +13058,7 @@ function cgHorizon164(mb){
       mb.put('flat',GEO.sph,new T.Color().setHSL(R(0.27,0.33),0.32,R(0.2,0.27)),[px,-3,pz],[R(30,46),R(9,18),R(26,40)],[0,R(0,3),0]);
       CG164.horizon++;}
     for(let i=0;i<16;i++){const a=i/16*6.283+R(-0.1,0.1),r=R(110,140);
-      mb.put('flat',GEO.sph,0xe4ece6,[Math.cos(a)*r,R(5,9),Math.sin(a)*r],[R(20,32),R(1.5,2.5),R(10,16)],[0,a,0]);}
+      mist1172(Math.cos(a)*r,R(5,9),Math.sin(a)*r,R(56,88),R(8,12),0.7);/* v1.172 */}
   }catch(e){err164(e);}
 }
 /* 작은 구역 */
@@ -13129,7 +13139,7 @@ function hwHorizon165(mb){
     mb.put('flat',new T.ConeGeometry(80,62,28,1,true),0x5a4a44,[vx,24,vz],[1,1,1]);
     mb.put('flat',new T.ConeGeometry(30,10,20,1,true),0x3a2e2a,[vx,58,vz],[1,1,1]);
     mb.put('flat',GEO.sph,0xf08a2a,[vx,60,vz],[6,1.2,6]);
-    for(let i=0;i<10;i++)mb.put('flat',GEO.sph,0xe8e8ec,[vx+i*5+R(-2,2),64+i*5,vz+i*1.5],[7+i*1.6,4+i*0.8,7+i*1.6]);
+    for(let i=0;i<10;i++)mist1172(vx+i*5+R(-2,2),64+i*5,vz+i*1.5,(7+i*1.6)*3.2,(4+i*0.8)*3.4,0.86-i*0.04,1);/* v1.172 */
     HW165.volcano=1;
     for(let i=0;i<40;i++){const a=i/40*6.283+R(-0.05,0.05),r=R(130,175),px=Math.cos(a)*r,pz=Math.sin(a)*r;if(Math.hypot(px-vx,pz-vz)<70)continue;
       mb.put('flat',GEO.sph,new T.Color().setHSL(R(0.26,0.32),0.35,R(0.24,0.32)),[px,-3,pz],[R(26,40),R(7,14),R(22,34)],[0,R(0,3),0]);HW165.horizon++;}
@@ -28289,6 +28299,50 @@ if(window.__dbg){Object.assign(window.__dbg,{ECO1171,E1171,ACH_OLD1171,IAP1171,I
   /* 디버그로 지역을 옮기면 그 지역은 연 것으로 해요(자동 점검이 잠긴 지역에서 다시 켜도 그 자리에 있게) */
   window.__dbg.travel=id=>{regUnlock1171(id);return buildRegion(id,true);};}
 /* END v11710 */
+/* ================= v1.172 그래픽 최종 점검 (스토어 출시 전 손질 · ROADMAP P4 M3) =================
+   25개 지역을 낮·밤으로 돌아보고, 그림 1,448장을 자동으로 검사해서(빠진 그림·배경이 남은 그림·잘린 그림 0건) 어색한 곳만 고쳤어요.
+   1) 활주로(25개 지역): 납작한 판 하나라서 비탈에서는 끝이 떠 보이고(사바나·로키 0.5m), 언덕에서는 땅에 묻혔어요(사막 2m, 바다 1.2m).
+      → 아스팔트·흰 줄·등불·바람 자루가 땅 높이를 따라가요(propRunway, 원래 자리에서 고침).
+   2) 바람에 날리는 것: 풀포기 그림이 하늘을 날아다니던 11개 지역(로키·북극·갈라파고스·갯벌·제주·에버글레이즈·쓰촨·알프스·하와이·뉴질랜드·홋카이도)
+      → 그 지역의 꽃잎·씨앗 그림으로 바꾸고 수를 줄였어요(14 → 8). 사막 회전초는 하늘 대신 땅 위를 통통 굴러요(buildArtWorld·artUpdate, 원래 자리).
+   3) 먼 구름띠·물안개·화산 연기(보르네오·코스타리카·콩고·하와이): 납작한 흰 공이라 원반처럼 보이던 것 → 가장자리가 부드러운 구름 그림(mist1172).
+   4) 첫 실행 도우미 상자(#coach): 좁은 가로 화면(800×360 이하)에서 그물 버튼과, 세로 화면에서 탈것·가방 버튼과 겹치던 것 → 자리를 비켜요.
+   내용·경제·저장·상품은 v1.171.0 그대로예요(저장 v14).
+   시험: __dbg.gfxAudit1172() = 지금 지역의 활주로 틈·땅 밑 꼭짓점·풀포기 입자·높이 뜬 회전초·구름 그림 수. */
+function gx1172(){return gx1172.s||(gx1172.s={runway:0,slope:[0,0],swap:0,roll:0,err:null});}
+function mistTex1172(smoke){const k=smoke?'s':'m';
+  if(!mistTex1172[k])mistTex1172[k]=canvasTex(256,96,(g,w,h)=>{const c=smoke?'226,226,232':'248,251,250';
+    for(let i=0;i<11;i++){const cx=w*(0.16+0.68*(i/10))+((i*37)%13-6),cy=h*(0.5+0.14*Math.sin(i*2.4));
+      const rx=Math.min(w*(0.13+0.05*((i*7)%3)),cx-1,w-cx-1),ry=Math.min(h*(0.3+0.07*((i*5)%3)),cy-1,h-cy-1);
+      g.save();g.translate(cx,cy);g.scale(1,ry/rx);const gr=g.createRadialGradient(0,0,0,0,0,rx);
+      gr.addColorStop(0,`rgba(${c},.6)`);gr.addColorStop(0.55,`rgba(${c},.28)`);gr.addColorStop(1,`rgba(${c},0)`);
+      g.fillStyle=gr;g.beginPath();g.arc(0,0,rx,0,6.3);g.fill();g.restore();}});
+  return mistTex1172[k];}
+/* 먼 구름·물안개·연기 한 덩이: 늘 이쪽을 보는 부드러운 그림(밤에는 다른 그림처럼 어두워져요) */
+function mist1172(x,y,z,w,h,op,smoke){
+  try{const o=Math.max(0.3,Math.min(1,op||0.85)),key='mist1172'+(smoke?'s':'m')+Math.round(o*20);
+    const mat=pmat(key,()=>{const m=new T.SpriteMaterial({map:mistTex1172(smoke),transparent:true,depthWrite:false,fog:true,opacity:o});ARTC.push(m);return m;});
+    const sp=new T.Sprite(mat);sp.scale.set(w,h,1);sp.position.set(x,y,z);sp.userData.mist1172=1;world.add(sp);return sp;
+  }catch(e){const q=gx1172();if(!q.err)q.err=String(e&&e.stack||e).slice(0,600);return null;}
+}
+function gfxAudit1172(){const q=gx1172(),o={reg:REG.id,runway:0,gap:0,under:0,slope:q.slope,mist:0,wind:windP.length,clump:0,roll:0,high:0,swap:q.swap,err:q.err};
+  try{const v=new T.Vector3();
+    world.traverse(m=>{
+      if(m.name==='rwAsph1172'){o.runway++;m.updateWorldMatrix(true,false);const p=m.geometry.attributes.position;
+        for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);const d=v.y-heightAt(v.x,v.z);o.gap=Math.max(o.gap,+Math.abs(d-0.07).toFixed(3));if(d<0)o.under++;}}
+      if(m.isSprite&&m.userData.mist1172)o.mist++;});
+    for(const p of windP){if(Math.abs(p.scale.x/p.scale.y-2.306)<0.02)o.clump++;
+      if(p.userData.roll){o.roll++;if(p.position.y-heightAt(p.position.x,p.position.z)>1.2)o.high++;}}
+  }catch(e){o.err=String(e&&e.message||e);}
+  return o;}
+{const st=document.createElement('style');st.id='st1172';
+  st.textContent='@keyframes cpop1172{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
+   +'body #coach{width:min(44vw,420px)}'
+   +'@media (orientation:landscape) and (max-width:860px){body #coach{left:calc(162px + var(--safe-area-inset-left,env(safe-area-inset-left)));right:calc(226px + var(--safe-area-inset-right,env(safe-area-inset-right)));width:auto;transform:none}body #coach.on{animation:cpop1172 .25s ease-out}}'
+   +'@media (orientation:portrait),(max-width:560px){body #coach{left:calc(12px + var(--safe-area-inset-left,env(safe-area-inset-left)));right:auto;transform:none;width:calc(100vw - 104px);max-width:440px;bottom:calc(196px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}body #coach.on{animation:cpop1172 .25s ease-out}}';
+  document.head.appendChild(st);}
+if(window.__dbg)Object.assign(window.__dbg,{gfxAudit1172,gx1172,mist1172});
+/* END v11720 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){

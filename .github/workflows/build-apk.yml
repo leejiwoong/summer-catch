@@ -59,6 +59,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
+      - name: 권한 점검 (광고 ID·위치·연락처·마이크·카메라 권한이 있으면 멈춰요)
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          if [ -z "$AAPT" ]; then echo "::warning::aapt2를 찾지 못해 권한 점검을 건너뛰었어요"; exit 0; fi
+          "$AAPT" dump permissions "$APK" > perms.txt
+          grep -o "name='[^']*'" perms.txt | sed "s/name='//;s/'//" | sort -u > perm-names.txt
+          {
+            echo "### 앱 권한 (${{ github.ref_name }})"
+            echo ""
+            sed 's/^/- `/;s/$/`/' perm-names.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat perm-names.txt
+          BAD=$(grep -E 'AD_ID|ACCESS_ADSERVICES|ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION|READ_CONTACTS|GET_ACCOUNTS|READ_PHONE_STATE|READ_PHONE_NUMBERS|RECORD_AUDIO|CAMERA$' perm-names.txt || true)
+          if [ -n "$BAD" ]; then echo "::error::어린이 앱에 넣으면 안 되는 권한이 있어요: $(echo $BAD)"; exit 1; fi
+          echo "어린이 앱 금지 권한 없음"
+
       - name: 버전 정하기 (package.json version → 태그)
         id: ver
         env:

@@ -3,3 +3,10 @@ node_modules/
 .DS_Store
 
 test/out/
+
+# upload key and signed bundles: never commit (store/SIGNING.md)
+*.jks
+*.p12
+*upload*.keystore
+key.txt
+*.aab
