@@ -414,6 +414,90 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1d) v1.173 디자인 다듬기 1 ----------
+  // 날씨가 눈에 보이게 다른지 · 추운 지역은 비 대신 눈 · 먼 산이 능선 있는 산인지(바위 바늘·화산은 그대로) · 들판 이름표가 한 모양이고 여러 개면 먼 것은 작게 · 가방 열면 숨김 · 메뉴가 화면 안
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => !!document.querySelector('#coach.on'), null, { timeout: 20000 }).catch(() => {});
+      await sleep(600);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')));
+      // 날씨: 값을 바로 넣고 몇 장면 뒤에 읽어요(천천히 바뀌는 값이라 기다리지 않게)
+      const wxAt = (reg, id, k) => P(async ({ reg, id, k }) => {
+        const d = __dbg; if (d.reg().id !== reg) { d.travel(reg); await new Promise(r => setTimeout(r, 1400)); }
+        d.setNight(false); d.setWx1109(id, true);
+        for (let i = 0; i < 4; i++) { d.WX.rk = k[0]; d.WX.ck = k[1]; d.WX.fk = k[2]; d.WX.t = 1e9; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60))); }
+        const a = d.dzAudit1173(); let sn = 0; d.scene.traverse(o => { if (o.name === 'snow1173' && o.visible) sn++; });
+        return Object.assign(a.wx, { far: Math.round(d.scene.fog.far), sn, err: a.err });
+      }, { reg, id, k });
+      const W = { clear: await wxAt('korea', 'clear', [0, 0, 0]), cloud: await wxAt('korea', 'cloud', [0, 1, 0]), rain: await wxAt('korea', 'rain', [1, 1, 0]), fog: await wxAt('korea', 'fog', [0, 0.3, 1]) };
+      check('v1.173 날씨: 맑음·흐림·비·안개가 눈에 띄게 달라요(흐림=하늘 회색 · 비=어둡고 가까운 안개 · 안개=하늘까지 뿌옇게)',
+        W.clear.overc < 0.05 && W.clear.d < 0.02 && W.clear.f < 0.05 && W.cloud.overc > 0.6 && W.cloud.d > 0.08 && W.rain.overc > 0.85 && W.rain.d > W.cloud.d + 0.1 && W.rain.rain && W.rain.far < W.clear.far - 15 && W.fog.f > 0.8 && !W.rain.sn,
+        JSON.stringify(Object.values(W).map(w => [w.id, w.overc, w.d, w.f, w.far, w.rain, w.sn])).slice(0, 300));
+      const SN = await wxAt('arctic', 'rain', [1, 1, 0]);
+      check('v1.173 추운 지역(북극): 비 대신 눈송이가 내리고 날씨 표시는 눈', SN.cold && SN.snow >= 300 && SN.sn === 1 && !SN.rain && /눈/.test(SN.chip) && !/비/.test(SN.chip), JSON.stringify(SN).slice(0, 300));
+      const SN0 = await wxAt('arctic', 'clear', [0, 0, 0]);
+      check('v1.173 눈: 날이 개면 그쳐요', SN0.snow === 0 && SN0.sn === 0 && /맑음/.test(SN0.chip), JSON.stringify(SN0).slice(0, 200));
+      // 먼 산
+      const M = {};
+      for (const reg of ['arctic', 'rockies', 'alps', 'hokkaido', 'korea', 'madagascar', 'hawaii']) {
+        M[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1500)); } const a = __dbg.dzAudit1173(); return Object.assign(a.mt, { err: a.err }); }, reg);
+      }
+      check('v1.173 먼 산: 로키·알프스·북극·홋카이도는 능선과 눈 덮인 봉우리가 있는 산 한 덩어리로(원뿔 대신)',
+        ['arctic', 'rockies', 'alps', 'hokkaido'].every(r => M[r].mesh === 1 && M[r].n >= 3 && M[r].fb === 0 && M[r].cap >= 3 && M[r].tri >= M[r].n * 100) && M.rockies.n >= 10 && M.alps.n >= 20,
+        JSON.stringify(Object.entries(M).map(([r, m]) => [r, m.n, m.cap, m.tri, m.mesh, m.fb])).slice(0, 300));
+      check('v1.173 먼 산: 산이 없는 마을·바위 바늘(마다가스카르 칭기)·화산(하와이)은 원래 모양 그대로', M.korea.n === 0 && M.korea.mesh === 0 && M.madagascar.n === 0 && M.hawaii.n === 0, JSON.stringify([M.korea, M.madagascar, M.hawaii]).slice(0, 300));
+      // 들판 이름표: 네 개를 한꺼번에 띄워 보고 원래대로 돌려놓아요
+      const LB = await P(() => {
+        const L = __dbg.LB1173, all = L.els, keep = all.map(e => [e.className, e.dataset.st, (e.querySelector('small') || {}).textContent]);
+        all.forEach(e => e.classList.remove('on'));
+        const pick = all.filter(e => e.querySelector('small')).slice(0, 4), dist = [3, 9, 15, 24];
+        pick.forEach((e, i) => { e.classList.add('on'); e.classList.remove('tap'); delete e.dataset.st; e.querySelector('small').textContent = '가까이 가 봐요 · ' + dist[i] + 'm'; });
+        __dbg.lbTick1173();
+        const r = pick.map(e => [e.dataset.lc1173 ? 1 : 0, getComputedStyle(e.querySelector('small')).display === 'none' ? 1 : 0]);
+        const a = __dbg.dzAudit1173().lb;
+        pick[3].querySelector('small').textContent = '가까이 가 봐요 · 1m'; __dbg.lbTick1173();
+        const r2 = pick.map(e => e.dataset.lc1173 ? 1 : 0);
+        all.forEach((e, i) => { e.className = keep[i][0]; if (keep[i][1] != null) e.dataset.st = keep[i][1]; const sm = e.querySelector('small'); if (sm && keep[i][2] != null) sm.textContent = keep[i][2]; delete e.dataset.lc1173; });
+        __dbg.lbTick1173();
+        return { n: all.length, pick: pick.length, r, r2, a };
+      });
+      check('v1.173 들판 이름표 22종: 한 가지 바탕(크림색 + 왼쪽 색 띠)', LB.n === 22 && LB.a.same && /255, 253, 246/.test(LB.a.bg), JSON.stringify([LB.n, LB.a.bg, LB.a.same]));
+      check('v1.173 들판 이름표: 여러 개가 뜨면 가까운 둘만 크게, 나머지는 한 줄로 작게(가까워지면 다시 커져요)', LB.pick === 4 && JSON.stringify(LB.r) === '[[0,0],[0,0],[1,1],[1,1]]' && LB.a.on === 4 && LB.a.compact === 2 && JSON.stringify(LB.r2) === '[0,1,1,0]', JSON.stringify(LB).slice(0, 300));
+      await P(() => { __dbg.travel('korea'); }); await sleep(1200);
+      const shut = async () => { await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350); };   // 새 저장은 출석 창이 떠요
+      await shut();
+      await P(() => document.querySelector('#bBag').click()); await sleep(700);
+      const H1 = await P(() => ({ open: !!document.querySelector('#bagP.open'), cls: document.body.classList.contains('lbh1173'), vis: getComputedStyle(__dbg.LB1173.els[0]).visibility }));
+      await P(() => document.querySelector('#bBag').click()); await sleep(700);
+      const H2 = await P(() => ({ open: !!document.querySelector('#bagP.open'), cls: document.body.classList.contains('lbh1173') }));
+      check('v1.173 들판 이름표: 가방을 열면 숨고 닫으면 돌아와요', H1.open && H1.cls && H1.vis === 'hidden' && !H2.open && !H2.cls, JSON.stringify([H1, H2]));
+      // 메뉴
+      const MN = [];
+      for (const [w, h, cols] of [[800, 360, 3], [640, 360, 3], [915, 412, 3], [390, 844, 1], [360, 640, 2]]) {
+        await page.setViewportSize({ width: w, height: h }); await sleep(450); await shut();
+        await P(() => { if (!document.querySelector('#menuP.open')) document.querySelector('#bMenu').click(); }); await sleep(300);
+        await P(() => document.querySelector('#menuP').getAnimations().forEach(a => { try { a.finish(); } catch (e) {} })); await sleep(120);   // 열리는 움직임(0.92배 → 1배)을 끝내 놓고 재요(느린 시험 기계에서는 한참 걸려요)
+        const m = await P(() => { document.querySelector('#menuP').getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); const a = __dbg.dzAudit1173(); const mp = document.querySelector('#menuP'); mp.scrollTop = mp.scrollHeight; const last = [...mp.querySelectorAll('.mi')].filter(b => b.offsetParent).pop().getBoundingClientRect(); return Object.assign(a.mn, { lastIn: last.bottom <= innerHeight + 0.5 && last.top >= 0, hid: document.body.classList.contains('lbh1173') || (__dbg.lbTick1173(), document.body.classList.contains('lbh1173')) }); });
+        m.s = w + 'x' + h; m.ok = m.in && m.lastIn && m.minH >= 48 && m.icon && m.icon.length === 1 && m.cols === cols && m.hid;
+        MN.push(m);
+        await P(() => { if (document.querySelector('#menuP.open')) document.querySelector('#bMenu').click(); }); await sleep(250);
+      }
+      check('v1.173 메뉴: 화면비 5종(800×360·640×360·915×412·세로 390×844·360×640)에서 화면 안 · 마지막 줄까지 닿음 · 버튼 48 이상 · 아이콘 한 크기', MN.every(m => m.ok), JSON.stringify(MN.filter(m => !m.ok)).slice(0, 400));
+      check('v1.173 메뉴: 괄호 설명은 둘째 줄 작은 글씨로', MN[0].split >= 3, String(MN[0].split));
+      await page.setViewportSize({ width: 800, height: 360 }); await sleep(300);
+      const aErr = await P(() => __dbg.dzAudit1173().err);
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.173 디자인 다듬기 1: 오류 0', !e.length && !aErr && [W.clear, W.cloud, W.rain, W.fog, SN].every(w => !w.err) && Object.values(M).every(m => !m.err), e.slice(0, 4).join(' / ') + (aErr || ''));
+    } catch (x) { check('v1.173 디자인 다듬기 1: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
