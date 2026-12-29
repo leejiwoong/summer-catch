@@ -28505,13 +28505,27 @@ function mtGeo1173(list){
 
 /* ---------- 3) 들판 이름표 ---------- */
 const LB1173={ids:['ms1112','cs1126','sg1128','cr1131','wb1133','at1135','pd1138','ws1142','df1144','db1146','bw1148','fg1150','cp1152','sa1154','jg1156','sl1158','dr1160','ld1162','rs1164','zm1166','bt1168','kn1170'],els:[],full:2};
+/* 이름표 크기를 바꿀 때 지킬 것: 놀이 코드가 이름표 크기를 재서 HUD 버튼을 피해 자리를 잡아요.
+   · 작게 = 원래 칸 안에서만 줄어들게(너비가 늘지 않게 --lw1173로 막아요)
+   · 다시 크게 = 커진 칸이 버튼·칩·다른 이름표를 덮지 않을 때만(덮으면 작은 채로 두고 1초 뒤 다시 봐요) */
+function lbObs1173(){const t=performance.now();if(LB1173.obs&&t-LB1173.obsT<1000)return LB1173.obs;const A=[];
+  for(const b of document.querySelectorAll('button,[role=button],.chip')){if(b.closest('.ov'))continue;const r=b.getBoundingClientRect();if(r.width<2||r.height<2||r.right<0||r.bottom<0||r.left>innerWidth||r.top>innerHeight)continue;A.push([r.left,r.top,r.right,r.bottom,b]);}
+  LB1173.obsT=t;LB1173.obs=A;return A;}
+function lbFree1173(el){const r=el.getBoundingClientRect();
+  for(const o of lbObs1173()){if(o[4]===el||el.contains(o[4])||!(r.left<o[2]&&o[0]<r.right&&r.top<o[3]&&o[1]<r.bottom))continue;const cs=getComputedStyle(o[4]);if(cs.visibility==='hidden'||+cs.opacity===0||cs.display==='none'||cs.pointerEvents==='none')continue;return false;}
+  for(const e of LB1173.els){if(e===el||!e.classList.contains('on'))continue;const q=e.getBoundingClientRect();if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)return false;}
+  return true;}
+function lbSmall1173(el){const w=el.getBoundingClientRect().width;el.style.setProperty('--lw1173',Math.max(60,Math.floor(w))+'px');el.dataset.lc1173='1';}
+function lbBig1173(el){const t=performance.now();if(el._lbT1173&&t<el._lbT1173)return false;
+  delete el.dataset.lc1173;if(lbFree1173(el)){el.style.removeProperty('--lw1173');el._lbT1173=0;return true;}
+  el.dataset.lc1173='1';el._lbT1173=t+1000;DZ1173.lb.keep=(DZ1173.lb.keep||0)+1;return false;}
 function lbTick1173(){try{const L=[];let tap=0;
-  for(const el of LB1173.els){if(!el.classList.contains('on')){if(el.dataset.lc1173)delete el.dataset.lc1173;continue;}
+  for(const el of LB1173.els){if(!el.classList.contains('on')){if(el.dataset.lc1173){delete el.dataset.lc1173;el.style.removeProperty('--lw1173');el._lbT1173=0;}continue;}
     const sm=el.querySelector('small'),m=sm&&/(\d+)\s*m\s*$/.exec(sm.textContent||'');
-    if(el.classList.contains('tap')||el.dataset.st==='tap'||!m){tap++;if(el.dataset.lc1173)delete el.dataset.lc1173;continue;}
+    if(el.classList.contains('tap')||el.dataset.st==='tap'||!m){tap++;if(el.dataset.lc1173)lbBig1173(el);continue;}
     L.push({el,d:+m[1]+(el.dataset.lc1173?1.5:0)});}   // 작아진 이름표는 1.5m 더 가까워져야 다시 커져요(깜빡임 방지)
   L.sort((a,b)=>a.d-b.d);const keep=Math.max(0,LB1173.full-tap);let cn=0;
-  L.forEach((x,i)=>{const cpt=i>=keep;if(cpt)cn++;if(!!x.el.dataset.lc1173!==cpt){if(cpt)x.el.dataset.lc1173='1';else delete x.el.dataset.lc1173;}});   // 놀이 코드가 class를 통째로 바꿔도 남도록 data 속성으로
+  L.forEach((x,i)=>{const cpt=i>=keep;if(!!x.el.dataset.lc1173!==cpt){if(cpt)lbSmall1173(x.el);else lbBig1173(x.el);}if(x.el.dataset.lc1173)cn++;});   // 놀이 코드가 class를 통째로 바꿔도 남도록 data 속성으로
   DZ1173.lb.on=L.length+tap;DZ1173.lb.compact=cn;
   const hid=!!(document.querySelector('#bagP.open')||document.querySelector('#menuP.open'));
   if(hid!==DZ1173.lb.hid){DZ1173.lb.hid=hid;document.body.classList.toggle('lbh1173',hid);}
@@ -28524,7 +28538,7 @@ try{for(const id of LB1173.ids){const el=document.getElementById(id);if(!el)cont
     +J('.tap')+'{background:#fff6e6!important;border-color:#ff9a3d!important;border-left-color:#ff6a1a!important}'
     +J('.ob')+'{border-left-color:#7cbf5a!important}'
     +J(' small')+'{opacity:.8!important}'
-    +J('[data-lc1173]')+'{padding:2px 8px 3px 7px!important;border-left-width:4px!important;max-width:170px!important;opacity:.92}'
+    +J('[data-lc1173]')+'{padding:2px 8px 3px 7px!important;border-left-width:4px!important;max-width:min(170px,var(--lw1173,170px))!important;opacity:.92}'
     +J('[data-lc1173] small')+'{display:none!important}'
     +J('[data-lc1173] b')+'{font-size:12.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     +S.map(s=>'body.lbh1173 '+s).join(',')+'{visibility:hidden!important}';
