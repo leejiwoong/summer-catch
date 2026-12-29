@@ -736,6 +736,38 @@ try {
       await ctx.close();
     }
   }
+  // ---------- 1-1l) v1.175 폰 세로 도감 위쪽 줄이기 ----------
+  // 폰 세로(폭 520 이하·높이 501 이상): 진행 글·축제·계절 안내 한 줄(누르면 펼침·다시 누르면 접음), 막대 6px, 첫 친구 칸이 창 위 380px 안. 탭·고르기 버튼 48px 그대로. 폰 가로(14장)는 그대로
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[360, 640], [390, 844], [800, 360]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        await P(() => document.getElementById('bDex').click());
+        await page.waitForFunction(() => document.getElementById('dex').classList.contains('on') && document.querySelector('#dGrid .dc'), null, { timeout: 10000 });
+        await P(() => [...document.querySelectorAll('#dex button[data-r]')].find(b => b.dataset.r === 'korea')?.click());
+        await sleep(700);
+        const a = await P(() => __dbg.dxAudit1180());
+        if (w < 600) {
+          const t = [];
+          for (let k = 0; k < 2; k++) { await P(() => document.getElementById('dStat').click()); await sleep(250); t.push(await P(() => ({ so: document.body.classList.contains('dso1750'), h: document.getElementById('dStat').offsetHeight }))); }
+          a.toggle = t;
+          check(`v1.175 세로 도감 위쪽(${w}×${h}): 안내 한 줄·막대 6px·첫 친구 칸 380px 안·탭·고르기 48px·누르면 펼치고 다시 누르면 접힘`,
+            !a.err && a.css && a.on && a.open && a.first !== null && a.first <= 380 && a.lines.length >= 1 && a.lines.every(x => x <= 20) && a.bar <= 7 && a.small === 0 && t[0].so && t[0].h > 20 && !t[1].so && t[1].h <= 20, JSON.stringify(a));
+        } else {
+          const d = await P(() => __dbg.dexHead1750());
+          check('v1.175 세로 도감 위쪽: 폰 가로(800×360)는 14장 그대로', !a.err && !a.on && a.open && !d.bad.length && d.info.gridTop <= 230, JSON.stringify({ a, d }));
+          const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+          check('v1.175 세로 도감 위쪽: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+        }
+      } catch (x) { check(`v1.175 세로 도감 위쪽(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

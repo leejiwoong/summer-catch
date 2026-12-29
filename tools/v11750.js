@@ -24,3 +24,30 @@ function qbAudit1179(){const o={err:DZ1179.err,css:DZ1179.css,n:0,orange:0,claim
   return o;}
 
 if(window.__dbg)Object.assign(window.__dbg,{DZ1179,qbAudit1179});
+
+/* 2) 폰 세로 도감 위쪽 줄이기 (DESIGN 26장)
+   전: 폰 세로(360×640)에서 진행 막대 12px, 진행 글 2줄, 축제·계절 안내가 각각 2줄로 쌓여 친구 칸이 창 위에서 448px에 시작했어요(첫 줄 친구 이름이 화면 밖).
+   후: 폰 가로(14장)처럼 진행 글·안내를 12.5px 한 줄로 접고(누르면 모두 펼침, 같은 body.dso1750), 막대 6px·제목 줄 아래 여백 4px. 글자·버튼 크기·탭·고르기 줄은 그대로.
+   높이 500px 이하(14장 규칙이 이미 있음)와 폭 521px 이상(태블릿·PC)에는 걸지 않아요. CSS + 누르기 하나, 실패하면 원래 모습. */
+const DX1180={maxW:520,minH:501,css:false};
+try{const st=document.createElement('style');st.id='dx1180';
+  st.textContent=`@media (max-width:${DX1180.maxW}px) and (min-height:${DX1180.minH}px){
+html body #dex>.card>.dh{margin-bottom:4px!important}
+html body #dex>.card>.bar{height:6px!important;margin:2px 0 6px!important}
+html body #dex #dStat,html body #dex .fl120,html body #dex .sl126{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:12.5px!important;line-height:18px!important;margin:0 0 2px!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body.dso1750 #dex #dStat,html body.dso1750 #dex .fl120,html body.dso1750 #dex .sl126{white-space:normal!important}
+}`;
+  document.head.appendChild(st);DX1180.css=true;}catch(e){dzErr1179(e);}
+const dxOn1180=()=>{try{return matchMedia(`(max-width:${DX1180.maxW}px) and (min-height:${DX1180.minH}px)`).matches;}catch(_){return false;}};
+try{document.addEventListener('click',e=>{try{if(!dxOn1180())return;const t=e.target;if(!t||!t.closest)return;if(t.closest('#dex #dStat,#dex .fl120,#dex .sl126')){document.body.classList.toggle('dso1750');if(typeof sfx==='function')try{sfx('tap')}catch(_){}}}catch(_){}},false);}catch(e){dzErr1179(e);}
+
+/* 도감 점검(도감이 열린 상태에서): on = 세로 규칙이 걸리는 화면, first = 첫 친구 칸이 창 위에서 몇 px, lines = 진행 글·안내 높이, bar = 막대 높이, small = 48px 아래 탭·고르기 버튼 수 */
+function dxAudit1180(){const o={err:DZ1179.err,css:DX1180.css,on:dxOn1180(),first:null,lines:[],bar:null,small:0,open:false};
+  try{const ov=document.getElementById('dex'),c=document.querySelector('#dex>.card');o.open=!!(ov&&ov.classList.contains('on'));if(!o.open||!c)return o;
+    const st=c.scrollTop;c.scrollTop=0;const cr=c.getBoundingClientRect(),fc=document.querySelector('#dGrid .dc');if(fc)o.first=Math.round(fc.getBoundingClientRect().top-cr.top);
+    for(const e of c.querySelectorAll('#dStat,.fl120,.sl126'))if(e.offsetHeight)o.lines.push(e.offsetHeight);
+    const bar=c.querySelector(':scope>.bar');if(bar)o.bar=bar.offsetHeight;
+    for(const b of c.querySelectorAll('#dTabs button,#dFilt button')){if(!b.offsetParent)continue;const r=b.getBoundingClientRect();if(r.height<47.5)o.small++;}
+    c.scrollTop=st;}catch(e){o.err=o.err||String(e&&e.message||e);}
+  return o;}
+if(window.__dbg)Object.assign(window.__dbg,{DX1180,dxAudit1180});
