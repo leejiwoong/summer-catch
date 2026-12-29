@@ -768,6 +768,87 @@ try {
       await ctx.close();
     }
   }
+  // ---------- 1-1m) v1.175 새 게임 첫 안내: 튜토리얼 동안 새총 안내 쉬기 ----------
+  // 새 저장으로 시작 → 튜토리얼 1/6 동안 새총 알림·새 이름표(새총 버튼…)가 안 뜨고, 첫 알림(bird1120)은 쓰지 않고 남아요. 건너뛰면 쉬기가 풀려요
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [360, 640]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => { window.__sl1181 = []; setInterval(() => { for (const id of ['toast', 'tlabel']) { const e = document.getElementById(id); if (!e) continue; if (id === 'toast' && !e.classList.contains('on')) continue; const t = e.innerText.trim(); if (t && /새총/.test(t) && !__sl1181.includes(t)) __sl1181.push(t); } }, 120); document.querySelector('#bStart').click(); });
+        await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 30000 });
+        await sleep(6000);
+        const a = await P(() => ({ ...__dbg.tqAudit1181(), seen: window.__sl1181.slice(), step: __dbg.TUT.step }));
+        await P(() => document.querySelector('#cSkip')?.click());
+        for (let k = 0; k < 4; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        const b1 = await P(() => __dbg.tqAudit1181()); await sleep(2500); const b2 = await P(() => __dbg.tqAudit1181());
+        check(`v1.175 새 게임 첫 안내(${w}×${h}): 튜토리얼 동안 새총 알림·이름표 없음·첫 알림 남김, 건너뛰면 쉬기 풀림`,
+          !a.err && a.on && a.quiet && !a.seen.length && !a.tip && a.n > 0 && !b1.quiet && b1.tut === 2 && b2.n === b1.n && !b2.err, JSON.stringify({ a, b1, b2 }));
+        if (h < 600) { const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.175 새 게임 첫 안내: 오류 0', !e.length, e.slice(0, 4).join(' / ')); }
+      } catch (x) { check(`v1.175 새 게임 첫 안내(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-1n) v1.175 3D 비행 연출 (tools/v11751.js, DESIGN 28장) ----------
+  // 날아가기 → 3D 비행 장면(이륙 A → 하얀 구름 속 H(이때 새 지역을 지어요) → 구름 위 B → 구름 속으로 C → 끝 E) → 새 지역. 끝나면 비행 화면·하얀 막이 사라지고 들판 그리기가 다시 켜져요.
+  // 느린 기기로 적힌 뒤(sc_fl1190s, 가장 가벼운 단계에서도 평균 55ms 초과)나 3D를 못 쓸 때는 옛 2D 화면과 옛 시간(2.9초)으로 그대로 이동해요
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [390, 844]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        const go = async (id, force2d) => {
+          await P(([id, f2]) => { const d = __dbg, s = d.save; if (!s.unlockedRegions.includes(id)) s.unlockedRegions.push(id); document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); d.FL1190.err = null; try { if (f2) localStorage.setItem('sc_fl1190s', String(Date.now())); else localStorage.removeItem('sc_fl1190s'); } catch (e) { } window.__fl1190 = { seen3d: false, seenFlight: false, veilMax: 0, t0: performance.now() }; const iv = setInterval(() => { const F = d.FL1190, o = window.__fl1190; if (document.querySelector('#flight.on.fl3d')) o.seen3d = true; if (document.querySelector('#flight.on')) o.seenFlight = true; o.veilMax = Math.max(o.veilMax, +(F.veilV || 0)); if (!F.on && d.REG.id === id && !document.querySelector('#flight.on')) { o.ms = Math.round(performance.now() - o.t0); clearInterval(iv); } }, 60); d.travelTo(id); }, [id, force2d]);
+          await page.waitForFunction((id) => window.__fl1190.ms > 0 && __dbg.REG.id === id, id, { timeout: 60000, polling: 300 }).catch(() => {});
+          await page.waitForFunction(() => { const v = document.getElementById('flv1190'); return !v || !v.classList.contains('on') || +getComputedStyle(v).opacity < 0.05; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+          return P(() => { const d = __dbg, a = d.flAudit1190(), v = document.getElementById('flv1190'); return { ...window.__fl1190, reg: d.REG.id, err: a.err, bad: a.bad, on: a.on, fl3d: a.fl3d, flightOn: a.flightOn, lv: a.lv, slow: a.slow, n: a.n, log: (a.stat && a.stat.log || []).join(''), buildMs: a.stat && a.stat.buildMs, avgMs: a.stat && a.stat.avgMs, abort: a.stat && a.stat.abort, px: a.px, veilOn: !!(v && v.classList.contains('on') && +getComputedStyle(v).opacity > 0.05), skipW: d.FL1190.skipW, hud: getComputedStyle(document.getElementById('hud') || document.body).display !== 'none' }; });
+        };
+        const a = await go('jungle', false);
+        const sky = a.px && a.px.B && a.px.B.sky, low = a.px && a.px.B && a.px.B.low;
+        check(`v1.175 3D 비행(${w}×${h}): 이륙 → 구름 속 → 구름 위 → 구름 속 → 새 지역, 끝나면 비행 화면·하얀 막 없음·들판 그리기 켜짐`,
+          !a.err && !a.bad && a.reg === 'jungle' && a.seen3d && a.log === 'AHBCE' && !a.abort && a.veilMax > 0.95 && !a.on && !a.fl3d && !a.flightOn && !a.veilOn && !a.skipW && a.n.go === 1 && a.n.done === 1 && a.n.fb === 0,
+          JSON.stringify(a));
+        check(`v1.175 3D 비행(${w}×${h}): 구름 위 장면에 하늘(파랑 계열)과 구름(밝음)이 실제로 그려져요`,
+          !!sky && !!low && sky[2] > sky[0] && sky[2] > 90 && low[0] + low[1] + low[2] > 330, JSON.stringify(a.px));
+        const b = await go('korea', true);
+        check(`v1.175 3D 비행(${w}×${h}): 느린 기기로 적히면 옛 2D 화면·옛 시간(약 2.9초)으로 이동`,
+          !b.err && b.reg === 'korea' && b.slow && !b.seen3d && b.seenFlight && b.n.fb === 1 && b.n.go === 1 && b.ms > 2500 && b.ms < 9000 && !b.flightOn && !b.veilOn && !b.skipW, JSON.stringify(b));
+        if (h < 600) { const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.175 3D 비행: 오류 0', !e.length, e.slice(0, 4).join(' / ')); }
+      } catch (x) { check(`v1.175 3D 비행(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-1o) v1.175 생물 입체감(tools/v11752.js, DESIGN 30장) · 미니게임 다듬기 1(tools/v11753.js, DESIGN 31장) ----------
+  // 그림 없는 물고기 12종이 새 모양(꼬리 축·지느러미 묶음·삼각형 수)으로 만들어지고, 들판 그림 모델(곤충·개구리·물고기·파충류)이 도톰하게 만들어져요.
+  // 관찰 놀이 창 11종의 닫기 버튼이 48px 이상이에요(창 크기는 그대로)
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a = await P(() => __dbg.crAudit1191());
+      check('v1.175 생물 입체감: 426종 분류(그림 393·새 21·새 물고기 12), 새 물고기 12종 새 모양으로 만들어짐(실패 0·예전 모양으로 되돌아간 것 0)',
+        !a.err && a.total === a.art + a.bird + a.fish && a.fish === 12 && !a.other.length && !a.fishBad.length && a.n.fishFb === 0 && a.n.fish >= 12, JSON.stringify(a));
+      check('v1.175 생물 입체감: 들판 그림 모델이 도톰하게 만들어짐(곤충·개구리·물고기·파충류, 빠진 것 0)', !a.err && a.domeOn > 0 && a.domeOff === 0 && a.n.dome >= a.domeOn, JSON.stringify({ on: a.domeOn, off: a.domeOff, n: a.n }));
+      const th = await P(() => ['carp', 'lionfish', 'flounder'].map(id => { const u = window.__th(id); return typeof u === 'string' && u.startsWith('data:image') ? u.length : 0; }));
+      check('v1.175 생물 입체감: 새 물고기 도감 사진(잉어·쏠배감펭·넙치)이 만들어짐', th.every(n => n > 2000), JSON.stringify(th));
+      const m = await P(() => __dbg.mgAudit1192());
+      check('v1.175 미니게임 다듬기 1: 관찰 놀이 창 11종 닫기 버튼 48px 이상, 힘겨루기 시간 줄 게임 글꼴',
+        !m.err && m.css && m.n === 11 && !m.small.length && !m.miss.length && m.mgFont === 'Jua', JSON.stringify(m));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 생물 입체감·미니게임 다듬기 1: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 생물 입체감·미니게임 다듬기 1: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

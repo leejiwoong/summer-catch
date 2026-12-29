@@ -51,3 +51,22 @@ function dxAudit1180(){const o={err:DZ1179.err,css:DX1180.css,on:dxOn1180(),firs
     c.scrollTop=st;}catch(e){o.err=o.err||String(e&&e.message||e);}
   return o;}
 if(window.__dbg)Object.assign(window.__dbg,{DX1180,dxAudit1180});
+/* 3) 새 게임 첫 안내: 튜토리얼 동안 새총 안내 쉬기 (DESIGN 27장)
+   전: 새 게임을 시작하면 튜토리얼 1/6 '걸어 볼까요? WASD 키로 걸어요'와 함께 먼 새를 보고
+       '🪨 새는 새총으로 잡아요! 새총 버튼을 누르면 확대돼요…' 긴 알림(3줄)과 '처음 보는 친구! 새총 버튼을 눌러 확대해서 맞혀요' 이름표가 같이 떴어요.
+       걷기를 배우는 첫 화면에서 새총 이야기가 먼저 나와 무엇을 해야 할지 헷갈렸어요.
+   후: 튜토리얼이 켜져 있거나 시작 직후 아직 튜토리얼 전인 동안(save.tut 0)에는 새 이름표·새총 첫 알림을 쉬어요.
+       첫 알림(tip 'bird1120')은 쓰지 않고 남겨 두었다가, 튜토리얼을 끝내거나 건너뛴 뒤 새가 30m 안에 보이면 한 번 떠요.
+       새총 지급·새총 버튼·새 잡기 규칙은 그대로. 실패하면 원래대로 안내해요. */
+const TQ1181={n:0,err:null};
+const tqOn1181=()=>{try{return !!((typeof TUT!=='undefined'&&TUT.on)||(started&&!save.tut));}catch(_){return false;}};
+try{const _bl1181=birdLabel1120;birdLabel1120=function(){try{if(tqOn1181()){TQ1181.n++;return;}}catch(e){if(!TQ1181.err)TQ1181.err=String(e&&e.message||e);}return _bl1181.apply(this,arguments);};}catch(e){dzErr1179(e);}
+/* 튜토리얼 중 알림은 v1.160(TQ1160)이 이미 모아 두었다가 끝나면 보여 줘요. 그런데 시작 버튼을 누른 뒤 튜토리얼이 켜지기 전 0.7초 사이에 뜬 알림
+   (새총 첫 알림·큰 동물 안내·계절 안내)은 그대로 떠서 튜토리얼 1/6 카드와 함께 보였어요. 그 사이(최대 5초)에 뜬 알림도 같은 줄에 넣어요. */
+const tqGap1181=()=>{try{if(!started||TUT.on||save.tut)return false;if(!TQ1181.t0)TQ1181.t0=performance.now();return performance.now()-TQ1181.t0<5000;}catch(_){return false;}};
+TQ1181.gap=0;
+try{const _to1181=toast;toast=function(msg,sec){try{if(tqGap1181()&&typeof TQ1160!=='undefined'){if(!TQ1160.includes(msg)&&TQ1160.length<4)TQ1160.push(msg);TQ1181.gap++;return;}}catch(e){if(!TQ1181.err)TQ1181.err=String(e&&e.message||e);}return _to1181.apply(this,arguments);};}catch(e){dzErr1179(e);}
+try{const _tt1181=tqTick1160;tqTick1160=function(dt){try{if(tqGap1181())return;}catch(_){}return _tt1181.apply(this,arguments);};}catch(e){dzErr1179(e);}
+/* 점검: quiet = 지금 쉬는 중, n = 쉰 횟수, tip = 첫 알림을 이미 보여 줬는지 */
+function tqAudit1181(){return {err:TQ1181.err||DZ1179.err,quiet:tqOn1181(),n:TQ1181.n,tip:!!(save.tips&&save.tips.bird1120),gap:TQ1181.gap,q:(typeof TQ1160!=='undefined'?TQ1160.length:-1),tut:save.tut,on:!!(typeof TUT!=='undefined'&&TUT.on)};}
+if(window.__dbg)Object.assign(window.__dbg,{TQ1181,tqAudit1181});
