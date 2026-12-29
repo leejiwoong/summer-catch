@@ -6,7 +6,9 @@
    2) 알림 자리: 폰 가로 640×360에서 가방이 열려 있으면 알림 자리 후보가 모두 가방과 겹쳐서, 긴 알림이 오른쪽 위로 가 '타기' 버튼 위쪽 절반을 덮었어요.
       → 알림 자리를 고른 뒤에도 무언가와 겹치면, 위 정보 줄 아래에서 오른쪽 세로 줄 버튼(타기·가방) 앞까지만 쓰는 자리를 하나 더 재 보고 덜 겹치면 그리로 옮겨요.
    3) 사육장 창: 버튼 색이 7가지(주황 둘·크림·노랑 …)라 어지러웠어요. → DESIGN 6장 버튼 역할대로: 주황은 '먹이 주기' 하나, 친구 줄은 보통 + 두 번째 행동 두 가지.
-   시험: __dbg.dzAudit1174(), __dbg.pbAudit1176() */
+   4) 먼 언덕(코스타리카 구름숲·콩고 열대우림): 둘레 언덕이 매끈한 초록 공(GEO.sph)이라 장난감처럼 보였어요.
+      → 16장 먼 산처럼 능선·골짜기·어깨 언덕이 있는 낮은 다각형 언덕 한 덩어리로 바꿔 그려요(지역 함수는 그대로, 실패하면 원래 공).
+   시험: __dbg.dzAudit1174(), __dbg.pbAudit1176(), __dbg.hlAudit1177() */
 const DZ1174={err:null,bag:{dodge:0,lift:0}};
 function dzErr1174(e){if(!DZ1174.err)DZ1174.err=String(e&&e.stack||e).slice(0,600);}
 
@@ -81,4 +83,67 @@ function pbAudit1176(){const o={err:DZ1174.err,orange:0,colors:0,row:[]};
     const row=document.querySelector('#pList .pr');if(row)o.row=[...new Set([...row.querySelectorAll('button')].filter(vis).map(bg))];
   }catch(e){o.err=o.err||String(e&&e.message||e);}
   return o;}
-if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220,pbAudit1176});
+/* ---------- 4) 먼 언덕: 초록 공 → 능선 있는 언덕 (DESIGN 23장) ----------
+   MB.put('flat',GEO.sph,…)로 들어오는 것 가운데 HL1177.regs 지역의 '멀고 큰 공'만 골라요(가운데에서 105m 이상, 가로 15m 이상, 높이 6m 이상).
+   언덕 하나 = 둥근 옆선(공의 윗부분과 같은 크기) + 세 물결 능선과 골짜기 + 10개 중 7개에 어깨 언덕 + 숲 지붕처럼 울퉁불퉁한 면.
+   재질은 먼 산(mtMat1173)을 같이 써서 기슭은 안개에 잠기고 능선은 보여요. 색은 원래 공 색보다 8% 밝게(안개가 덜 덮는 만큼). 만들다 오류가 나면 원래 공으로 돌아가요(HL1177.fb). */
+const HL1177={on:true,regs:{costarica:1,congo:1},N:18,M:7,n:0,tri:0,fb:0,reg:null};
+function hlOne1177(B,pos,col){
+  const N=HL1177.N,M=HL1177.M,H=B.h,rx=B.rx,rz=B.rz,cs=Math.cos(B.ry),sn=Math.sin(B.ry);
+  const ph=[R(0,6.28),R(0,6.28),R(0,6.28)],am=[R(0.08,0.13),R(0.05,0.08),R(0.03,0.05)],rmax=am[0]+am[1]+am[2];
+  const ridge=a=>am[0]*Math.sin(2*a+ph[0])+am[1]*Math.sin(4*a+ph[1])+am[2]*Math.sin(7*a+ph[2]);
+  const sh=Math.random()<0.7?{a:R(0,6.28),k:R(0.5,1)}:null;      // 어깨 언덕
+  const top=[R(-0.18,0.18)*rx,R(-0.18,0.18)*rz];                   // 꼭대기가 가운데에서 조금 비켜요
+  const W=(lx,lz,y)=>[B.x+lx*cs+lz*sn,y,B.z-lx*sn+lz*cs];
+  const V=[];
+  for(let j=0;j<M;j++){const t=j===0?-0.12:j/M*0.94,row=[];
+    const prof=Math.sqrt(Math.max(0,1-Math.max(0,t)*Math.max(0,t)))*(j===0?1.04:1);   // 공 윗부분과 같은 둥근 옆선
+    for(let i=0;i<N;i++){const a=(i+(j%2)*0.5)/N*6.2832,rv=ridge(a);
+      let sw=0;if(sh&&j>=2){let da=Math.abs(a-sh.a)%6.2832;if(da>3.1416)da=6.2832-da;if(da<0.9)sw=(1-da/0.9)*sh.k;}
+      const rr=prof*(1+rv*(0.6+0.4*t))*(1+R(-0.05,0.05))*(1+0.3*sw*Math.max(0,t));
+      const tt=Math.max(0,t);
+      const y=B.y+H*(t+(j?R(-0.03,0.03):0)+0.16*rv/rmax*Math.sin(tt*3.1416)*0.5+0.1*sw*Math.sin(tt*3.1416));
+      const w=W(Math.cos(a)*rr*rx+top[0]*tt*tt,Math.sin(a)*rr*rz+top[1]*tt*tt,y);w.push(a,tt);row.push(w);}
+    V.push(row);}
+  const tp=W(top[0],top[1],B.y+H*(1+R(-0.03,0.04)));tp.push(0,1);
+  const c=new T.Color(),hsl={};B.c.getHSL(hsl);
+  const face=(a,b,d,ang)=>{
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,mx=(a[0]+b[0]+d[0])/3-B.x,my=(a[1]+b[1]+d[1])/3-B.y,mz=(a[2]+b[2]+d[2])/3-B.z;
+    if(nx*mx+ny*my*0.2+nz*mz<0){const q=b;b=d;d=q;}   // 바깥쪽을 보게
+    const t=(a[4]+b[4]+d[4])/3,rv=ridge(ang)/rmax;
+    /* 숲 지붕: 면마다 밝기와 색조를 조금씩 달리, 골짜기는 어둡고 능선은 밝게, 기슭은 어둡게 */
+    const l=hsl.l*1.08*(0.86+0.24*Math.random())*(1+0.1*rv)*(0.84+0.24*t),hh=hsl.h+R(-0.018,0.018);
+    c.setHSL(hh,Math.min(1,hsl.s*(0.9+0.25*Math.random())),Math.min(0.9,l));
+    pos.push(a[0],a[1],a[2],b[0],b[1],b[2],d[0],d[1],d[2]);for(let k=0;k<3;k++)col.push(c.r,c.g,c.b);};
+  for(let j=0;j<M-1;j++){const L=V[j],Uq=V[j+1];
+    for(let i=0;i<N;i++){const i1=(i+1)%N;
+      if(j%2===0){face(L[i],L[i1],Uq[i],Uq[i][3]);face(L[i1],Uq[i1],Uq[i],L[i1][3]);}
+      else{face(L[i],L[i1],Uq[i1],Uq[i1][3]);face(L[i],Uq[i1],Uq[i],L[i][3]);}}}
+  {const L=V[M-1];for(let i=0;i<N;i++){const i1=(i+1)%N;face(L[i],L[i1],tp,L[i][3]);}}
+}
+/* 재질: 먼 산(mtMat1173)과 같이 써요 — 기슭은 안개에 잠기고 능선은 안개 위로 보여요(구름숲의 뿌연 느낌은 안개 띠 mist1172가 그대로 맡아요) */
+function hlMat1177(){return mtMat1173();}
+function hlGeo1177(list){const pos=[],col=[];
+  for(const it of list)hlOne1177(it,pos,col);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  g.computeVertexNormals();g.computeBoundingSphere();HL1177.n+=list.length;HL1177.tri+=pos.length/9;return g;}
+{const _put1177=MB.prototype.put,_build1177=MB.prototype.build;
+  MB.prototype.put=function(key,geo,color,p,s,r){
+    try{if(HL1177.on&&key==='flat'&&geo===GEO.sph&&p&&s&&REG&&HL1177.regs[REG.id]){
+      const rx=s[0],h=s[1],rz=s[2];
+      if(Math.hypot(p[0],p[2])>=105&&Math.min(rx,rz)>=15&&h>=6){
+        (this._hl1177||(this._hl1177=[])).push({x:p[0],y:p[1],z:p[2],h,rx,rz,ry:r?r[1]:0,c:new T.Color(color),args:[key,geo,color,p,s,r]});return this;}}
+    }catch(e){dzErr1174(e);}
+    return _put1177.apply(this,arguments);};
+  MB.prototype.build=function(opt){let g=null;const list=this._hl1177;this._hl1177=null;
+    if(list&&list.length){try{g=hlGeo1177(list);}catch(e){dzErr1174(e);g=null;HL1177.fb++;for(const it of list)_put1177.apply(this,it.args);}}   // 실패하면 원래 공 그대로
+    const root=_build1177.apply(this,arguments);
+    if(g){const m=new T.Mesh(g,hlMat1177());m.name='hl1177';root.add(m);}
+    return root;};}
+{const _br1177=buildRegion;buildRegion=function(id,a){HL1177.n=0;HL1177.tri=0;HL1177.fb=0;HL1177.reg=id;return _br1177.apply(this,arguments);};}
+/* 시험: 지금 지역의 바뀐 언덕 수·삼각형 수·메시 수, 남은 '멀고 큰 공' 수(바꾼 지역에서는 0이어야 해요) */
+function hlAudit1177(){const o={err:DZ1174.err,reg:REG&&REG.id,n:HL1177.n,tri:HL1177.tri,fb:HL1177.fb,mesh:0};
+  try{world.traverse(m=>{if(m.name==='hl1177')o.mesh++;});}catch(e){o.err=o.err||String(e&&e.message||e);}
+  return o;}
+if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220,pbAudit1176,HL1177,hlAudit1177});

@@ -635,6 +635,30 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1h) v1.174 먼 언덕(코스타리카·콩고) ----------
+  // 둘레 언덕이 매끈한 초록 공(GEO.sph) → 능선 있는 다각형 언덕 한 덩어리(hl1177). 다른 지역(에버글레이즈 먼 언덕)은 그대로
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      const H = {};
+      for (const reg of ['costarica', 'congo', 'glades']) {
+        H[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); } return __dbg.hlAudit1177(); }, reg);
+      }
+      check('v1.174 먼 언덕: 코스타리카·콩고 둘레 언덕이 초록 공 대신 능선 있는 언덕 한 덩어리(언덕마다 면 200개 이상, 되돌아감 0)',
+        ['costarica', 'congo'].every(r => H[r].reg === r && H[r].mesh === 1 && H[r].n >= 40 && H[r].fb === 0 && H[r].tri >= H[r].n * 200),
+        JSON.stringify(H).slice(0, 400));
+      check('v1.174 먼 언덕: 다른 지역(에버글레이즈)은 원래 모양 그대로', H.glades.reg === 'glades' && H.glades.n === 0 && H.glades.mesh === 0, JSON.stringify(H.glades));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 먼 언덕: 오류 0', !e.length && !H.costarica.err && !H.congo.err, e.slice(0, 4).join(' / ') + (H.costarica.err || H.congo.err || ''));
+    } catch (x) { check('v1.174 먼 언덕: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
