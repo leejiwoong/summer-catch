@@ -480,9 +480,12 @@ try {
       await P(() => { __dbg.travel('korea'); }); await sleep(1200);
       const shut = async () => { await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350); };   // 새 저장은 출석 창이 떠요
       await shut();
+      // 숨김 class는 다음 틱에 붙어요. 부하 걸린 기계에서 0.7초가 모자라 떨어진 적이 있어(12-29 21시·12-30 0시) 4초까지 기다려요
       await P(() => document.querySelector('#bBag').click()); await sleep(700);
+      await page.waitForFunction(() => document.body.classList.contains('lbh1173'), null, { timeout: 4000 }).catch(() => {});
       const H1 = await P(() => ({ open: !!document.querySelector('#bagP.open'), cls: document.body.classList.contains('lbh1173'), vis: getComputedStyle(__dbg.LB1173.els[0]).visibility }));
       await P(() => document.querySelector('#bBag').click()); await sleep(700);
+      await page.waitForFunction(() => !document.body.classList.contains('lbh1173'), null, { timeout: 4000 }).catch(() => {});
       const H2 = await P(() => ({ open: !!document.querySelector('#bagP.open'), cls: document.body.classList.contains('lbh1173') }));
       check('v1.173 들판 이름표: 가방을 열면 숨고 닫으면 돌아와요', H1.open && H1.cls && H1.vis === 'hidden' && !H2.open && !H2.cls, JSON.stringify([H1, H2]));
       // 메뉴
@@ -707,6 +710,32 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1k) v1.175 미션 창 줄 버튼 역할·폭 ----------
+  // '다음 목표' 길 안내 버튼(보기·사러 가기·지역 보기·도감)은 흰 바탕+파랑 테두리(정보), 주황은 받기만. 줄 버튼은 최소 78px·양옆 여백 14px로 한 열, 48px 이상, 글자 넘침 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [360, 640]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        await page.waitForFunction(() => __dbg.TUT && __dbg.TUT.on, null, { timeout: 20000 }).catch(() => {});
+        await P(() => document.querySelector('#cSkip')?.click());
+        await sleep(1500);
+        await P(() => document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }));
+        await P(() => document.querySelector('#bQuest').click());
+        await page.waitForFunction(() => document.querySelector('#quest.on') && document.querySelectorAll('#quest .qi.g1300>button').length > 0, null, { timeout: 10000 });
+        await sleep(900);
+        const a = await P(() => { const o = __dbg.qbAudit1179(); const g = [...document.querySelectorAll('#quest .qi.g1300:not(.g1300-claim)>button:not(:disabled)')]; o.nav = g.length; o.navWhite = g.filter(b => getComputedStyle(b).backgroundColor === 'rgb(255, 255, 255)').length; return o; });
+        check(`v1.175 미션 창 버튼(${w}×${h}): 길 안내 버튼은 흰 바탕(정보)·받기 아닌 주황 0·줄 버튼 78px 이상 한 열·여백 14px·48px·넘침 0`,
+          !a.err && a.css && a.n >= 5 && a.nav >= 3 && a.navWhite === a.nav && a.orange === 0 && a.wMin >= 78 && a.gap >= 14 && a.small === 0 && a.ovf === 0, JSON.stringify(a));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+        if (w === 360) check('v1.175 미션 창 버튼: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.175 미션 창 버튼(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
