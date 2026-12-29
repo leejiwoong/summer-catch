@@ -8,7 +8,9 @@
    3) 사육장 창: 버튼 색이 7가지(주황 둘·크림·노랑 …)라 어지러웠어요. → DESIGN 6장 버튼 역할대로: 주황은 '먹이 주기' 하나, 친구 줄은 보통 + 두 번째 행동 두 가지.
    4) 먼 언덕(코스타리카 구름숲·콩고 열대우림): 둘레 언덕이 매끈한 초록 공(GEO.sph)이라 장난감처럼 보였어요.
       → 16장 먼 산처럼 능선·골짜기·어깨 언덕이 있는 낮은 다각형 언덕 한 덩어리로 바꿔 그려요(지역 함수는 그대로, 실패하면 원래 공).
-   시험: __dbg.dzAudit1174(), __dbg.pbAudit1176(), __dbg.hlAudit1177() */
+   5) 북극 툰드라 덤불: 무릎 높이 덤불이 매끈한 초록·붉은 공(이코사면체)이라 공을 흩어 놓은 것처럼 보였어요.
+      → 잎 덩이 여러 개가 낮고 넓게 깔리고 위로 잔가지가 조금 삐죽 나온 툰드라 덤불 모양으로 바꿔요(자리·색·수는 그대로, 실패하면 원래 공).
+   시험: __dbg.dzAudit1174(), __dbg.pbAudit1176(), __dbg.hlAudit1177(), __dbg.trAudit1178() */
 const DZ1174={err:null,bag:{dodge:0,lift:0}};
 function dzErr1174(e){if(!DZ1174.err)DZ1174.err=String(e&&e.stack||e).slice(0,600);}
 
@@ -146,4 +148,36 @@ function hlGeo1177(list){const pos=[],col=[];
 function hlAudit1177(){const o={err:DZ1174.err,reg:REG&&REG.id,n:HL1177.n,tri:HL1177.tri,fb:HL1177.fb,mesh:0};
   try{world.traverse(m=>{if(m.name==='hl1177')o.mesh++;});}catch(e){o.err=o.err||String(e&&e.message||e);}
   return o;}
-if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220,pbAudit1176,HL1177,hlAudit1177});
+/* ---------- 5) 북극 툰드라 덤불: 둥근 공 → 낮게 깔린 덤불 (DESIGN 24장) ----------
+   arTrees147이 만든 잎 InstancedMesh(IcosahedronGeometry, vertexColors)의 모양만 바꿔요. 자리·크기·색(초록 65%·붉은 35%)·수(70개 × 3덩이)는 그대로.
+   한 덩이 = 둘레 잎 덩이 6개(낮게, 바깥으로 넓게) + 가운데 2개 + 위쪽 작은 덩이 3개(울퉁불퉁한 끝) + 잔가지 6개(어둡게). 아래는 어둡고 위는 밝게. */
+const TR1178={on:true,n:0,tri:0,fb:0,reg:null};
+function trGeo1178(){
+  const pos=[],col=[],nor=[],ico=new T.IcosahedronGeometry(1,0),cone=new T.ConeGeometry(1,1,3,1,true).toNonIndexed();
+  const m=new T.Matrix4(),mn=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Vector3(),P=new T.Vector3(),S=new T.Vector3(),Z=new T.Vector3();
+  /* 덩이는 매끈한 법선(덩이 가운데에서 바깥쪽)으로 부드럽게, 잔가지는 원래 법선 */
+  const add=(g,x,y,z,sx,sy,sz,rot,k,warm)=>{const bp=g.attributes.position,bn=g.attributes.normal,round=g===ico;m.compose(P.set(x,y,z),q.setFromEuler(rot),S.set(sx,sy,sz));mn.compose(Z,q,S.set(1/sx,1/sy,1/sz));
+    for(let i=0;i<bp.count;i++){if(round)n.fromBufferAttribute(bp,i);else n.fromBufferAttribute(bn,i);n.applyMatrix4(mn).normalize();nor.push(n.x,n.y,n.z);
+      v.fromBufferAttribute(bp,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);
+      const t=Math.max(0,Math.min(1,(v.y+0.5)/1.15)),c=k*(0.52+0.55*t);col.push(c*(warm?1.08:1),c*(warm?0.9:1),c*(warm?0.7:0.9));}};
+  const lobe=(a,r,y,s,sy,k)=>add(ico,Math.cos(a)*r,y,Math.sin(a)*r,s*R(0.85,1.15),sy,s*R(0.85,1.15),e.set(R(0,6.28),R(0,6.28),R(0,6.28)),k,false);
+  for(let i=0;i<6;i++)lobe(i/6*6.283+R(-0.35,0.35),R(0.6,0.85),R(-0.2,-0.05),R(0.36,0.5),R(0.42,0.6),R(0.8,1.02));      // 둘레: 낮고 넓게
+  for(let i=0;i<2;i++)lobe(R(0,6.28),R(0,0.3),R(0.1,0.25),R(0.45,0.55),R(0.55,0.7),R(0.9,1.05));                        // 가운데
+  for(let i=0;i<3;i++)lobe(i/3*6.283+R(-0.5,0.5),R(0.2,0.55),R(0.42,0.58),R(0.2,0.3),R(0.25,0.36),R(0.98,1.12));        // 위쪽 작은 덩이(울퉁불퉁한 끝)
+  for(let i=0;i<6;i++){const a=i/6*6.283+R(-0.4,0.4),r=R(0.15,0.6),tl=R(0.18,0.4);                                      // 잔가지: 가늘고 어둡게, 조금 기울여
+    add(cone,Math.cos(a)*r,R(0.55,0.75),Math.sin(a)*r,0.05,R(0.55,0.8),0.05,e.set(Math.sin(a)*tl,0,-Math.cos(a)*tl),0.5,true);}
+  ico.dispose();cone.dispose();
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.computeBoundingSphere();return g;}
+{const _ar1178=arTrees147;arTrees147=function(){TR1178.n=0;TR1178.tri=0;TR1178.fb=0;TR1178.reg=REG&&REG.id;
+  const k0=world.children.length,r=_ar1178.apply(this,arguments);
+  try{if(TR1178.on)for(let i=k0;i<world.children.length;i++){const o=world.children[i];
+    if(o.isInstancedMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.material&&o.material.vertexColors){
+      const g=trGeo1178(),old=o.geometry;o.geometry=g;old.dispose();o.name='tr1178';o.material.flatShading=false;o.material.needsUpdate=true;TR1178.n=o.count;TR1178.tri=g.attributes.position.count/3;break;}}}
+  catch(e){dzErr1174(e);TR1178.fb++;}   // 실패하면 원래 공 그대로
+  return r;};}
+/* 시험: 지금 지역의 바뀐 덤불 덩이 수·한 덩이 삼각형 수·남은 공 덤불(북극에서는 0) */
+function trAudit1178(){const o={err:DZ1174.err,reg:REG&&REG.id,n:TR1178.n,tri:TR1178.tri,fb:TR1178.fb,mesh:0,ico:0};
+  try{world.traverse(m=>{if(m.name==='tr1178')o.mesh++;if(m.isInstancedMesh&&m.geometry&&m.geometry.type==='IcosahedronGeometry'&&m.material&&m.material.vertexColors)o.ico++;});}catch(e){o.err=o.err||String(e&&e.message||e);}
+  return o;}
+if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220,pbAudit1176,HL1177,hlAudit1177,TR1178,trAudit1178});

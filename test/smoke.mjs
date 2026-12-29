@@ -659,6 +659,30 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1i) v1.174 북극 툰드라 덤불 ----------
+  // 무릎 높이 덤불이 매끈한 공(이코사면체) → 잎 덩이 여러 개가 낮고 넓게 깔린 덤불(tr1178). 자리·수·색은 그대로, 다른 지역은 안 바뀜
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      const A = {};
+      for (const reg of ['arctic', 'rockies']) {
+        A[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); } const o = __dbg.trAudit1178(); o.shrubs = __dbg.trees().filter(t => t.kind === 'shrub').length; o.ar = __dbg.AR147.shrubs; return o; }, reg);
+      }
+      const a = A.arctic;
+      check('v1.174 북극 덤불: 공 대신 낮게 깔린 덤불 한 덩어리(덤불 수 그대로 × 3덩이, 한 덩이 면 200~300개, 되돌아감 0)',
+        a.reg === 'arctic' && a.mesh === 1 && a.shrubs > 30 && a.n === a.shrubs * 3 && a.tri >= 200 && a.tri <= 300 && a.fb === 0, JSON.stringify(A).slice(0, 400));
+      check('v1.174 북극 덤불: 다른 지역(로키 산맥)은 안 바뀜', A.rockies.reg === 'rockies' && A.rockies.mesh === 0, JSON.stringify(A.rockies));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 북극 덤불: 오류 0', !e.length && !a.err && !A.rockies.err, e.slice(0, 4).join(' / ') + (a.err || A.rockies.err || ''));
+    } catch (x) { check('v1.174 북극 덤불: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
