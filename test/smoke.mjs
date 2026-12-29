@@ -683,6 +683,30 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1j) v1.174 인도 먼 언덕 ----------
+  // 인도 정글 둘레의 매끈한 초록 공 언덕(48개) → 23장과 같은 능선 있는 언덕. 하와이·코모도 같은 다른 지역의 먼 공 언덕은 아직 그대로(백로그 1번)
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      const H = {};
+      for (const reg of ['india', 'komodo']) {
+        H[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); } const o = __dbg.hlAudit1177(); delete o.cp; return o; }, reg);
+      }
+      const a = H.india;
+      check('v1.174 인도 먼 언덕: 둘레 공 언덕이 모두 능선 있는 언덕 한 덩어리(바뀐 수 = 멀고 큰 공 수, 언덕마다 면 200개 이상, 되돌아감 0)',
+        a.reg === 'india' && a.mesh === 1 && a.n >= 30 && a.n === a.cand && a.fb === 0 && a.tri >= a.n * 200, JSON.stringify(H).slice(0, 400));
+      check('v1.174 인도 먼 언덕: 다른 지역(코모도)은 원래 공 그대로', H.komodo.reg === 'komodo' && H.komodo.n === 0 && H.komodo.mesh === 0 && H.komodo.cand > 0, JSON.stringify(H.komodo));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 인도 먼 언덕: 오류 0', !e.length && !a.err && !H.komodo.err, e.slice(0, 4).join(' / ') + (a.err || H.komodo.err || ''));
+    } catch (x) { check('v1.174 인도 먼 언덕: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

@@ -28681,7 +28681,7 @@ function pbAudit1176(){const o={err:DZ1174.err,orange:0,colors:0,row:[]};
    MB.put('flat',GEO.sph,…)로 들어오는 것 가운데 HL1177.regs 지역의 '멀고 큰 공'만 골라요(가운데에서 105m 이상, 가로 15m 이상, 높이 6m 이상).
    언덕 하나 = 둥근 옆선(공의 윗부분과 같은 크기) + 세 물결 능선과 골짜기 + 10개 중 7개에 어깨 언덕 + 숲 지붕처럼 울퉁불퉁한 면.
    재질은 먼 산(mtMat1173)을 같이 써서 기슭은 안개에 잠기고 능선은 보여요. 색은 원래 공 색보다 8% 밝게(안개가 덜 덮는 만큼). 만들다 오류가 나면 원래 공으로 돌아가요(HL1177.fb). */
-const HL1177={on:true,regs:{costarica:1,congo:1},N:18,M:7,n:0,tri:0,fb:0,reg:null};
+const HL1177={on:true,regs:{costarica:1,congo:1,india:1},N:18,M:7,n:0,tri:0,fb:0,reg:null,cand:0,cp:[]};   // cand·cp = 이 지역의 '멀고 큰 공' 수와 자리(바꾸지 않은 지역도 세요, 백로그 점검용)
 function hlOne1177(B,pos,col){
   const N=HL1177.N,M=HL1177.M,H=B.h,rx=B.rx,rz=B.rz,cs=Math.cos(B.ry),sn=Math.sin(B.ry);
   const ph=[R(0,6.28),R(0,6.28),R(0,6.28)],am=[R(0.08,0.13),R(0.05,0.08),R(0.03,0.05)],rmax=am[0]+am[1]+am[2];
@@ -28724,9 +28724,9 @@ function hlGeo1177(list){const pos=[],col=[];
   g.computeVertexNormals();g.computeBoundingSphere();HL1177.n+=list.length;HL1177.tri+=pos.length/9;return g;}
 {const _put1177=MB.prototype.put,_build1177=MB.prototype.build;
   MB.prototype.put=function(key,geo,color,p,s,r){
-    try{if(HL1177.on&&key==='flat'&&geo===GEO.sph&&p&&s&&REG&&HL1177.regs[REG.id]){
+    try{if(HL1177.on&&key==='flat'&&geo===GEO.sph&&p&&s&&REG){
       const rx=s[0],h=s[1],rz=s[2];
-      if(Math.hypot(p[0],p[2])>=105&&Math.min(rx,rz)>=15&&h>=6){
+      if(Math.hypot(p[0],p[2])>=105&&Math.min(rx,rz)>=15&&h>=6&&(++HL1177.cand,HL1177.cp.length<80&&HL1177.cp.push([Math.round(p[0]),Math.round(p[2]),Math.round(rx),Math.round(h)]),HL1177.regs[REG.id])){
         (this._hl1177||(this._hl1177=[])).push({x:p[0],y:p[1],z:p[2],h,rx,rz,ry:r?r[1]:0,c:new T.Color(color),args:[key,geo,color,p,s,r]});return this;}}
     }catch(e){dzErr1174(e);}
     return _put1177.apply(this,arguments);};
@@ -28735,9 +28735,9 @@ function hlGeo1177(list){const pos=[],col=[];
     const root=_build1177.apply(this,arguments);
     if(g){const m=new T.Mesh(g,hlMat1177());m.name='hl1177';root.add(m);}
     return root;};}
-{const _br1177=buildRegion;buildRegion=function(id,a){HL1177.n=0;HL1177.tri=0;HL1177.fb=0;HL1177.reg=id;return _br1177.apply(this,arguments);};}
+{const _br1177=buildRegion;buildRegion=function(id,a){HL1177.n=0;HL1177.tri=0;HL1177.fb=0;HL1177.cand=0;HL1177.cp=[];HL1177.reg=id;return _br1177.apply(this,arguments);};}
 /* 시험: 지금 지역의 바뀐 언덕 수·삼각형 수·메시 수, 남은 '멀고 큰 공' 수(바꾼 지역에서는 0이어야 해요) */
-function hlAudit1177(){const o={err:DZ1174.err,reg:REG&&REG.id,n:HL1177.n,tri:HL1177.tri,fb:HL1177.fb,mesh:0};
+function hlAudit1177(){const o={err:DZ1174.err,reg:REG&&REG.id,n:HL1177.n,tri:HL1177.tri,fb:HL1177.fb,mesh:0,cand:HL1177.cand,cp:HL1177.cp.slice()};
   try{world.traverse(m=>{if(m.name==='hl1177')o.mesh++;});}catch(e){o.err=o.err||String(e&&e.message||e);}
   return o;}
 /* ---------- 5) 북극 툰드라 덤불: 둥근 공 → 낮게 깔린 덤불 (DESIGN 24장) ----------
