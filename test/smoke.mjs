@@ -530,10 +530,12 @@ try {
           await calm();
           if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click();
           await wait(500); fin(); await calm();
+          const settle = async () => { for (let i = 0; i < 20 && __dbg.dzAudit1174().bag.dodge; i++) { await wait(150); if (t.classList.contains('on')) await calm(); } };   // 알림이 내려간 뒤 가방 자리는 다음 프레임·0.4초 점검에서 돌아와요(느린 기계에서 바로 재면 아직 내려가 있음)
+          await settle();
           const a0 = __dbg.dzAudit1174().bag;
           __dbg.toast(LONG, 30); await wait(900); fin();
           const a1 = __dbg.dzAudit1174().bag;
-          await calm(); await wait(300); await calm();
+          await calm(); await wait(300); await calm(); await settle();
           const a2 = __dbg.dzAudit1174().bag;
           // 내릴 자리가 없는 경우: 알림이 가방 한가운데에 있으면 알림을 가방 위로 올려요
           t.classList.add('on'); const r = document.querySelector('#bagP').getBoundingClientRect();
@@ -599,6 +601,37 @@ try {
       const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
       check('v1.174 알림 자리: 오류 0', !e.length && !A.err && !B.err, e.slice(0, 4).join(' / ') + (A.err || B.err || ''));
     } catch (x) { check('v1.174 알림 자리: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1g) v1.174 사육장 창 버튼 역할 ----------
+  // 주황 버튼이 둘(먹이 주기·곤충 한살이 관찰)이고 특별 먹이 크림·이름 짓기 노랑까지 버튼 색이 7가지 → 주황은 먹이 주기 하나, 친구 줄은 보통 + 두 번째 행동 두 가지
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      await P(() => { const d = __dbg, s = d.save, sp = d.SPECIES.find(x => x.reg === 'korea' && x.food), now = Date.now();
+        for (let i = 0; i < 3; i++) s.pets.push({ uid: 900101 + i, id: sp.id, fed: now - i * 3600e3, born: now - 86400e3, aff: i * 3, size: 8 + i, gen: 1 });
+        s.dex[sp.id] = s.dex[sp.id] || { n: 1, best: 10, first: now }; });
+      const run = async (w, h) => {
+        await page.setViewportSize({ width: w, height: h }); await sleep(400);
+        return P(async () => { const wait = ms => new Promise(r => setTimeout(r, ms));
+          document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'pets') o.classList.remove('on'); });
+          if (!document.querySelector('#pets.on')) __dbg.openPets(); await wait(700);
+          document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); await wait(100);
+          const a = __dbg.pbAudit1176(), sm = [...document.querySelectorAll('#pets button')].filter(b => { const r = b.getBoundingClientRect(); return r.width > 2 && !b.closest('#pTabs'); }).filter(b => { const r = b.getBoundingClientRect(); return r.height < 47.5; }).map(b => b.id || b.className);
+          const named = document.querySelector('#pList .pr button.nmB190'); return { a, sm, nm: named && getComputedStyle(named).backgroundColor }; });
+      };
+      const A = await run(800, 360), B = await run(390, 844);
+      check('v1.174 사육장 버튼 역할(800×360·390×844): 주황은 먹이 주기 하나, 친구 줄 버튼 색 2가지(이름 짓기 회녹색·놓아주기 연한 풀색), 창 버튼 색 6가지 이하(짝짓기 분홍 포함), 버튼 48px',
+        [A, B].every(R => R.a.orange === 1 && R.a.row.length === 2 && R.a.row[0] === 'rgb(238, 243, 234)' && R.a.row[1] === 'rgb(230, 245, 223)' && R.a.colors <= 6 && !R.sm.length), JSON.stringify([A, B]).slice(0, 400));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 사육장 버튼 역할: 오류 0', !e.length && !A.a.err && !B.a.err, e.slice(0, 4).join(' / ') + (A.a.err || B.a.err || ''));
+    } catch (x) { check('v1.174 사육장 버튼 역할: 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
 

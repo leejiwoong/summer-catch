@@ -5,7 +5,8 @@
         내릴 자리가 모자라면(가방 높이 150px 미만) 알림을 가방 위로 올려 둘 다 읽히게 해요.
    2) 알림 자리: 폰 가로 640×360에서 가방이 열려 있으면 알림 자리 후보가 모두 가방과 겹쳐서, 긴 알림이 오른쪽 위로 가 '타기' 버튼 위쪽 절반을 덮었어요.
       → 알림 자리를 고른 뒤에도 무언가와 겹치면, 위 정보 줄 아래에서 오른쪽 세로 줄 버튼(타기·가방) 앞까지만 쓰는 자리를 하나 더 재 보고 덜 겹치면 그리로 옮겨요.
-   시험: __dbg.dzAudit1174() */
+   3) 사육장 창: 버튼 색이 7가지(주황 둘·크림·노랑 …)라 어지러웠어요. → DESIGN 6장 버튼 역할대로: 주황은 '먹이 주기' 하나, 친구 줄은 보통 + 두 번째 행동 두 가지.
+   시험: __dbg.dzAudit1174(), __dbg.pbAudit1176() */
 const DZ1174={err:null,bag:{dodge:0,lift:0}};
 function dzErr1174(e){if(!DZ1174.err)DZ1174.err=String(e&&e.stack||e).slice(0,600);}
 
@@ -62,4 +63,22 @@ function tpFix1175(){const el=document.getElementById('toast');
   if(c1<c0){Object.assign(el.style,{left:cx+'px',top:top+'px',transform:'translateX(-50%)'});HUD1220.pick='버튼 앞';DZ1174.tp.n++;DZ1174.tp.pick='버튼 앞';}
   else Object.assign(el.style,keep);}
 {const _pl1175=place1220;place1220=function(){const o=_pl1175.apply(this,arguments);try{tpFix1175();}catch(e){dzErr1174(e);}return o;};}
-if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220});
+/* ---------- 3) 사육장 창 버튼 역할 (DESIGN 2·6장) ----------
+   전: 한 창에 주황 버튼이 둘(먹이 주기·곤충 한살이 관찰), 특별 먹이는 크림색, 친구 줄의 이름 짓기는 노란색이라 버튼 색이 7가지.
+   후: 주황은 '먹이 주기' 하나, 특별 먹이는 먹이 주기의 연한 주황(같은 행동의 보조), 한살이 관찰은 연구소와 같은 정보 파랑,
+       친구 줄은 이름 짓기 = 보통(회녹색) · 놓아주기 = 두 번째 행동(연한 풀색) 두 가지만. 못 누를 때 회색·'정말 보낼까요?' 분홍은 그대로. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+body #lcRow #bLc{background:var(--c-info-bg,#e3effd);color:var(--c-info-ink,#11649a);box-shadow:0 5px 0 #b7d2f0}
+body #bFeedSp1171{background:var(--c-warn-bg,#fff1e8);color:var(--orange2,#c94a08);box-shadow:0 4px 0 #ffcfae}
+body #pList .pr button.nmB190,body #pList .pr button.nmB190.has{background:var(--c-neutral-bg,#eef3ea);color:var(--c-neutral-ink,#3a5244);box-shadow:0 2px 0 #cbd9c4}
+</style>`);
+/* 시험: 보이는 사육장 버튼의 바탕색 — 주황(받기 제외) 수, 친구 줄 하나의 버튼 색 수 */
+function pbAudit1176(){const o={err:DZ1174.err,orange:0,colors:0,row:[]};
+  try{const vis=b=>{const r=b.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(b).visibility!=='hidden';};
+    const bs=[...document.querySelectorAll('#pets button')].filter(vis),bg=b=>getComputedStyle(b).backgroundColor;
+    o.orange=bs.filter(b=>b.id!=='bHarv'&&!b.closest('#pTabs')&&bg(b)==='rgb(255, 106, 26)').length;
+    o.colors=new Set(bs.filter(b=>!b.closest('#pTabs')&&!b.disabled).map(bg)).size;
+    const row=document.querySelector('#pList .pr');if(row)o.row=[...new Set([...row.querySelectorAll('button')].filter(vis).map(bg))];
+  }catch(e){o.err=o.err||String(e&&e.message||e);}
+  return o;}
+if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220,pbAudit1176});
