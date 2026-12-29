@@ -849,6 +849,43 @@ try {
     } catch (x) { check('v1.175 생물 입체감·미니게임 다듬기 1: 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
+  // ---------- 1-1p) v1.175 들판 동적 렌더 스케일 (tools/v11751.js 2, DESIGN 29장 G1) ----------
+  // 느린 3초 창(40fps 아래)이 오면 화질 단계보다 그리는 크기를 먼저 줄여요(100 → 85 → 72%). 가장 작은 크기에서도 두 번 느리면 그때 화질을 내려요.
+  // 여유가 생기면 크기를 먼저 되돌리고, 올리자마자 다시 느려지면 그 크기는 잠시 막아요. 글자·버튼은 HTML이라 자리·크기 그대로, 손으로 화질을 고르면 100%
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a0 = await P(() => { const D = __dbg; D.DRS1193.hold = true; D.UXS.qAuto = true; D.UXQ.bad.clear(); D.UXQ.low = false; D.DRS1193.i = 0; D.setQuality(1); const r = document.querySelector('#bBag').getBoundingClientRect(); window.__g1b = [r.left, r.top, r.width, r.height].map(Math.round).join(','); return D.drsAudit1193(); });
+      // 실제 3초 창 하나(20fps)를 흉내 내서 자동 화질 판단 길이 새 단계를 거치는지 봐요
+      await P(() => { const D = __dbg; D.DRS1193.hold = false; D.UXQ.since = -1e4; D.UXQ.t0 = performance.now() - 3100; D.UXQ.n = 60; });
+      await page.waitForFunction(() => { if (__dbg.UXQ.n < 30) { __dbg.DRS1193.hold = true; return true; } return false; }, null, { timeout: 20000, polling: 50 });
+      const a1 = await P(() => { const D = __dbg; D.DRS1193.hold = true; return D.drsAudit1193(); });
+      // 기계가 바빠면 실제 3초 창이 하나 더 들어와 72%까지 갈 수 있어요(화질은 그대로여야 해요)
+      check('v1.175 동적 렌더 스케일(800×360): 느린 3초 창 → 화질은 고화질 그대로, 그리는 크기만 85%(창이 하나 더 오면 72%), 캔버스 픽셀도 줄고 화면은 꽉 참',
+        !a1.err && a1.on && a0.QL === 1 && a0.i === 0 && a1.QL === 1 && a1.i >= 1 && a1.n.down === a1.i && a1.n.ql === 0 && Math.abs(a1.pr - Math.max(0.6, a0.base * a1.s)) < 0.01 && Math.abs(a1.cw - Math.round(a1.iw * a1.pr)) <= 2 && a1.cw < a0.cw && a1.cssW === a1.iw && (a1.comp === null || Math.abs(a1.comp - a1.pr) < 0.01), JSON.stringify({ a0, a1 }));
+      const r = await P(() => { const D = __dbg, F = D.drsFeed1193, out = [], au = []; D.DRS1193.i = 1; D.UXQ.slow = 0; D.UXQ.good = 0; D.setQuality(1); document.querySelectorAll('#toast').forEach(t => t.classList.remove('on')); out.push(F(30)); const tA = (document.querySelector('#toast.on') || {}).textContent || ''; au.push(D.drsAudit1193()); out.push(F(30), F(30)); au.push(D.drsAudit1193());
+        for (let k = 0; k < 4; k++) out.push(F(60)); out.push(F(30)); au.push(D.drsAudit1193());
+        for (let k = 0; k < 4; k++) out.push(F(60)); au.push(D.drsAudit1193());
+        D.DRS1193.block = {}; for (let k = 0; k < 8; k++) out.push(F(60)); au.push(D.drsAudit1193());
+        D.DRS1193.i = 2; D.UXS.qAuto = false; D.setQuality(1); au.push(D.drsAudit1193()); const rb = document.querySelector('#bBag').getBoundingClientRect(); D.UXS.qAuto = true; D.DRS1193.hold = false;
+        return { out: out.join(' '), au, tA, bag: [rb.left, rb.top, rb.width, rb.height].map(Math.round).join(','), bag0: window.__g1b }; });
+      const [b1, b2, b3, b4, b5, b6] = r.au;
+      check('v1.175 동적 렌더 스케일: 72%까지 알림 없이 줄이고, 그다음 느린 창 두 번에 화질을 가볍게로(예전 규칙)',
+        r.out.startsWith('down wait ql') && b1.i === 2 && b1.QL === 1 && Math.abs(b1.pr - Math.max(0.6, a0.base * 0.72)) < 0.01 && !/화질|해상도/.test(r.tA) && b2.QL === 0 && b2.n.ql === 1 && b2.i === 2, JSON.stringify({ out: r.out, tA: r.tA, b1, b2 }));
+      check('v1.175 동적 렌더 스케일: 여유가 생기면 크기부터 되돌리고, 올리자마자 느려지면 그 크기를 막고, 막힘이 풀리면 100%까지',
+        r.out === 'down wait ql good good good up bounce good good good top good good good up good good good up' && b3.i === 2 && b3.block.includes(1) && b3.n.bounce === 1 && b4.i === 2 && b5.i === 0 && b5.QL === 0 && Math.abs(b5.pr - b5.base) < 0.01, JSON.stringify({ out: r.out, b3, b4, b5 }));
+      check('v1.175 동적 렌더 스케일: 손으로 화질을 고르면 100%, 글자·버튼(가방 버튼) 자리·크기 그대로',
+        b6.i === 0 && b6.QL === 1 && Math.abs(b6.pr - b6.base) < 0.01 && b6.cssW === b6.iw && r.bag === r.bag0 && !b6.err, JSON.stringify({ b6, bag: r.bag, bag0: r.bag0 }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 동적 렌더 스케일: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 동적 렌더 스케일: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

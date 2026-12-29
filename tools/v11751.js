@@ -307,3 +307,51 @@ function flWarm1190(){const F=FL1190;if(F.on||F.warm||F.force2d||(!F.keep3d&&flS
 function flDemo1190(){const F=FL1190;if(F.on)return false;$('#fText').textContent='날아가는 중…';$('#flight').classList.add('on');F.forceOn=true;
   const ok=flGo1190('demo',()=>{},()=>{$('#flight').classList.remove('on');});F.forceOn=false;if(!ok)$('#flight').classList.remove('on');return ok;}
 if(window.__dbg)Object.assign(window.__dbg,{FL1190,flAudit1190,flDemo1190,flPose1190,flWarm1190});
+
+/* ================= 2) 들판 동적 렌더 스케일 (DESIGN 29장 G1, next에 쌓는 중) =================
+   전: 자동 화질(UXQ)은 3초 창 두 번 연속 40fps 아래(한 프레임 25ms 넘음)면 바로 화질 단계를 내렸어요.
+       고화질 → 가볍게로 내려가면 그림자·빛 번짐·풀 절반이 한꺼번에 사라지고 '화질을 맞췄어요' 알림이 떠요.
+   후: 화질 단계를 내리기 전에 3D를 그리는 크기만 먼저 한 단계씩 줄여요(100% → 85% → 72%). 3초 창 한 번 느리면 한 단계.
+       가장 작은 크기에서도 느리면 그때 예전처럼 화질 단계를 내려요. 여유가 생기면(56fps 넘는 창 4번) 크기를 먼저 되돌리고, 그다음 화질을 올려요.
+       크기를 올리자마자(7초 안) 다시 느려지면 그 크기는 2분 동안 다시 올리지 않아요(오르락내리락 막기).
+       글자·버튼(HUD)은 화면 위 HTML이라 늘 또렷해요. 크기 바꾸기는 알림 없이 조용히 해요. 손으로 화질을 고르면 크기는 100%.
+   늘 도는 비용은 없어요(3초에 한 번 판단). 실패하면 예전 자동 화질로 돌아가요. 끄기: __dbg.DRS1193.on=false */
+const DRS1193={on:true,err:null,hold:false,steps:[1,0.85,0.72],i:0,min:0.6,base:0,eff:0,last:0,upT:-99,block:{},n:{down:0,up:0,bounce:0,ql:0}};
+function drsT1193(){return performance.now()/1000;}/* 게임 시각 now는 음수에서 시작할 수 있어 막기·되돌림 시간은 실제 초로 재요 */
+function drsErr1193(e){if(!DRS1193.err)DRS1193.err=String(e&&e.stack||e).slice(0,400);}
+function drsApply1193(){const D=DRS1193;if(!D.base)return;
+  const s=D.on?D.steps[D.i]:1,eff=(QL===0&&UXQ.low)?D.base:Math.max(D.min,+(D.base*s).toFixed(3));
+  if(Math.abs(renderer.getPixelRatio()-eff)>1e-3){renderer.setPixelRatio(eff);renderer.setSize(innerWidth,innerHeight);}
+  if(composer&&HQ&&Math.abs(composer._pixelRatio-Math.min(eff,QL>=2?2:1.5))>1e-3){composer.setPixelRatio(Math.min(eff,QL>=2?2:1.5));composer.setSize(innerWidth,innerHeight);}
+  D.eff=eff;}
+function drsSet1193(i){const D=DRS1193;D.i=clamp(i|0,0,D.steps.length-1);drsApply1193();}
+/* 3초 창 하나의 fps로 정해요. 화질 단계는 예전 규칙(UXQ.bad·cap·low) 그대로 */
+function drsDecide1193(fps){const D=DRS1193;D.last=+(+fps).toFixed(1);
+  if(fps<40){UXQ.good=0;const t=drsT1193();
+    if(D.on&&D.upT>=0&&t-D.upT<7&&D.i<D.steps.length-1){D.block[D.i]=t+120;D.upT=-99;D.n.bounce++;drsSet1193(D.i+1);UXQ.slow=0;return 'bounce';}
+    if(D.on&&D.i<D.steps.length-1&&!(QL===0&&UXQ.low)){drsSet1193(D.i+1);UXQ.slow=0;D.n.down++;return 'down';}
+    if(++UXQ.slow<2)return 'wait';UXQ.slow=0;
+    if(QL>0){UXQ.bad.add(QL);D.n.ql++;setQuality(QL-1);toast(`부드럽게 움직이도록 화질을 '${['가볍게','고화질'][QL]}'로 맞췄어요`);return 'ql';}
+    if(!UXQ.low){UXQ.low=true;D.n.ql++;setQuality(0);toast('더 부드럽게: 화면 해상도를 조금 낮췄어요');return 'low';}
+    return 'min';}
+  if(fps>=56){UXQ.slow=0;if(++UXQ.good<4)return 'good';UXQ.good=0;
+    if(UXQ.low){UXQ.low=false;UXQ.bad.add(-1);setQuality(0);return 'lowOff';}
+    if(D.on&&D.i>0&&!((D.block[D.i-1]||0)>drsT1193())){drsSet1193(D.i-1);D.upT=drsT1193();D.n.up++;return 'up';}
+    if(QL<UXQ.cap&&!UXQ.bad.has(QL+1)){setQuality(QL+1);return 'qlUp';}
+    return 'top';}
+  UXQ.good=0;return 'mid';}
+function drsTick1193(){const D=DRS1193,t=performance.now();if(!UXQ.t0){UXQ.t0=t;UXQ.n=0;return;}UXQ.n++;const el=t-UXQ.t0;if(el<3000)return;
+  const fps=UXQ.n*1000/el;UXQ.fps=fps;UXQ.t0=t;UXQ.n=0;
+  const fe=$('#fps');fe.classList.toggle('on',!!UXS.fps);if(UXS.fps)fe.textContent=`${Math.round(fps)} fps · ${['가볍게','고화질','최고화질'][QL]}${UXQ.low?' · 저해상도':''}${D.on&&D.i>0&&!UXQ.low?` · 그리기 ${Math.round(D.steps[D.i]*100)}%`:''}${UXS.qAuto?' (자동)':''}`;
+  if(!UXS.qAuto||!started||paused()||document.hidden){UXQ.slow=0;return;}
+  if(now-UXQ.since<5){UXQ.slow=0;return;}/* 출발·여행 직후 로딩 끊김은 세지 않아요 */
+  if(D.hold)return;
+  drsDecide1193(fps);}
+try{DRS1193.base=renderer.getPixelRatio();
+  {const _sq1193=setQuality;setQuality=function(q){_sq1193.apply(this,arguments);try{if(!UXS.qAuto)DRS1193.i=0;DRS1193.base=renderer.getPixelRatio();drsApply1193();}catch(e){drsErr1193(e);}};}
+  {const _qt1193=uxQTick;uxQTick=function(){try{drsTick1193();}catch(e){drsErr1193(e);DRS1193.on=false;try{drsSet1193(0);}catch(e2){}uxQTick=_qt1193;}};}
+}catch(e){drsErr1193(e);DRS1193.on=false;}
+/* 점검용: 3초 창 하나를 이 fps로 흉내 내요(실제 시간과 상관없이 같은 판단 길) */
+function drsFeed1193(fps){return drsDecide1193(fps);}
+function drsAudit1193(){const D=DRS1193,cv=renderer.domElement;return{on:D.on,err:D.err,i:D.i,s:D.steps[D.i],base:D.base,eff:D.eff,pr:+renderer.getPixelRatio().toFixed(3),cw:cv.width,ch:cv.height,cssW:Math.round(cv.getBoundingClientRect().width),iw:innerWidth,ih:innerHeight,QL,low:UXQ.low,slow:UXQ.slow,good:UXQ.good,n:Object.assign({},D.n),block:Object.keys(D.block).filter(k=>D.block[k]>drsT1193()).map(Number),comp:composer?+(+composer._pixelRatio).toFixed(3):null,last:D.last};}
+if(window.__dbg)Object.assign(window.__dbg,{DRS1193,drsAudit1193,drsFeed1193});
