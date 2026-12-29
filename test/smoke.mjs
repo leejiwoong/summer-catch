@@ -506,6 +506,59 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1e) v1.174 디자인 다듬기 2 (next에 쌓는 중) ----------
+  // 가방 창: 불투명 바탕 · 위쪽 알림과 겹치면 가방이 알림 아래로 내려오고, 알림이 사라지면 원래 자리 · 내릴 자리가 없으면 알림을 가방 위로
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => !!document.querySelector('#coach.on'), null, { timeout: 20000 }).catch(() => {});
+      await sleep(600);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      const shut = async () => { await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350); };   // 새 저장은 출석 창이 떠요
+      await shut();
+      const LONG = '🏡 사육장 친구들이 🪙53 · 🔬14.2를 모아 뒀어요! 사육장에서 받아 가세요. 오늘의 미션도 두 개 남았어요';   // 폰 가로에서 세 줄이 되는 긴 알림(가방 윗줄과 겹쳐요)
+      const bag = async (w, h) => {
+        await page.setViewportSize({ width: w, height: h }); await sleep(450); await shut();
+        return P(async LONG => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)), fin = () => document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
+          const t = document.querySelector('#toast');
+          const calm = async () => { for (let i = 0; i < 12; i++) { t.classList.remove('on'); await wait(120); if (!t.classList.contains('on')) break; } };   // 게임이 띄운 알림이 줄 서 있으면 모두 내려요
+          await calm();
+          if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click();
+          await wait(500); fin(); await calm();
+          const a0 = __dbg.dzAudit1174().bag;
+          __dbg.toast(LONG, 30); await wait(900); fin();
+          const a1 = __dbg.dzAudit1174().bag;
+          await calm(); await wait(300); await calm();
+          const a2 = __dbg.dzAudit1174().bag;
+          // 내릴 자리가 없는 경우: 알림이 가방 한가운데에 있으면 알림을 가방 위로 올려요
+          t.classList.add('on'); const r = document.querySelector('#bagP').getBoundingClientRect();
+          t.style.top = Math.round(r.top + 40) + 'px'; t.style.left = Math.round(r.left + 10) + 'px'; __dbg.bagDodge1174();
+          const lift = { lift: __dbg.DZ1174.bag.lift, z: getComputedStyle(t).zIndex };
+          t.style.top = ''; t.style.left = ''; await calm(); await wait(200); await calm();
+          const back = { z: getComputedStyle(t).zIndex, cls: t.classList.contains('bt1174') };
+          document.querySelector('#bBag').click(); await wait(400);
+          return { a0, a1, a2, lift, back, err: __dbg.dzAudit1174().err };
+        }, LONG);
+      };
+      const L = await bag(800, 360), V = await bag(390, 844);
+      check('v1.174 가방 창: 바탕이 불투명(뒤 풍경·글자가 비치지 않아요) · 폰 가로·세로 모두 화면 안', L.a0.alpha === 1 && V.a0.alpha === 1 && L.a0.in && V.a0.in, JSON.stringify([L.a0, V.a0]).slice(0, 300));
+      check('v1.174 가방 창(800×360): 위쪽 긴 알림과 겹치면 가방이 알림 아래로 내려와요 → 알림이 사라지면 원래 자리',
+        !!L.a1.toast && L.a1.dodge === 1 && L.a1.over === false && L.a1.in && L.a1.rect[1] > L.a0.rect[1] && L.a2.dodge === 0 && L.a2.rect[1] === L.a0.rect[1] && L.a2.rect[3] === L.a0.rect[3],
+        JSON.stringify([L.a0.rect, L.a1, L.a2.rect]).slice(0, 300));
+      check('v1.174 가방 창(390×844): 알림이 가방을 덮지 않아요', !V.a1.over, JSON.stringify(V.a1).slice(0, 300));
+      check('v1.174 가방 창: 내릴 자리가 없으면 알림을 가방 위로(둘 다 읽혀요) · 알림이 사라지면 원래 순서', L.lift.lift === 1 && L.lift.z === '7' && !L.back.cls && L.back.z === '5', JSON.stringify([L.lift, L.back]));
+      await page.setViewportSize({ width: 800, height: 360 }); await sleep(300);
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 디자인 다듬기 2: 오류 0', !e.length && !L.err && !V.err, e.slice(0, 4).join(' / ') + (L.err || V.err || ''));
+    } catch (x) { check('v1.174 디자인 다듬기 2: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
