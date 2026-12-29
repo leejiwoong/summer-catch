@@ -506,6 +506,207 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1e) v1.174 디자인 다듬기 2 (next에 쌓는 중) ----------
+  // 가방 창: 불투명 바탕 · 위쪽 알림과 겹치면 가방이 알림 아래로 내려오고, 알림이 사라지면 원래 자리 · 내릴 자리가 없으면 알림을 가방 위로
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => !!document.querySelector('#coach.on'), null, { timeout: 20000 }).catch(() => {});
+      await sleep(600);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      const shut = async () => { await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350); };   // 새 저장은 출석 창이 떠요
+      await shut();
+      const LONG = '🏡 사육장 친구들이 🪙53 · 🔬14.2를 모아 뒀어요! 사육장에서 받아 가세요. 오늘의 미션도 두 개 남았어요';   // 폰 가로에서 세 줄이 되는 긴 알림(가방 윗줄과 겹쳐요)
+      const bag = async (w, h) => {
+        await page.setViewportSize({ width: w, height: h }); await sleep(450); await shut();
+        return P(async LONG => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)), fin = () => document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
+          const t = document.querySelector('#toast');
+          const calm = async () => { for (let i = 0; i < 12; i++) { t.classList.remove('on'); await wait(120); if (!t.classList.contains('on')) break; } };   // 게임이 띄운 알림이 줄 서 있으면 모두 내려요
+          await calm();
+          if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click();
+          await wait(500); fin(); await calm();
+          const settle = async () => { for (let i = 0; i < 20 && __dbg.dzAudit1174().bag.dodge; i++) { await wait(150); if (t.classList.contains('on')) await calm(); } };   // 알림이 내려간 뒤 가방 자리는 다음 프레임·0.4초 점검에서 돌아와요(느린 기계에서 바로 재면 아직 내려가 있음)
+          await settle();
+          const a0 = __dbg.dzAudit1174().bag;
+          __dbg.toast(LONG, 30); await wait(900); fin();
+          const a1 = __dbg.dzAudit1174().bag;
+          await calm(); await wait(300); await calm(); await settle();
+          const a2 = __dbg.dzAudit1174().bag;
+          // 내릴 자리가 없는 경우: 알림이 가방 한가운데에 있으면 알림을 가방 위로 올려요
+          t.classList.add('on'); const r = document.querySelector('#bagP').getBoundingClientRect();
+          t.style.top = Math.round(r.top + 40) + 'px'; t.style.left = Math.round(r.left + 10) + 'px'; __dbg.bagDodge1174();
+          const lift = { lift: __dbg.DZ1174.bag.lift, z: getComputedStyle(t).zIndex };
+          t.style.top = ''; t.style.left = ''; await calm(); await wait(200); await calm();
+          const back = { z: getComputedStyle(t).zIndex, cls: t.classList.contains('bt1174') };
+          document.querySelector('#bBag').click(); await wait(400);
+          return { a0, a1, a2, lift, back, err: __dbg.dzAudit1174().err };
+        }, LONG);
+      };
+      const L = await bag(800, 360), V = await bag(390, 844);
+      check('v1.174 가방 창: 바탕이 불투명(뒤 풍경·글자가 비치지 않아요) · 폰 가로·세로 모두 화면 안', L.a0.alpha === 1 && V.a0.alpha === 1 && L.a0.in && V.a0.in, JSON.stringify([L.a0, V.a0]).slice(0, 300));
+      check('v1.174 가방 창(800×360): 위쪽 긴 알림과 겹치면 가방이 알림 아래로 내려와요 → 알림이 사라지면 원래 자리',
+        !!L.a1.toast && L.a1.dodge === 1 && L.a1.over === false && L.a1.in && L.a1.rect[1] > L.a0.rect[1] && L.a2.dodge === 0 && L.a2.rect[1] === L.a0.rect[1] && L.a2.rect[3] === L.a0.rect[3],
+        JSON.stringify([L.a0.rect, L.a1, L.a2.rect]).slice(0, 300));
+      check('v1.174 가방 창(390×844): 알림이 가방을 덮지 않아요', !V.a1.over, JSON.stringify(V.a1).slice(0, 300));
+      check('v1.174 가방 창: 내릴 자리가 없으면 알림을 가방 위로(둘 다 읽혀요) · 알림이 사라지면 원래 순서', L.lift.lift === 1 && L.lift.z === '7' && !L.back.cls && L.back.z === '5', JSON.stringify([L.lift, L.back]));
+      await page.setViewportSize({ width: 800, height: 360 }); await sleep(300);
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 디자인 다듬기 2: 오류 0', !e.length && !L.err && !V.err, e.slice(0, 4).join(' / ') + (L.err || V.err || ''));
+    } catch (x) { check('v1.174 디자인 다듬기 2: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1f) v1.174 알림 자리(640×360, 가방 열림) ----------
+  // 가방이 열려 있으면 알림 자리 후보가 모두 가방과 겹쳐 긴 알림이 오른쪽 위 '타기' 버튼을 덮었어요 → 위 정보 줄 아래, 오른쪽 세로 줄 버튼 앞까지만 쓰는 자리로
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 640, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => !!document.querySelector('#coach.on'), null, { timeout: 20000 }).catch(() => {});
+      await sleep(600);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      const MSG = '🏡 사육장 친구들이 🪙53 · 🔬14.2를 모아 뒀어요! 사육장에서 받아 가세요';
+      const run = async (w, h) => {
+        await page.setViewportSize({ width: w, height: h }); await sleep(450);
+        await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350);
+        return P(async MSG => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)), fin = () => document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
+          const t = document.querySelector('#toast');
+          const calm = async () => { for (let i = 0; i < 12; i++) { t.classList.remove('on'); await wait(120); if (!t.classList.contains('on')) break; } };
+          await calm();
+          if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click();
+          await wait(500); fin(); await calm();
+          const n0 = __dbg.DZ1174.tp.n;
+          __dbg.toast(MSG, 30); await wait(900); fin(); __dbg.place1220(true);
+          const tr = t.getBoundingClientRect(), R = r => [r.left, r.top, r.right, r.bottom].map(Math.round);
+          const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05 && !e.closest('.ov') && !e.closest('#bagP'); };
+          const hit = [...document.querySelectorAll('button')].filter(vis).filter(b => { const r = b.getBoundingClientRect(); return Math.min(r.right, tr.right) - Math.max(r.left, tr.left) > 1 && Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top) > 1; }).map(b => b.id || b.className);
+          const out = { toast: R(tr), pick: __dbg.HUD1220.pick, hit, tp: __dbg.DZ1174.tp.n - n0, in: tr.left >= 0 && tr.top >= 0 && tr.right <= innerWidth && tr.bottom <= innerHeight, bag: __dbg.dzAudit1174().bag, err: __dbg.dzAudit1174().err };
+          await calm(); document.querySelector('#bBag').click(); await wait(300);
+          return out;
+        }, MSG);
+      };
+      const A = await run(640, 360), B = await run(800, 360);
+      check('v1.174 알림 자리(640×360, 가방 열림): 긴 알림이 타기·가방 버튼을 덮지 않고 가방과도 안 겹쳐요(오른쪽 세로 줄 버튼 앞 자리)',
+        A.hit.length === 0 && A.in && A.bag.over === false && A.tp >= 1 && A.pick === '버튼 앞', JSON.stringify(A).slice(0, 300));
+      check('v1.174 알림 자리(800×360, 가방 열림): 원래 자리 그대로(버튼·가방 안 덮음)', B.hit.length === 0 && B.in && B.bag.over === false && B.pick !== '버튼 앞', JSON.stringify(B).slice(0, 300));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 알림 자리: 오류 0', !e.length && !A.err && !B.err, e.slice(0, 4).join(' / ') + (A.err || B.err || ''));
+    } catch (x) { check('v1.174 알림 자리: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1g) v1.174 사육장 창 버튼 역할 ----------
+  // 주황 버튼이 둘(먹이 주기·곤충 한살이 관찰)이고 특별 먹이 크림·이름 짓기 노랑까지 버튼 색이 7가지 → 주황은 먹이 주기 하나, 친구 줄은 보통 + 두 번째 행동 두 가지
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      await P(() => { const d = __dbg, s = d.save, sp = d.SPECIES.find(x => x.reg === 'korea' && x.food), now = Date.now();
+        for (let i = 0; i < 3; i++) s.pets.push({ uid: 900101 + i, id: sp.id, fed: now - i * 3600e3, born: now - 86400e3, aff: i * 3, size: 8 + i, gen: 1 });
+        s.dex[sp.id] = s.dex[sp.id] || { n: 1, best: 10, first: now }; });
+      const run = async (w, h) => {
+        await page.setViewportSize({ width: w, height: h }); await sleep(400);
+        return P(async () => { const wait = ms => new Promise(r => setTimeout(r, ms));
+          document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'pets') o.classList.remove('on'); });
+          if (!document.querySelector('#pets.on')) __dbg.openPets(); await wait(700);
+          document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); await wait(100);
+          const a = __dbg.pbAudit1176(), sm = [...document.querySelectorAll('#pets button')].filter(b => { const r = b.getBoundingClientRect(); return r.width > 2 && !b.closest('#pTabs'); }).filter(b => { const r = b.getBoundingClientRect(); return r.height < 47.5; }).map(b => b.id || b.className);
+          const named = document.querySelector('#pList .pr button.nmB190'); return { a, sm, nm: named && getComputedStyle(named).backgroundColor }; });
+      };
+      const A = await run(800, 360), B = await run(390, 844);
+      check('v1.174 사육장 버튼 역할(800×360·390×844): 주황은 먹이 주기 하나, 친구 줄 버튼 색 2가지(이름 짓기 회녹색·놓아주기 연한 풀색), 창 버튼 색 6가지 이하(짝짓기 분홍 포함), 버튼 48px',
+        [A, B].every(R => R.a.orange === 1 && R.a.row.length === 2 && R.a.row[0] === 'rgb(238, 243, 234)' && R.a.row[1] === 'rgb(230, 245, 223)' && R.a.colors <= 6 && !R.sm.length), JSON.stringify([A, B]).slice(0, 400));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 사육장 버튼 역할: 오류 0', !e.length && !A.a.err && !B.a.err, e.slice(0, 4).join(' / ') + (A.a.err || B.a.err || ''));
+    } catch (x) { check('v1.174 사육장 버튼 역할: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1h) v1.174 먼 언덕(코스타리카·콩고) ----------
+  // 둘레 언덕이 매끈한 초록 공(GEO.sph) → 능선 있는 다각형 언덕 한 덩어리(hl1177). 다른 지역(에버글레이즈 먼 언덕)은 그대로
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      const H = {};
+      for (const reg of ['costarica', 'congo', 'glades']) {
+        H[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); } return __dbg.hlAudit1177(); }, reg);
+      }
+      check('v1.174 먼 언덕: 코스타리카·콩고 둘레 언덕이 초록 공 대신 능선 있는 언덕 한 덩어리(언덕마다 면 200개 이상, 되돌아감 0)',
+        ['costarica', 'congo'].every(r => H[r].reg === r && H[r].mesh === 1 && H[r].n >= 40 && H[r].fb === 0 && H[r].tri >= H[r].n * 200),
+        JSON.stringify(H).slice(0, 400));
+      check('v1.174 먼 언덕: 다른 지역(에버글레이즈)은 원래 모양 그대로', H.glades.reg === 'glades' && H.glades.n === 0 && H.glades.mesh === 0, JSON.stringify(H.glades));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 먼 언덕: 오류 0', !e.length && !H.costarica.err && !H.congo.err, e.slice(0, 4).join(' / ') + (H.costarica.err || H.congo.err || ''));
+    } catch (x) { check('v1.174 먼 언덕: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1i) v1.174 북극 툰드라 덤불 ----------
+  // 무릎 높이 덤불이 매끈한 공(이코사면체) → 잎 덩이 여러 개가 낮고 넓게 깔린 덤불(tr1178). 자리·수·색은 그대로, 다른 지역은 안 바뀜
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      const A = {};
+      for (const reg of ['arctic', 'rockies']) {
+        A[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); } const o = __dbg.trAudit1178(); o.shrubs = __dbg.trees().filter(t => t.kind === 'shrub').length; o.ar = __dbg.AR147.shrubs; return o; }, reg);
+      }
+      const a = A.arctic;
+      check('v1.174 북극 덤불: 공 대신 낮게 깔린 덤불 한 덩어리(덤불 수 그대로 × 3덩이, 한 덩이 면 200~300개, 되돌아감 0)',
+        a.reg === 'arctic' && a.mesh === 1 && a.shrubs > 30 && a.n === a.shrubs * 3 && a.tri >= 200 && a.tri <= 300 && a.fb === 0, JSON.stringify(A).slice(0, 400));
+      check('v1.174 북극 덤불: 다른 지역(로키 산맥)은 안 바뀜', A.rockies.reg === 'rockies' && A.rockies.mesh === 0, JSON.stringify(A.rockies));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 북극 덤불: 오류 0', !e.length && !a.err && !A.rockies.err, e.slice(0, 4).join(' / ') + (a.err || A.rockies.err || ''));
+    } catch (x) { check('v1.174 북극 덤불: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1j) v1.174 인도 먼 언덕 ----------
+  // 인도 정글 둘레의 매끈한 초록 공 언덕(48개) → 23장과 같은 능선 있는 언덕. 하와이·코모도 같은 다른 지역의 먼 공 언덕은 아직 그대로(백로그 1번)
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await sleep(1500);
+      const H = {};
+      for (const reg of ['india', 'komodo']) {
+        H[reg] = await P(async reg => { if (__dbg.reg().id !== reg) { __dbg.travel(reg); await new Promise(r => setTimeout(r, 1600)); } const o = __dbg.hlAudit1177(); delete o.cp; return o; }, reg);
+      }
+      const a = H.india;
+      check('v1.174 인도 먼 언덕: 둘레 공 언덕이 모두 능선 있는 언덕 한 덩어리(바뀐 수 = 멀고 큰 공 수, 언덕마다 면 200개 이상, 되돌아감 0)',
+        a.reg === 'india' && a.mesh === 1 && a.n >= 30 && a.n === a.cand && a.fb === 0 && a.tri >= a.n * 200, JSON.stringify(H).slice(0, 400));
+      check('v1.174 인도 먼 언덕: 다른 지역(코모도)은 원래 공 그대로', H.komodo.reg === 'komodo' && H.komodo.n === 0 && H.komodo.mesh === 0 && H.komodo.cand > 0, JSON.stringify(H.komodo));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 인도 먼 언덕: 오류 0', !e.length && !a.err && !H.komodo.err, e.slice(0, 4).join(' / ') + (a.err || H.komodo.err || ''));
+    } catch (x) { check('v1.174 인도 먼 언덕: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
