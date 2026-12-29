@@ -454,21 +454,29 @@ try {
       check('v1.173 먼 산: 산이 없는 마을·바위 바늘(마다가스카르 칭기)·화산(하와이)은 원래 모양 그대로', M.korea.n === 0 && M.korea.mesh === 0 && M.madagascar.n === 0 && M.hawaii.n === 0, JSON.stringify([M.korea, M.madagascar, M.hawaii]).slice(0, 300));
       // 들판 이름표: 네 개를 한꺼번에 띄워 보고 원래대로 돌려놓아요
       const LB = await P(() => {
-        const L = __dbg.LB1173, all = L.els, keep = all.map(e => [e.className, e.dataset.st, (e.querySelector('small') || {}).textContent]);
+        const L = __dbg.LB1173, all = L.els, keep = all.map(e => [e.className, e.dataset.st, (e.querySelector('small') || {}).textContent, e.style.cssText]);
         all.forEach(e => e.classList.remove('on'));
         const pick = all.filter(e => e.querySelector('small')).slice(0, 4), dist = [3, 9, 15, 24];
-        pick.forEach((e, i) => { e.classList.add('on'); e.classList.remove('tap'); delete e.dataset.st; e.querySelector('small').textContent = '가까이 가 봐요 · ' + dist[i] + 'm'; });
+        pick.forEach((e, i) => { e.classList.add('on'); e.classList.remove('tap'); delete e.dataset.st; e.style.left = '300px'; e.style.top = (90 + i * 75) + 'px'; e.querySelector('small').textContent = '가까이 가 봐요 · ' + dist[i] + 'm'; });   // 버튼·서로와 안 겹치는 빈 자리에 한 줄로
         __dbg.lbTick1173();
         const r = pick.map(e => [e.dataset.lc1173 ? 1 : 0, getComputedStyle(e.querySelector('small')).display === 'none' ? 1 : 0]);
         const a = __dbg.dzAudit1173().lb;
         pick[3].querySelector('small').textContent = '가까이 가 봐요 · 1m'; __dbg.lbTick1173();
         const r2 = pick.map(e => e.dataset.lc1173 ? 1 : 0);
-        all.forEach((e, i) => { e.className = keep[i][0]; if (keep[i][1] != null) e.dataset.st = keep[i][1]; const sm = e.querySelector('small'); if (sm && keep[i][2] != null) sm.textContent = keep[i][2]; delete e.dataset.lc1173; });
+        // 다시 커질 칸이 버튼을 덮으면 작은 채로 둬요(놀이 코드가 잰 크기보다 커져 HUD를 가리지 않게)
+        const cr = pick[2].getBoundingClientRect(), mk = y => { const b = document.createElement('button'); b.style.cssText = `position:fixed;left:${cr.left - 20}px;top:${y}px;width:${cr.width + 40}px;height:30px;opacity:.01;padding:0;border:0`; document.body.appendChild(b); return b; };
+        const t1 = mk(cr.top - 32), t2 = mk(cr.bottom + 2);   // 작은 이름표 바로 위아래에 시험용 버튼
+        pick[2].querySelector('small').textContent = '가까이 가 봐요 · 0m'; pick[2]._lbT1173 = 0; __dbg.LB1173.obs = null; __dbg.lbTick1173();
+        const r3 = pick.map(e => e.dataset.lc1173 ? 1 : 0), kept = __dbg.DZ1173.lb.keep || 0;
+        t1.remove(); t2.remove(); pick[2]._lbT1173 = 0; __dbg.LB1173.obs = null; __dbg.lbTick1173();
+        const keepSmall = { r3, kept, r4: pick.map(e => e.dataset.lc1173 ? 1 : 0) };
+        all.forEach((e, i) => { e.className = keep[i][0]; if (keep[i][1] != null) e.dataset.st = keep[i][1]; const sm = e.querySelector('small'); if (sm && keep[i][2] != null) sm.textContent = keep[i][2]; delete e.dataset.lc1173; e.style.cssText = keep[i][3]; e._lbT1173 = 0; });
         __dbg.lbTick1173();
-        return { n: all.length, pick: pick.length, r, r2, a };
+        return { n: all.length, pick: pick.length, r, r2, a, keepSmall };
       });
       check('v1.173 들판 이름표 22종: 한 가지 바탕(크림색 + 왼쪽 색 띠)', LB.n === 22 && LB.a.same && /255, 253, 246/.test(LB.a.bg), JSON.stringify([LB.n, LB.a.bg, LB.a.same]));
       check('v1.173 들판 이름표: 여러 개가 뜨면 가까운 둘만 크게, 나머지는 한 줄로 작게(가까워지면 다시 커져요)', LB.pick === 4 && JSON.stringify(LB.r) === '[[0,0],[0,0],[1,1],[1,1]]' && LB.a.on === 4 && LB.a.compact === 2 && JSON.stringify(LB.r2) === '[0,1,1,0]', JSON.stringify(LB).slice(0, 300));
+      check('v1.173 들판 이름표: 다시 커지면 버튼을 덮는 자리에서는 작은 채로 있어요(HUD 안 가림)', JSON.stringify(LB.keepSmall.r3) === '[1,1,1,0]' && LB.keepSmall.kept >= 1 && JSON.stringify(LB.keepSmall.r4) === '[1,1,0,0]', JSON.stringify(LB.keepSmall));
       await P(() => { __dbg.travel('korea'); }); await sleep(1200);
       const shut = async () => { await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350); };   // 새 저장은 출석 창이 떠요
       await shut();
