@@ -559,6 +559,49 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1f) v1.174 알림 자리(640×360, 가방 열림) ----------
+  // 가방이 열려 있으면 알림 자리 후보가 모두 가방과 겹쳐 긴 알림이 오른쪽 위 '타기' 버튼을 덮었어요 → 위 정보 줄 아래, 오른쪽 세로 줄 버튼 앞까지만 쓰는 자리로
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 640, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await page.click('#bStart');
+      await page.waitForFunction(() => !!document.querySelector('#coach.on'), null, { timeout: 20000 }).catch(() => {});
+      await sleep(600);
+      if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+      const MSG = '🏡 사육장 친구들이 🪙53 · 🔬14.2를 모아 뒀어요! 사육장에서 받아 가세요';
+      const run = async (w, h) => {
+        await page.setViewportSize({ width: w, height: h }); await sleep(450);
+        await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350);
+        return P(async MSG => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)), fin = () => document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
+          const t = document.querySelector('#toast');
+          const calm = async () => { for (let i = 0; i < 12; i++) { t.classList.remove('on'); await wait(120); if (!t.classList.contains('on')) break; } };
+          await calm();
+          if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click();
+          await wait(500); fin(); await calm();
+          const n0 = __dbg.DZ1174.tp.n;
+          __dbg.toast(MSG, 30); await wait(900); fin(); __dbg.place1220(true);
+          const tr = t.getBoundingClientRect(), R = r => [r.left, r.top, r.right, r.bottom].map(Math.round);
+          const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05 && !e.closest('.ov') && !e.closest('#bagP'); };
+          const hit = [...document.querySelectorAll('button')].filter(vis).filter(b => { const r = b.getBoundingClientRect(); return Math.min(r.right, tr.right) - Math.max(r.left, tr.left) > 1 && Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top) > 1; }).map(b => b.id || b.className);
+          const out = { toast: R(tr), pick: __dbg.HUD1220.pick, hit, tp: __dbg.DZ1174.tp.n - n0, in: tr.left >= 0 && tr.top >= 0 && tr.right <= innerWidth && tr.bottom <= innerHeight, bag: __dbg.dzAudit1174().bag, err: __dbg.dzAudit1174().err };
+          await calm(); document.querySelector('#bBag').click(); await wait(300);
+          return out;
+        }, MSG);
+      };
+      const A = await run(640, 360), B = await run(800, 360);
+      check('v1.174 알림 자리(640×360, 가방 열림): 긴 알림이 타기·가방 버튼을 덮지 않고 가방과도 안 겹쳐요(오른쪽 세로 줄 버튼 앞 자리)',
+        A.hit.length === 0 && A.in && A.bag.over === false && A.tp >= 1 && A.pick === '버튼 앞', JSON.stringify(A).slice(0, 300));
+      check('v1.174 알림 자리(800×360, 가방 열림): 원래 자리 그대로(버튼·가방 안 덮음)', B.hit.length === 0 && B.in && B.bag.over === false && B.pick !== '버튼 앞', JSON.stringify(B).slice(0, 300));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.174 알림 자리: 오류 0', !e.length && !A.err && !B.err, e.slice(0, 4).join(' / ') + (A.err || B.err || ''));
+    } catch (x) { check('v1.174 알림 자리: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {

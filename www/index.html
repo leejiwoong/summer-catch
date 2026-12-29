@@ -28595,6 +28595,8 @@ if(window.__dbg)Object.assign(window.__dbg,{DZ1173,WX1173,MT1173,LB1173,dzAudit1
    1) 가방 창: 바탕이 96% 흰색이라 뒤 풍경·이름표 글자가 비쳐 흐려 보였고, 폰 가로(800×360)에서는 위쪽 알림이 가방 윗줄에 덮여 알림 끝 글자가 잘렸어요.
       → 바탕은 불투명 흰색. 알림이 떠 있는 동안 가방이 알림과 겹치면 가방 위쪽을 알림 아래로 내려요(알림이 사라지면 원래 자리).
         내릴 자리가 모자라면(가방 높이 150px 미만) 알림을 가방 위로 올려 둘 다 읽히게 해요.
+   2) 알림 자리: 폰 가로 640×360에서 가방이 열려 있으면 알림 자리 후보가 모두 가방과 겹쳐서, 긴 알림이 오른쪽 위로 가 '타기' 버튼 위쪽 절반을 덮었어요.
+      → 알림 자리를 고른 뒤에도 무언가와 겹치면, 위 정보 줄 아래에서 오른쪽 세로 줄 버튼(타기·가방) 앞까지만 쓰는 자리를 하나 더 재 보고 덜 겹치면 그리로 옮겨요.
    시험: __dbg.dzAudit1174() */
 const DZ1174={err:null,bag:{dodge:0,lift:0}};
 function dzErr1174(e){if(!DZ1174.err)DZ1174.err=String(e&&e.stack||e).slice(0,600);}
@@ -28632,7 +28634,27 @@ function dzAudit1174(){const o={err:DZ1174.err,bag:Object.assign({},DZ1174.bag)}
         o.bag.toastTop=getComputedStyle(document.getElementById('toast')).zIndex;}}
   }catch(e){o.err=o.err||String(e&&e.message||e);}
   return o;}
-if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174});
+/* ---------- 2) 알림 자리: 오른쪽 세로 줄 버튼 앞 자리 ---------- */
+DZ1174.tp={n:0,pick:null};
+function tpCost1175(r,obs,S){const W=innerWidth,H=innerHeight,mid={l:W/2-120,r:W/2+120,t:H/2-26,b:H/2+78};
+  let c=0;if(r.l<S.l-1||r.r>S.r+1||r.t<S.t-1||r.b>S.b+1)c+=1e6;for(const o of obs)c+=X1220(r,o.r)*(o.btn?4:1);return c+X1220(r,mid)*3;}
+function tpFix1175(){const el=document.getElementById('toast');
+  if(!HUD1220.on||!el||!el.classList.contains('on')||document.body.classList.contains('perfOn'))return;
+  const W=innerWidth,H=innerHeight,S=sa1220(),m=10,obs=hudEls1220();
+  const c0=tpCost1175(R1220(el),obs,S);if(c0===0)return;
+  const tlc=obs.filter(o=>o.e.closest&&o.e.closest('#tl')).map(o=>o.r);
+  const tlR=tlc.length?Math.max(...tlc.map(r=>r.r)):S.l;
+  const te=document.getElementById('tr'),tr=te&&vis1220(te)?R1220(te):{l:S.r,t:S.t,r:S.r,b:S.t};
+  /* 위 정보 줄 아래, 화면 오른쪽에 세로로 선 버튼(타기·가방 등)의 왼쪽 끝(알림이 놓일 높이 100px 안에 걸리는 것만) */
+  const col=obs.filter(o=>!(o.e.closest&&o.e.closest('#tl'))&&o.e.id!=='tr'&&o.e.id!=='bagP'&&o.r.l>W*0.6&&o.r.b>tr.b+2&&o.r.t<tr.b+8+100).reduce((a,o)=>Math.min(a,o.r.l),S.r);
+  const L=tlR+m,Rr=col-m;if(Rr-L<160)return;
+  const keep={maxWidth:el.style.maxWidth,left:el.style.left,top:el.style.top,transform:el.style.transform};
+  el.style.maxWidth=(Rr-L)+'px';const w=el.offsetWidth,h=el.offsetHeight,cx=(L+Rr)/2,top=tr.b+8;
+  const c1=tpCost1175({l:cx-w/2,r:cx+w/2,t:top,b:top+h},obs,S);
+  if(c1<c0){Object.assign(el.style,{left:cx+'px',top:top+'px',transform:'translateX(-50%)'});HUD1220.pick='버튼 앞';DZ1174.tp.n++;DZ1174.tp.pick='버튼 앞';}
+  else Object.assign(el.style,keep);}
+{const _pl1175=place1220;place1220=function(){const o=_pl1175.apply(this,arguments);try{tpFix1175();}catch(e){dzErr1174(e);}return o;};}
+if(window.__dbg)Object.assign(window.__dbg,{DZ1174,dzAudit1174,bagDodge1174,tpFix1175,place1220});
 /* END v11740 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
