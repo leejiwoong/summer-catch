@@ -14,7 +14,8 @@
 - 사용자와의 소통·문서·커밋 설명은 한국어.
 - 저장 데이터 100% 유지. 저장 구조 변경 = 채우기만 하는 이전 함수 + `SAVE_V14` 증가 + 예전 저장 샘플로 이전 테스트.
 - 게임 코드는 `www/index.html` 한 파일. 버전 기능은 `tools/v{ver}.js`에 쓰고 `node tools/injectv.cjs <ver>`로 `/* ================= 메인 루프` 앞에 주입. 예전 inject13/14/reinject14 스크립트는 다시 돌리지 않는다.
-- 릴리즈: `node tools/bump.cjs x.y.z` → RELEASE_NOTES.md → 문법 검사 → 커밋·`git push origin main` → `store-api36` 브랜치에 main 병합·푸시 → Actions 성공과 APK 내용 확인 → 보고(브라우저 확인 / 폰에서만 확인 분리).
+- **릴리즈는 사용자가 요청할 때만 한다(2026-12-29 사용자 지시).** 평소 개선·수정은 `next` 브랜치(작업 폴더 `C:\Users\misop\summer-catch-next`)에만 커밋·푸시해 쌓아 둔다. `main`과 `store-api36`에는 게임 파일(`www/`·`android/`·`package.json`·`RELEASE_NOTES.md`)을 올리지 않는다(올리면 APK 빌드와 Release가 자동으로 돈다). 버전도 올리지 않는다. 쌓인 내용과 에러 체크 기록은 `next`의 `docs/PENDING.md`에 적는다. 사용자가 릴리즈를 요청하면 `next`를 `main`에 합치고 아래 순서로 한 번에 올린다(`docs/PENDING.md` 4장).
+- 릴리즈(요청받았을 때): `node tools/bump.cjs x.y.z` → RELEASE_NOTES.md → 문법 검사 → 커밋·`git push origin main` → `store-api36` 브랜치에 main 병합·푸시 → Actions 성공과 APK 내용 확인 → 보고(브라우저 확인 / 폰에서만 확인 분리).
 - 새 그림 규칙(v1.71, 앱 60MB 이하): 그림을 넣은 뒤 `node tools/artdedupe.cjs --apply`(다른 지역 배경 그림을 복사했거나 들판 그림(field)이 도감 그림(sp)과 똑같으면 한 장만 남기고 `<head>` ART_ALIAS 표로 연결)와 `python tools/artnew.py <그림 넣기 전 커밋> --apply`(새 그림만 v1.68 기준 압축, 이미 줄인 그림은 `tools/art-done.txt`로 건너뜀)를 돌린다. 스모크 1부 '앱 크기' 점검이 게임 파일 57.0MB 초과·배경 그림 복사본을 실패로 잡는다. `tools/art1680.py`는 다시 돌리지 않는다(두 번 압축되면 화질 저하). v1.77부터: 다른 지역 배경 그림을 복사해 다시 저장했다면 `python3 tools/artnear.py --apply` 뒤 `node tools/artdedupe.cjs --apply`(눈으로 구분 안 되는 거의 같은 그림도 한 장만), 새 땅 무늬(tex_*)는 640x640으로 만든다(`python3 tools/tex640.py --apply`는 768짜리만 줄임).
 - 로컬 테스트: `node tools/serve.cjs www` → http://localhost:8765/?debug, 디버그 훅은 `window.__dbg`.
 - 아이 대상 앱: 광고 SDK·AD_ID 권한·추적 금지, 결제 전 보호자 확인, 압박형 구매 유도 금지.
