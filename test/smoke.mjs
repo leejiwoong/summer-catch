@@ -1110,6 +1110,34 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1x) v1.176 서해 갯벌 칠면초 밭 (tools/v11760.js 2, DESIGN 33장) ----------
+  // 서해 갯벌을 지으면 납작한 분홍 원반 대신 칠면초 무더기(InstancedMesh 1개, 무더기 하나 삼각형 60개)가 원반 수(MF152.marsh)만큼 서요.
+  // 다른 지역에는 없고, 끄면 예전 원반, 다시 켜면 새 무더기(다시 지어도 모양·그림 재사용). 같은 판에서 다시 와도 곰솔(30+)·칠면초(100+)가 생겨요. 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(800); return P(() => __dbg.mfAudit1201()); };
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const a1 = await go('mudflat');
+      const tex = await P(() => { const m = __dbg.MF1201.mat; return m && m.map && m.map.image ? [m.map.image.width, m.map.image.height, m.alphaTest] : null; });
+      const ok1 = a1 && !a1.err && a1.on && a1.fb === 0 && a1.reg === 'mudflat' && a1.marsh >= 100 && a1.n === a1.marsh && a1.old === 0 && a1.mesh === 1 && a1.tri === 60 && tex && tex[0] === 256 && tex[2] === 0.5;
+      const k1 = await go('korea');
+      await P(() => __dbg.MF1201.set(false));
+      const a2 = await go('mudflat');
+      await P(() => __dbg.MF1201.set(true));
+      await go('korea');
+      const a3 = await go('mudflat');
+      check('v1.176 서해 갯벌 칠면초 밭(800×360): 원반 수만큼 칠면초 무더기(메시 1개·삼각형 60·그림 256), 한국에는 없음, 끄면 예전 원반, 켜면 다시 무더기, 다시 와도 곰솔·칠면초가 생김',
+        ok1 && k1.mesh === 0 && a2.mesh === 0 && a2.n === 0 && a2.old >= 100 && a3.mesh === 1 && a3.n === a3.marsh && a3.marsh >= 100 && a3.pines >= 30 && a2.pines >= 30 && a3.fb === 0 && !a3.err, JSON.stringify({ a1, tex, k1: k1.mesh, a2, a3 }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.176 서해 갯벌 칠면초 밭: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.176 서해 갯벌 칠면초 밭(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
