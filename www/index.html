@@ -4223,7 +4223,7 @@ function buildRegion(id,arrive){
 const paused=()=>!!cine||['#start','#catch','#dex','#pets','#travel','#flight','#deco','#feed','#settings','#quest','#shop','#att','#mg','#achO','#lbO','#cardO','#zooO','#labO','#cloudO','#infoO','#zmapO','#npcO','#metO','#perfO'].some(s=>$(s)&&$(s).classList.contains('on'));
 
 /* ================= v1.1 설정 · 손맛(소리/진동) · 화질 프리셋 · 메뉴 · 도감 필터 · 튜토리얼 ================= */
-const APP_VER='1.175.0';
+const APP_VER='1.176.0';
 document.querySelectorAll('.appVer').forEach(e=>e.textContent=APP_VER);
 const UXS_KEY='summer-catch-settings';
 const UXS=Object.assign({vol:0.8,snd:true,amb:true,hap:true,qAuto:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem(UXS_KEY))||{};}catch(e){return {};}})());
@@ -29562,6 +29562,345 @@ function msAudit1196(){const o={err:MS1196.err,on:MS1196.on,X:MS1196.X,fb:MS1196
   return o;}
 if(window.__dbg)Object.assign(window.__dbg,{MS1196,msAudit1196});
 /* END v11753 */
+/* ================= v1.176 디자인 다듬기 4 (next에 쌓는 중, 릴리즈 전) =================
+   v1.175.0 뒤에 next에 쌓는 화면·디자인 변경이에요. 기존 함수를 감싸거나 CSS만 더하고, 실패하면 원래 모습으로 돌아가요.
+   tools/v11750.js(v1.175.0으로 나감)는 고치지 않아요. */
+const DZ1197={err:null};
+function dzErr1197(e){if(!DZ1197.err)DZ1197.err=String(e&&e.message||e);}
+
+/* 1) 튜토리얼 1~2단계 이름표 쉬기 · 하늘 친구 첫 알림 한 문장 (DESIGN 32장)
+   전: 새 게임 튜토리얼 1/6 '걸어 볼까요?' 동안 먼 새를 보면 가운데 이름표가 '처음 보는 친구! 너무 높아요 · 내려올 때를 노려요',
+       '살금살금 더 가까이 · 그물도 좋아요'처럼 떴어요. v1.175(27장)가 새총 이름표를 쉬게 하자, 그 밑에 깔려 있던 옛 v1.15 이름표
+       (새를 그물·그물 발사기로 잡던 때의 안내)가 그대로 보인 것이에요. 지금 새는 그물로 안 잡혀서 틀린 안내였어요.
+       튜토리얼이 끝나면 하늘 친구 첫 알림도 옛 '그물 발사기 버튼을 꾹…'(bird15)과 '새는 새총으로…'(bird1120)가 따로 있었어요.
+   후: 튜토리얼 걷기·둘러보기(1~2/6, 시작 직후 튜토리얼 전 포함) 동안에는 가운데 이름표를 쉬어요.
+       3/6부터는 튜토리얼 친구(그리고 새가 아닌 친구)를 바라볼 때만 이름표가 나오고, 먼 새·물고기 떼·낚시 자리 이름표는 튜토리얼이 끝날 때까지 쉬어요.
+       옛 bird15 알림은 띄우지 않고(이미 본 것으로 적음), 하늘 친구 첫 알림은 '곤충은 그물 발사기, 새는 새총' 한 문장으로 바꿔요.
+       시작 직후 튜토리얼 전 쉬기는 처음 6초까지만이에요. 튜토리얼 진행·잡기 버튼·새총 규칙·저장 칸은 그대로예요. 실패하면 원래대로 보여요. */
+const TL1197={n:0,last:'',msg:'🪨 날아다니는 곤충은 그물 발사기, 새는 새총으로 잡아요! 새총 버튼을 누르면 확대돼요. 걸으면서 새에 맞추고 다시 누르면 발사, 어질어질할 때 다가가서 잡기!'};
+/* 시작 직후 튜토리얼이 켜지기 전(save.tut 0)은 처음 6초만 쉬어요. 튜토리얼이 어떤 이유로 안 켜져도 이름표가 계속 숨지 않게요 */
+const tlQuiet1197=()=>{try{if(typeof TUT!=='undefined'&&TUT.on)return true;if(!started||save.tut)return false;if(!TL1197.t0)TL1197.t0=performance.now();return performance.now()-TL1197.t0<6000;}catch(_){return false;}};
+const tlHide1197=()=>{if(!tlQuiet1197())return false;const st=(typeof TUT!=='undefined'&&TUT.on)?TUT.step:0;
+  if(st<=1)return true;
+  if(!focus)return true;
+  if(focus.tut||(typeof TUT!=='undefined'&&focus===TUT.c))return false;
+  return focus.sp&&focus.sp.mode==='bird';};
+try{const _uc1197=updContext;updContext=function(){const r=_uc1197.apply(this,arguments);
+    try{if(tlHide1197()){const lb=$('#tlabel');if(lb&&lb.innerHTML){TL1197.last=lb.innerText.trim().slice(0,60);lb.innerHTML='';TL1197.n++;}
+        const cr=$('#cross');if(cr&&cr.className==='hud near')cr.className='hud';}}catch(e){dzErr1197(e);}
+    return r;};}catch(e){dzErr1197(e);}
+try{const _tip1197=tip;tip=function(key,msg){try{
+      if(key==='bird15'){if(save.tips&&!save.tips.bird15){save.tips.bird15=1;persist();}return;}
+      if(key==='bird1120'){msg=TL1197.msg;if(save.tips&&!save.tips.bird1120)TL1197.shown=msg;}}catch(e){dzErr1197(e);}
+    return _tip1197.call(this,key,msg);};}catch(e){dzErr1197(e);}
+/* 점검: quiet = 지금 튜토리얼 중, hide = 지금 이름표를 쉬는지, n = 쉰 횟수, label = 지금 이름표 글 */
+function tlAudit1197(){let hide=false;try{hide=tlHide1197();}catch(e){dzErr1197(e);}
+  const lb=document.getElementById('tlabel');
+  return {err:DZ1197.err,quiet:tlQuiet1197(),hide,n:TL1197.n,last:TL1197.last,label:lb?lb.innerText.trim():null,step:(typeof TUT!=='undefined'?TUT.step:-1),on:!!(typeof TUT!=='undefined'&&TUT.on),
+    b15:!!(save.tips&&save.tips.bird15),b1120:!!(save.tips&&save.tips.bird1120),shown:TL1197.shown||''};}
+if(window.__dbg)Object.assign(window.__dbg,{TL1197,tlAudit1197});
+
+/* 2) 서해 갯벌 칠면초 밭: 납작한 분홍 원반 → 붉은 보랏빛 칠면초 무더기 (DESIGN 33장)
+   전: mfTrees152가 칠면초 밭을 '납작하게 누른 공'(높이 0.12~0.22m, 분홍) 150개로 깔아서, 걸어 다니는 자리에서는 갯벌 바닥에 칠한 분홍 얼룩처럼 보였어요.
+   후: 같은 자리·같은 크기 둘레에 낮은 칠면초 무더기를 세워요. 한 무더기 = 가장자리가 들쭉날쭉한 자줏빛 잎 깔개 + 칠면초 포기 7개
+       (갈빛 줄기가 끝으로 갈수록 붉은 보라·진홍, 통통한 잎 알갱이). 포기는 엇갈린 그림 판 2장(앞뒤)이라 무더기 하나가 삼각형 60개예요. 키는 0.3~0.45m, 무더기마다 색을 조금씩(붉은빛·자줏빛·덜 익은 초록빛) 달리해요.
+       무더기 모양 하나를 InstancedMesh 1개로 그려서(그리는 부품 1개), 그림자는 받기만 해요. 자리·수·충돌 없음은 그대로이고,
+       모양을 못 만들면 예전 원반으로 돌아가요. 자기 난수(자리 기반)를 써서 다른 배치(나무·데크)의 난수 순서는 바뀌지 않아요.
+   함께 고친 것: 같은 판에서 다른 지역에 갔다가 갯벌에 다시 오면 곰솔 숲(46그루)과 칠면초 밭이 통째로 안 생겼어요(셈을 0으로 안 돌려서). */
+const MF1201={on:true,n:0,old:0,tri:0,fb:0,reg:null,cap:null,geo:null,rec:false,pos:[],rs:0};   // pos = 칠면초 자리[x,z,반지름](켜고 끄기와 상관없이 적어요, 점검·촬영용)
+function mfRnd1201(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* 무더기 모양(발밑 반지름 1, 높이는 m 그대로 약 0.4): 바닥 깔개 1장(촘촘한 자줏빛 잎 점) + 칠면초 포기 7개(포기마다 엇갈린 그림 판 2장).
+   그림(256×256 캔버스, 한 번만 그림): 위 절반 = 갈빛 줄기가 끝으로 갈수록 붉은 보라·진홍으로 물들고 통통한 잎 알갱이가 달린 포기,
+   아래 절반 = 가장자리가 들쭉날쭉한 자줏빛 잎 깔개. 판은 위쪽 법선을 섞어 어느 쪽에서 봐도 밝기가 비슷해요. 무더기 하나 = 삼각형 60개(앞뒤) */
+function mfTex1201(){
+  if(MF1201.tex)return MF1201.tex;
+  const rnd=mfRnd1201(91201),Rr=(a,b)=>a+(b-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)];
+  MF1201.tex=canvasTex(256,256,(g,W,H)=>{
+    g.clearRect(0,0,W,H);
+    /* 아래 절반: 잎 깔개(가운데는 빽빽하게, 가장자리는 듬성듬성) */
+    const mc=['#5a1a2e','#6e2038','#7c2442','#4a1628','#8a2c4c','#64303a'];
+    for(let i=0;i<2600;i++){const a=Rr(0,6.283),d=Math.pow(rnd(),0.62),wob=1+0.16*Math.sin(a*5+1.3)+0.1*Math.sin(a*9+0.4);
+      if(d>wob*0.98)continue;const x=128+Math.cos(a)*d*118,y=193+Math.sin(a)*d*58;
+      g.fillStyle=pick(mc);g.beginPath();g.ellipse(x,y,Rr(1.6,3.4),Rr(1.0,2.0),Rr(0,3.14),0,6.283);g.fill();}
+    /* 위 절반: 포기(바닥 = y 125) */
+    const leafC=['#a52a48','#8e2a50','#b23a58','#c04462','#7e2242'],lowC=['#7a3a34','#6e3a30'];
+    const leaf=(x,y,ang,lo)=>{g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=lo?pick(lowC):pick(leafC);g.beginPath();g.ellipse(0,0,Rr(1.6,2.4),Rr(3.2,5.2),0,0,6.283);g.fill();
+      g.fillStyle='rgba(255,190,200,0.35)';g.beginPath();g.ellipse(-0.6,-1.2,0.7,1.6,0,0,6.283);g.fill();g.restore();};
+    const branch=(x0,y0,x1,y1,w,lo)=>{const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,lo?'#5a2a26':'#8a3a3c');gr.addColorStop(1,'#b8304e');
+      g.strokeStyle=gr;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo((x0+x1)/2+Rr(-4,4),(y0+y1)/2,x1,y1);g.stroke();
+      const n=Math.max(2,Math.round(Math.hypot(x1-x0,y1-y0)/7));for(let k=1;k<=n;k++){const t=k/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,an=Math.atan2(x1-x0,-(y1-y0));
+        if(lo&&t<0.3)continue;leaf(x+Rr(-2,2),y,an+Rr(-0.7,0.7)+(k%2?0.5:-0.5),lo&&t<0.45);}
+      leaf(x1,y1-2,Math.atan2(x1-x0,-(y1-y0)),false);};
+    for(let i=0;i<30;i++){const c=(rnd()+rnd()+rnd())/3,x=12+c*232,cen=1-Math.abs(c-0.5)*2,h=Rr(46,72)+cen*44,lean=(c-0.5)*Rr(20,46),tx=x+lean,ty=125-h;
+      branch(x,125,tx,ty,Rr(1.6,2.4),true);
+      const nb=2+Math.floor(rnd()*3);for(let k=0;k<nb;k++){const t=Rr(0.35,0.8),bx=x+(tx-x)*t,by=125+(ty-125)*t,s=rnd()<0.5?-1:1,L=Rr(12,26);
+        branch(bx,by,bx+s*L*Rr(0.5,0.9),by-L*Rr(0.6,1.0),Rr(1.2,1.8),false);}}
+  });
+  return MF1201.tex;}
+function mfGeo1201(){
+  if(MF1201.geo)return MF1201.geo;
+  const rnd=mfRnd1201(1201),Rr=(a,b)=>a+(b-a)*rnd(),pos=[],uv=[],nor=[],col=[];
+  const quad=(cx,cz,ang,w,h,flip,k)=>{const dx=Math.cos(ang)*w/2,dz=Math.sin(ang)*w/2,nx=-Math.sin(ang)*0.35,nz=Math.cos(ang)*0.35,ny=0.94,u0=flip?1:0,u1=flip?0:1;
+    const P=[[cx-dx,0,cz-dz,u0,0.5,0.62],[cx+dx,0,cz+dz,u1,0.5,0.62],[cx+dx,h,cz+dz,u1,1,1.05],[cx-dx,h,cz-dz,u0,1,1.05]];
+    for(const i of[0,1,2,0,2,3,0,2,1,0,3,2]){const p=P[i];pos.push(p[0],p[1],p[2]);uv.push(p[3],p[4]);nor.push(nx,ny,nz);col.push(p[5]*k,p[5]*k,p[5]*k);}};   // 앞뒤 두 장(뒷면도 위쪽 법선이라 어둡지 않게)
+  /* 바닥 깔개(조금 띄워 땅과 안 겹치게) */
+  {const P=[[-1,-1,0,0],[1,-1,1,0],[1,1,1,0.5],[-1,1,0,0.5]];for(const i of[0,2,1,0,3,2,0,1,2,0,2,3]){const p=P[i];pos.push(p[0]*0.98,0.035,p[1]*0.98);uv.push(p[2],p[3]);nor.push(0,1,0);col.push(0.9,0.9,0.9);}}
+  const tufts=[[0,0,0.82,0.42]];for(let i=0;i<6;i++){const a=i/6*6.283+Rr(-0.35,0.35),r=Rr(0.42,0.62);tufts.push([Math.cos(a)*r,Math.sin(a)*r,Rr(0.58,0.72),Rr(0.3,0.37)]);}
+  for(const [x,z,w,h] of tufts){const a=Rr(0,3.14),k=Rr(0.92,1.06);quad(x,z,a,w,h,rnd()<0.5,k);quad(x,z,a+1.571+Rr(-0.25,0.25),w*Rr(0.85,1),h*Rr(0.9,1.02),rnd()<0.5,k);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  g.computeBoundingSphere();g.userData.shared=true;MF1201.geo=g;MF1201.tri=pos.length/9;return g;}
+/* 재질: 그림 판(Lambert, 알파 잘라내기. 판은 앞뒤 두 장으로 넣어 뒷면 법선이 뒤집혀 어두워지지 않아요). 한 번만 만들어 지역을 다시 지어도 버리지 않아요 */
+function mfMat1201(){if(!MF1201.mat){MF1201.mat=new T.MeshLambertMaterial({map:mfTex1201(),alphaTest:0.5,vertexColors:true});MF1201.mat.userData.shared=true;}return MF1201.mat;}
+/* 갯벌을 짓는 동안 칠면초 원반(분홍 납작한 공)만 받아 두고, 다 지은 뒤 무더기로 세워요 */
+try{const _put1201=MB.prototype.put;MB.prototype.put=function(key,geo,color,p,s,r){
+    try{if(MF1201.rec&&key==='flat'&&geo===GEO.sph&&p&&s&&s[1]<=0.23&&s[0]<=1.7&&color&&color.isColor){const hsl=color.getHSL({});
+        if(hsl.h>=0.93&&hsl.h<=1.0&&hsl.s>=0.4){if(MF1201.pos.length<400)MF1201.pos.push([+p[0].toFixed(2),+p[2].toFixed(2),+s[0].toFixed(2)]);
+          if(MF1201.cap){MF1201.cap.push([p[0],p[1],p[2],s[0],s[1],s[2],r?r[1]:0]);return this;}}}}catch(e){dzErr1197(e);}
+    return _put1201.apply(this,arguments);};}catch(e){dzErr1197(e);}
+try{const _mf1201=mfTrees152;mfTrees152=function(){MF1201.n=0;MF1201.old=0;MF1201.fb=0;MF1201.reg=REG&&REG.id;let g=null;
+    /* 같은 판에서 갯벌에 다시 오면 곰솔·칠면초가 하나도 안 생기던 것: 셈(MF152.pines<46, marsh<150)이 처음 방문 값 그대로 남아 반복이 바로 끝났어요 → 지을 때마다 0부터 */
+    try{if(typeof MF152!=='undefined'){MF152.pines=0;MF152.marsh=0;MF152.deck=0;MF1201.rs++;}}catch(e){dzErr1197(e);}
+    if(MF1201.on){try{g=mfGeo1201();mfMat1201();}catch(e){dzErr1197(e);g=null;MF1201.fb++;}}
+    MF1201.cap=g?[]:null;MF1201.pos=[];MF1201.rec=true;let res;
+    try{res=_mf1201.apply(this,arguments);}finally{const L=MF1201.cap;MF1201.cap=null;MF1201.rec=false;
+      if(!g){try{MF1201.old=(typeof MF152!=='undefined'&&MF152.marsh)||0;}catch(_){}}
+      else if(L&&L.length){try{const im=new T.InstancedMesh(g,mfMat1201(),L.length),mt=new T.Matrix4(),qq=new T.Quaternion(),ee=new T.Euler(),pp=new T.Vector3(),sv=new T.Vector3(),cc=new T.Color();
+          const tints=[[1,1,1],[1.08,0.92,1.02],[0.92,0.9,1.1],[0.95,1.22,0.9],[1.04,1.04,0.96]];
+          L.forEach((c,i)=>{const rnd=mfRnd1201(Math.round(c[0]*131)^Math.round(c[2]*977)),H=0.85+(c[4]-0.12)*3;
+            mt.compose(pp.set(c[0],c[1]-0.05,c[2]),qq.setFromEuler(ee.set(0,c[6]+rnd()*6.283,0)),sv.set(c[3]*0.95,H,c[5]*0.95));im.setMatrixAt(i,mt);
+            const t=tints[Math.floor(rnd()*tints.length)],k=0.9+rnd()*0.2;im.setColorAt(i,cc.setRGB(t[0]*k,t[1]*k,t[2]*k));});
+          im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere&&im.computeBoundingSphere();
+          im.castShadow=false;im.receiveShadow=true;im.name='mf1201';world.add(im);MF1201.n=L.length;}
+        catch(e){dzErr1197(e);MF1201.fb++;}}}
+    return res;};}catch(e){dzErr1197(e);}
+/* 점검: n = 세운 무더기 수(갯벌이면 MF152.marsh와 같아야 해요), old = 예전 원반으로 남은 수, pines = 곰솔 수, rs = 셈을 0으로 돌린 횟수, tri = 무더기 하나의 삼각형 수, mesh = 무더기 메시 수 */
+function mfAudit1201(){const o={err:DZ1197.err,on:MF1201.on,reg:REG&&REG.id,n:MF1201.n,old:MF1201.old,tri:MF1201.tri,fb:MF1201.fb,mesh:0,marsh:(typeof MF152!=='undefined'?MF152.marsh:-1),pines:(typeof MF152!=='undefined'?MF152.pines:-1),rs:MF1201.rs};
+  try{world.traverse(m=>{if(m.name==='mf1201')o.mesh++;});}catch(e){o.err=o.err||String(e&&e.message||e);}
+  return o;}
+MF1201.set=v=>{MF1201.on=!!v;return MF1201.on;};
+if(window.__dbg)Object.assign(window.__dbg,{MF1201,mfAudit1201});
+/* END v11760 */
+/* ================= v1.176 그래픽 기술 (G2~, next에 쌓는 중, 릴리즈 전) =================
+   v1.175.0 뒤에 next에 쌓는 그래픽 기술 변경이에요(DESIGN 29장 G2~G7). 기존 셰이더·함수를 감싸고, 실패하면 원래 모습으로 돌아가요.
+   tools/v11751.js(v1.175.0으로 나감)는 고치지 않아요. */
+const GT1198={err:null};
+function gtErr1198(e){if(!GT1198.err)GT1198.err=String(e&&e.stack||e).slice(0,600);console.warn('gt1198',e);}
+
+/* 1) G2 개울·강 플로우 맵 (DESIGN 29장)
+   전: 물 무늬(잔물결·반짝임·물가 거품)가 모든 물에서 같은 비스듬한 방향으로 천천히 밀려가거나 제자리에서 출렁였어요.
+       개울도 연못처럼 고여 있는 물로 보였어요.
+   후: 개울이 있는 지역은 지역을 지을 때 '물이 흐르는 방향' 그림(128×128, 200m)을 한 번 구워요(R·G = 방향, B = 흐름 세기:
+       물길 가운데가 가장 빠르고 물가로 갈수록 느려져요). 물 셰이더는 그 방향으로 잔물결·물가 거품 무늬를 흘려보내요
+       (무늬를 두 번 읽어 3초마다 번갈아 섞는 흔한 플로우 맵 방식이라 무늬가 늘어지지 않아요). 물길 가운데에는 흐름 방향으로
+       길쭉한 옅은 물살 줄이 지나가요. 연못·바다는 흐름 세기가 0이라 예전 그대로예요.
+   비용: 개울 물 픽셀만 무늬 계산이 조금 늘어요(물길 가운데는 예전 고인 물 무늬 대신 흐르는 무늬만 계산). 그림 1장 1번 더 읽기.
+   끄기: __dbg.FM1198.set(false). 셰이더가 실패하면 예전 물 셰이더로 돌아가요. 점검: __dbg.fmAudit1198() */
+const FM1198={on:true,err:null,N:128,data:null,tex:null,spd:0.85,sign:1,n:0,reg:'',bakes:0,ok:false,orig:null,fallback:false,checked:0,
+  // 지역마다 물이 흘러가는 쪽(+1 = z가 커지는 쪽). 정하지 않은 지역은 +1
+  dir:{}};
+try{
+  FM1198.data=new Uint8Array(FM1198.N*FM1198.N*4);
+  for(let i=0;i<FM1198.N*FM1198.N;i++){FM1198.data[i*4]=128;FM1198.data[i*4+1]=128;FM1198.data[i*4+3]=255;}
+  FM1198.tex=new T.DataTexture(FM1198.data,FM1198.N,FM1198.N,T.RGBAFormat);
+  FM1198.tex.magFilter=FM1198.tex.minFilter=T.LinearFilter;FM1198.tex.wrapS=FM1198.tex.wrapT=T.ClampToEdgeWrapping;FM1198.tex.needsUpdate=true;
+}catch(e){gtErr1198(e);}
+const FM1198U={uFm:{value:FM1198.tex},uFmOn:{value:1},uFmSpd:{value:FM1198.spd}};
+function fmBake1198(){const F=FM1198;try{if(!F.data)return;const N=F.N,d=F.data,cell=200/N;let n=0;
+  const sg=(REG&&F.dir[REG.id])||F.sign;
+  for(let j=0;j<N;j++){const z=-100+(j+0.5)*cell;
+    let tx=0,tz=1;
+    if(RV){const dx=RV.a/RV.f1*Math.cos(z/RV.f1)+RV.b/RV.f2*Math.cos(z/RV.f2+RV.ph);const l=Math.hypot(dx,1);tx=dx/l*sg;tz=1/l*sg;}
+    const rx=RV?riverX(z):1e5;
+    for(let i=0;i<N;i++){const x=-100+(i+0.5)*cell,k=(j*N+i)*4;let s=0;
+      if(RV){const dr=Math.abs(x-rx);s=clamp(1-smooth(RW*0.35,RW+1.0,dr),0,1);
+        // 연못 안은 고인 물
+        if(POND){const pd=Math.hypot(x-POND.x,z-POND.z)-POND.r;if(pd<2)s*=clamp(pd/2,0,1);}}
+      d[k]=Math.round(128+127*tx*s);d[k+1]=Math.round(128+127*tz*s);d[k+2]=Math.round(255*s);d[k+3]=255;if(s>0.5)n++;}}
+  F.n=n;F.reg=REG&&REG.id||'?';F.bakes++;F.tex.needsUpdate=true;}catch(e){F.err=F.err||String(e&&e.message||e);gtErr1198(e);}}
+{const _fd=fillDepth;fillDepth=function(){const r=_fd.apply(this,arguments);fmBake1198();return r;};}
+try{
+  let f=waterMat.fragmentShader;FM1198.orig=f;
+  const A='uniform sampler2D dMap,pan,panN;',
+    G='vec2 g=wg(p*0.8+vec2(t*0.32,t*0.2))*0.55+wg(p*2.1-vec2(t*0.45,-t*0.36))*0.32;',
+    S='g+=vec2(sin(p.x*1.7+t*1.3)+sin((p.x+p.y)*3.1+t*2.1)*0.7,cos(p.y*1.9+t*1.1)+sin((p.x-p.y)*2.7-t*1.9)*0.7)*0.18;',
+    Q='if(uQ>0.5)g+=wg(p*5.5+vec2(t*0.8,t*0.6))*0.18;',
+    FN='float fn=wn(p*2.6+vec2(t*0.25,-t*0.18))*0.6+wn(p*8.0-t*0.45)*0.4;',
+    FO='col=mix(col,vec3(0.96,0.985,1.0)*mix(1.0,0.35,night),foam*0.82);';
+  for(const k of [A,G,S,Q,FN,FO])if(f.indexOf(k)<0)throw new Error('water anchor missing: '+k.slice(0,30));
+  f=f.replace(A,A+'uniform sampler2D uFm;uniform float uFmOn,uFmSpd;')
+   .replace(G,`vec4 fm=texture2D(uFm,uv);vec2 fv=fm.rg*2.0-1.0;float fk=clamp(fm.b,0.0,1.0)*uFmOn;
+ vec2 fo0=vec2(0.0),fo1=vec2(0.0);float fw=0.0;vec2 g=vec2(0.0);
+ if(fk<0.98)g=wg(p*0.8+vec2(t*0.32,t*0.2))*0.55+wg(p*2.1-vec2(t*0.45,-t*0.36))*0.32;
+ if(fk>0.02){float c0=fract(t*0.33),c1=fract(t*0.33+0.5);fw=abs(1.0-2.0*c0);vec2 fvv=fv*uFmSpd*3.0;
+  fo0=fvv*c0;fo1=fvv*c1+vec2(3.7,1.9);
+  vec2 gf=mix(wg((p-fo0)*0.9)*0.55+wg((p-fo0)*2.3+5.3)*0.36,wg((p-fo1)*0.9)*0.55+wg((p-fo1)*2.3+5.3)*0.36,fw)*1.12;
+  g=fk<0.98?mix(g,gf,fk):gf;}`)
+   .replace(S,S.replace('*0.18;','*0.18*(1.0-fk*0.7);'))
+   .replace(Q,'if(uQ>0.5)g+=wg(p*5.5+vec2(t*0.8,t*0.6))*0.18*(1.0-fk*0.5);')
+   .replace(FN,`float fn=0.0;
+ if(fk<0.98)fn=wn(p*2.6+vec2(t*0.25,-t*0.18))*0.6+wn(p*8.0-t*0.45)*0.4;
+ float sk=0.0;
+ if(fk>0.02){float fnf=mix(wn((p-fo0)*2.6)*0.6+wn((p-fo0)*8.0)*0.4,wn((p-fo1)*2.6)*0.6+wn((p-fo1)*8.0)*0.4,fw);fn=fk<0.98?mix(fn,fnf,fk):fnf;
+  vec2 fd=fv/max(length(fv),1e-3);vec2 fp=vec2(-fd.y,fd.x);
+  vec2 q0=p-fo0,q1=p-fo1;
+  float s0=wn(vec2(dot(q0,fd)*0.45,dot(q0,fp)*3.2)),s1=wn(vec2(dot(q1,fd)*0.45,dot(q1,fp)*3.2)+7.7);
+  sk=smoothstep(0.56,0.9,mix(s0,s1,fw))*smoothstep(0.35,0.9,fk)*smoothstep(0.08,0.4,d);}`)
+   .replace(FO,FO+'\n col+=vec3(0.86,0.93,1.0)*sk*0.3*(1.0-night*0.75);');
+  Object.assign(waterU,FM1198U);
+  waterMat.fragmentShader=f;waterMat.needsUpdate=true;FM1198.ok=true;
+}catch(e){FM1198.err=FM1198.err||String(e&&e.message||e);gtErr1198(e);if(FM1198.orig){waterMat.fragmentShader=FM1198.orig;waterMat.needsUpdate=true;}}
+FM1198.set=function(v){FM1198.on=!!v;FM1198U.uFmOn.value=v?1:0;return FM1198.on;};
+// 셰이더가 실패했으면(폰 드라이버 등) 예전 물 셰이더로 돌아가요. 처음 몇 초만 확인해요
+function fmCheck1198(){const F=FM1198;if(!F.ok||F.fallback||F.checked>40)return;F.checked++;
+  try{const pr=renderer.properties.get(waterMat).currentProgram;if(!pr)return;
+    if(pr.diagnostics&&pr.diagnostics.runnable===false){F.fallback=true;F.err=F.err||'water program not runnable';waterMat.fragmentShader=F.orig;waterMat.needsUpdate=true;}
+    else F.checked=99;}catch(e){F.checked=99;}}
+{const id=setInterval(()=>{fmCheck1198();if(FM1198.checked>40||FM1198.fallback)clearInterval(id);},500);}
+function fmAudit1198(){const F=FM1198;let mid=null;
+  try{if(RV&&F.data){const z=0,x=riverX(z),N=F.N,i=clamp(Math.floor((x+100)/200*N),0,N-1),j=clamp(Math.floor((z+100)/200*N),0,N-1),k=(j*N+i)*4;mid={r:F.data[k],g:F.data[k+1],b:F.data[k+2]};}}catch(e){}
+  let prog=null;try{const pr=renderer.properties.get(waterMat).currentProgram;prog=pr?(pr.diagnostics?!!pr.diagnostics.runnable:true):null;}catch(e){}
+  return {on:F.on,ok:F.ok,err:F.err||GT1198.err,fallback:F.fallback,reg:F.reg,river:!!RV,n:F.n,bakes:F.bakes,mid,shader:/uFmOn/.test(waterMat.fragmentShader),prog,u:FM1198U.uFmOn.value,spd:FM1198U.uFmSpd.value};}
+if(window.__dbg)Object.assign(window.__dbg,{FM1198,fmAudit1198,fmBake1198});
+/* END v11761 */
+/* ================= v1.176 생물 3D (C2~, next에 쌓는 중, 릴리즈 전) =================
+   v1.175.0 뒤에 next에 쌓는 생물 변경이에요(DESIGN 30장 C2~). 기존 함수를 감싸고, 실패하면 원래 모습으로 돌아가요.
+   tools/v11752.js(v1.175.0으로 나감)는 고치지 않아요. */
+const CR1199={err:null};
+function crErr1199(e){if(!CR1199.err)CR1199.err=String(e&&e.stack||e).slice(0,600);console.warn('cr1199',e);}
+
+/* 1) C2 새 그림 비율 (DESIGN 30장)
+   전: 새 79종 가운데 처음 21종만 그림 비율(B15_ASP: [옆모습 가로/세로, 위에서 본 그림 가로/세로])이 적혀 있었어요.
+       나머지 58종(로키·북극·갈라파고스·…·제주 새)은 기본값 [1.4, 1.5]로 판을 만들어, 그림이 늘어나거나 눌려 보였어요.
+       예: 케아·투라코·케찰·회색앵무(옆모습 3.1:1 그림)는 위아래로 2.2배 늘어나 뚱뚱하게, 두루미·큰왜가리(0.81:1)는
+       눌려 다리가 짧게, 박쥐(0.47:1)는 3분의 1로 눌렸어요. 나는 모습도 뇌조·흰멧새·되새류는 몸이 25~33% 길쭉했어요.
+   후: 58종의 실제 그림 비율을 표에 넣어요(그림 파일을 재서 적은 값). 판 폭(몸길이·날개 폭)은 그대로, 높이만 그림에 맞춰요.
+       표에 없는 새가 새로 생겨도, 그림을 읽은 뒤 비율이 3% 넘게 다르면 판 높이를 그림에 맞춰 고쳐요(0.5초마다 한 번 확인).
+   끄기(전후 비교용): __dbg.BA1199.set(false) → 새로 만드는 새부터 예전 기본값. 점검: __dbg.baAudit1199(). */
+const BA1199={on:true,added:[],fixed:0,pend:[],t:null,tbl:{stellerjay:[1.753,1.476],greatgrayowl:[1.022,1.889],ptarmigan:[1.26,2.236],snowbunting:[1.404,2.04],snowyowl:[1.022,1.889],booby:[0.811,1.538],finch:[1.4,2.098],amflamingo:[0.738,1.51],frigate:[1.33,1.835],galhawk:[1.33,1.835],fody:[2.008,1.467],fisheagle:[1.33,1.835],hornbill:[1.58,1.493],spoonbill:[0.811,1.538],oystercatcher:[1.753,1.476],bkgull:[1.373,1.538],demoiselle:[0.811,1.538],goldeagle:[1.33,1.835],fishowl:[1.022,1.889],tancho:[0.811,1.538],shimaenaga:[1.392,2.056],seaeagle:[1.33,1.835],elegantpitta:[1.434,1.528],collaredkf:[1.434,1.528],flyingfox:[0.463,2.048],karearea:[1.373,1.641],kea:[3.103,1.471],morepork:[1.022,1.889],tui:[1.662,1.493],fantail:[1.753,1.476],condor:[1.29,2.056],caracara:[1.33,1.835],burowl:[1.022,1.889],chflamingo:[0.738,1.51],hawaiihawk:[1.33,1.835],pueo:[1.022,1.889],iiwi:[1.662,1.493],hoarybat:[0.469,2.048],hawaiistilt:[0.811,1.538],greyparrot:[3.103,1.471],turaco:[3.103,1.471],congopeafowl:[1.753,1.476],quetzal:[3.103,1.471],motmot:[1.434,1.528],sabrewing:[1.662,1.493],peacock:[1.753,1.476],parakeet:[3.103,1.471],lammer:[1.33,1.835],chough:[1.753,1.476],goldpheas:[1.753,1.476],bluemag:[1.753,1.476],roseate:[0.811,1.538],gbheron:[0.811,1.538],osprey:[1.373,1.641],pitta:[1.434,1.528],jflycatcher:[1.753,1.476],peregrine:[1.373,1.641],jbat:[0.469,2.048]}};
+function ba1199Fill(){for(const k in BA1199.tbl)if(!(k in B15_ASP)){B15_ASP[k]=BA1199.tbl[k].slice();BA1199.added.push(k);}}
+BA1199.set=function(v){BA1199.on=!!v;if(v)ba1199Fill();else{for(const k of BA1199.added)delete B15_ASP[k];BA1199.added=[];}};
+try{ba1199Fill();}catch(e){crErr1199(e);}
+function ba1199Img(t){const im=t&&t.image;if(!im)return 0;const w=im.naturalWidth||im.width||0,h=im.naturalHeight||im.height||0;return w>0&&h>0?w/h:0;}
+function ba1199Check(){try{const L=BA1199.pend;for(let i=L.length-1;i>=0;i--){const q=L[i];q.n++;
+    const M=q.M;let done=true;
+    if(!q.sd){const r=ba1199Img(M.sm.map);if(r){q.sd=1;const g=M.side.geometry.parameters,ga=g.width/g.height;if(Math.abs(ga/r-1)>0.03){M.side.scale.y=ga/r;BA1199.fixed++;}}else done=false;}
+    if(!q.fd){const r=ba1199Img(M.fm.map);if(r){q.fd=1;const g=M.fly.geometry.parameters,ga=g.width/g.height;if(Math.abs(ga/r-1)>0.03){M.fly.scale.z=ga/r;BA1199.fixed++;}}else done=false;}
+    if(done||q.n>60)L.splice(i,1);}
+  if(!L.length){clearInterval(BA1199.t);BA1199.t=null;}}catch(e){crErr1199(e);clearInterval(BA1199.t);BA1199.t=null;BA1199.pend=[];}}
+{const _bm1199=b15Mesh;b15Mesh=function(sp){const M=_bm1199(sp);
+  try{if(BA1199.on&&M&&M.side&&M.fly){BA1199.pend.push({M,n:0,sd:0,fd:0});if(!BA1199.t)BA1199.t=setInterval(ba1199Check,500);}}catch(e){crErr1199(e);}
+  return M;};}
+function baAudit1199(){const birds=SPECIES.filter(s=>s.mode==='bird'),miss=birds.filter(s=>!B15_ASP[s.id]).map(s=>s.id);
+  return {err:CR1199.err,on:BA1199.on,n:birds.length,miss,added:BA1199.added.length,fixed:BA1199.fixed,pend:BA1199.pend.length};}
+if(window.__dbg)Object.assign(window.__dbg,{CR1199,BA1199,baAudit1199,B15_ASP});
+/* END v11762 */
+/* ================= v1.176 미니게임 3D·UI (M2~, next에 쌓는 중, 릴리즈 전) =================
+   v1.175.0 뒤에 next에 쌓는 미니게임 변경이에요(DESIGN 31장 M2~). 기존 함수를 감싸고, 실패하면 원래 모습으로 돌아가요.
+   tools/v11753.js(v1.175.0으로 나감)는 고치지 않아요.
+
+   1) 꿀벌 8자 춤 벌통·꿀벌(M2): 벌통이 흰 상자 두 개 + 납작한 판 뚜껑, 벌은 공 + 검은 상자 줄 + 네모 날개였어요.
+      → 벌통: 받침 다리(가로대·발밑 돌), 아래 상자(꿀색 나무)·위 상자(밝은 나무) + 판자 줄·손잡이 홈, 상자 사이 이음 줄,
+        앞 착륙판과 검은 출입구, 벌집 모양 육각 표지, 빨간 박공지붕(지붕 줄·용마루·환기 구멍), 둘레 풀 덤불과 꽃잎 꽃.
+        꼭짓점 색 한 덩어리(메시 1개, 지역 풀색으로 풀 색).
+      → 꿀벌: 둥근 머리·겹눈·더듬이, 털빛 가슴, 줄무늬 배(검정·노랑 띠), 다리 6개, 절반은 뒷다리에 꽃가루 바구니(주황 공),
+        반투명 타원 앞날개·뒷날개. 꼭짓점 색 한 덩어리 + 날개.
+      벌통 자리·크기·출입구 높이·벌이 나는 길·놀이 규칙·저장은 그대로. 못 만들면 예전 모양. __dbg.bwAudit1200() */
+const BW1200={err:null,on:true,fb:0,geo:{},mat:{},n:{hive:0,bee:0}};
+function bw1200Err(e){BW1200.fb++;if(!BW1200.err){BW1200.err=String(e&&e.stack||e).slice(0,300);console.warn('bw1200',e);}}
+function bw1200H(a,b){const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);}
+const _m1200=new T.Matrix4(),_q1200=new T.Quaternion(),_e1200=new T.Euler(),_v1200=new T.Vector3(),_s1200=new T.Vector3(),_c1200=new T.Color();
+function bw1200M(x,y,z,rx,ry,rz){_e1200.set(rx||0,ry||0,rz||0);_q1200.setFromEuler(_e1200);_v1200.set(x,y,z);_s1200.set(1,1,1);return new T.Matrix4().compose(_v1200,_q1200,_s1200);}
+/* 기하 하나에 색 칠하기: fc(c,x,y,z,i) (변환 전 좌표) */
+function bw1200Col(g,fc){const q=g.index?g.toNonIndexed():g;if(q!==g)g.dispose();const p=q.attributes.position,cl=new Float32Array(p.count*3),c=new T.Color();
+  for(let v=0;v<p.count;v++){fc(c,p.getX(v),p.getY(v),p.getZ(v),v);cl[v*3]=c.r;cl[v*3+1]=c.g;cl[v*3+2]=c.b;}q.setAttribute('color',new T.BufferAttribute(cl,3));return q;}
+function bw1200Flat(hex,jit,seed){return (c,x,y,z,v)=>{c.setHex(hex);if(jit)c.multiplyScalar(1-jit+bw1200H(Math.floor(v/6)+seed,seed*3.1)*jit*2);};}
+function bw1200Merge(parts){let n=0;const P=[];for(const [g,m] of parts){const q=g.index?g.toNonIndexed():g.clone();if(m)q.applyMatrix4(m);if(!q.attributes.normal)q.computeVertexNormals();P.push(q);n+=q.attributes.position.count;}
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let o=0;
+  for(const q of P){const c=q.attributes.position.count;pos.set(q.attributes.position.array,o*3);nor.set(q.attributes.normal.array,o*3);
+    if(q.attributes.color)col.set(q.attributes.color.array,o*3);else col.fill(1,o*3,(o+c)*3);o+=c;q.dispose();}
+  for(const [g] of parts)g.dispose();
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.computeBoundingSphere();return g;}
+function bw1200Mat(k){if(!BW1200.mat[k]){let m;
+  if(k==='wing')m=new T.MeshBasicMaterial({color:0xeef6ff,transparent:true,opacity:0.45,depthWrite:false,side:T.DoubleSide});
+  else{m=new T.MeshLambertMaterial({vertexColors:true});m.emissive=new T.Color(k==='bee'?0x1a140a:0x140f0a);}BW1200.mat[k]=m;}return BW1200.mat[k];}
+/* 상자 하나(색 + 면마다 살짝 다른 밝기) */
+function bw1200Box(P,w,h,d,x,y,z,hex,o){o=o||{};const g=bw1200Col(new T.BoxGeometry(w,h,d),bw1200Flat(hex,o.jit==null?0.04:o.jit,o.seed||P.length+1));P.push([g,bw1200M(x,y,z,o.rx,o.ry,o.rz)]);}
+/* 벌통 한 채(지역 풀색마다 한 번) */
+function bw1200HiveGeo(){let gc=0x5c8f3a;try{if(REG&&REG.pal&&REG.pal.grass!=null)gc=REG.pal.grass;}catch(e){}
+  const K='hive'+gc;if(BW1200.geo[K])return BW1200.geo[K];const P=[];
+  /* 받침: 다리 4개·가로대·발밑 돌 */
+  for(const [lx,lz] of [[-0.2,-0.15],[0.2,-0.15],[-0.2,0.15],[0.2,0.15]]){bw1200Box(P,0.05,0.35,0.05,lx,0.175,lz,0x5e4428,{rz:-lx*0.12});
+    const st=bw1200Col(new T.IcosahedronGeometry(0.055,0),bw1200Flat(0x8f8b80,0.08,lx*10+lz*7));P.push([st,bw1200M(lx*1.06,0.01,lz*1.06,0,lx*3,0)]);P[P.length-1][1].multiply(new T.Matrix4().makeScale(1.3,0.5,1.1));}
+  for(const lz of [-0.15,0.15])bw1200Box(P,0.44,0.035,0.03,0,0.12,lz,0x6a4d2e);
+  for(const lx of [-0.2,0.2])bw1200Box(P,0.03,0.035,0.28,lx,0.2,0,0x6a4d2e);
+  /* 바닥판·앞 착륙판·출입구 */
+  bw1200Box(P,0.54,0.045,0.48,0,0.36,0,0x7a5a36);
+  bw1200Box(P,0.42,0.02,0.13,0,0.37,0.285,0x94703f,{rx:0.18});
+  bw1200Box(P,0.3,0.034,0.012,0,0.41,0.212,0x150e08,{jit:0});
+  /* 상자 두 개(아래 꿀색·위 밝은 나무) + 판자 줄 + 손잡이 홈 + 이음 줄 */
+  bw1200Box(P,0.5,0.25,0.42,0,0.51,0,0xd39a48,{jit:0.05});
+  bw1200Box(P,0.5,0.19,0.42,0,0.74,0,0xe6c27a,{jit:0.05});
+  for(const y of [0.47,0.555,0.745])bw1200Box(P,0.506,0.005,0.426,0,y,0,y<0.6?0x9a6a30:0xb08a4c,{jit:0});
+  bw1200Box(P,0.512,0.014,0.432,0,0.64,0,0x6e5030,{jit:0});
+  for(const [y,h] of [[0.55,0.04],[0.77,0.035]])for(const sx of [-1,1])bw1200Box(P,0.012,h,0.13,sx*0.252,y,0,0x3a2814,{jit:0});
+  /* 벌집 모양 육각 표지 */
+  {const g=bw1200Col(new T.CylinderGeometry(0.058,0.058,0.012,6),bw1200Flat(0xf4c838,0.03,7));P.push([g,bw1200M(0,0.74,0.214,Math.PI/2,0,0)]);
+   const g2=bw1200Col(new T.CylinderGeometry(0.034,0.034,0.016,6),bw1200Flat(0xd98a16,0,8));P.push([g2,bw1200M(0,0.74,0.216,Math.PI/2,0,0)]);}
+  /* 뚜껑 판 + 박공(삼각 기둥) + 빨간 지붕 두 장 + 지붕 줄 + 용마루 + 환기 구멍 */
+  bw1200Box(P,0.56,0.04,0.48,0,0.855,0,0x8a6a44);
+  {const g=new T.CylinderGeometry(0.312,0.312,0.44,3);g.rotateX(-Math.PI/2);g.scale(1,0.45,1);const gg=bw1200Col(g,bw1200Flat(0xf0e2c0,0.03,11));P.push([gg,bw1200M(0,0.945,0,0,0,0)]);}
+  {const a=Math.atan2(0.21,0.27),L=0.41,cx=0.135+(L-0.342)/2*Math.cos(a)+0.016*Math.sin(a),cy=0.98-(L-0.342)/2*Math.sin(a)+0.016*Math.cos(a);
+    for(const sx of [-1,1]){bw1200Box(P,L,0.03,0.56,sx*cx,cy,0,0xb8492f,{rz:-sx*a,jit:0.03});
+      for(const f of [-0.12,0.02,0.15]){const x=sx*(cx+f*Math.cos(a)+0.003*Math.sin(a)),y=cy-f*Math.sin(a)+0.003*Math.cos(a);bw1200Box(P,0.012,0.032,0.565,x,y,0,0x8e3422,{rz:-sx*a,jit:0});}}}
+  bw1200Box(P,0.07,0.035,0.58,0,1.093,0,0x7e2e1c,{jit:0});
+  {const g=bw1200Col(new T.CylinderGeometry(0.026,0.026,0.012,10),bw1200Flat(0x1a120a,0,0));P.push([g,bw1200M(0,0.94,0.224,Math.PI/2,0,0)]);}
+  /* 둘레 풀 덤불(가는 잎 3~5장)과 꽃잎 꽃 */
+  const gA=new T.Color(gc).multiplyScalar(0.72),gB=new T.Color(gc).lerp(new T.Color(0xd8e890),0.3);
+  for(let i=0;i<11;i++){const a=i*0.571+bw1200H(i,1)*0.4,r=0.36+bw1200H(i,2)*0.46,cx=Math.cos(a)*r,cz=Math.sin(a)*r;if(cz>0.2&&Math.abs(cx)<0.3)continue;
+    const nb=3+Math.floor(bw1200H(i,3)*3);for(let k=0;k<nb;k++){const h=0.14+bw1200H(i,k+4)*0.2,g=new T.ConeGeometry(0.016,h,3);g.translate(0,h/2,0);
+      const gg=bw1200Col(g,(c,x,y)=>{c.copy(gA).lerp(gB,Math.max(0,Math.min(1,y/h)));});const ry=k*2.1+i,tl=0.25+bw1200H(i,k+9)*0.3;
+      P.push([gg,bw1200M(cx+Math.cos(ry)*0.03,-0.01,cz+Math.sin(ry)*0.03,Math.cos(ry)*tl,ry,Math.sin(ry)*tl)]);}}
+  const FC=[0xf8f4ec,0xf2a8c8,0xf6d84a,0xb89ae6];
+  for(let i=0;i<8;i++){const a=i*0.785+0.3+bw1200H(i,21)*0.4,r=0.42+bw1200H(i,22)*0.4,cx=Math.cos(a)*r,cz=Math.sin(a)*r,h=0.16+bw1200H(i,23)*0.12;if(cz>0.2&&Math.abs(cx)<0.3)continue;
+    const st=new T.CylinderGeometry(0.005,0.006,h,3);st.translate(0,h/2,0);P.push([bw1200Col(st,bw1200Flat(0x4f8a34,0,0)),bw1200M(cx,-0.01,cz,0,0,0)]);
+    const pc=FC[i%4];for(let k=0;k<5;k++){const pa=k*1.2566+i,pg=new T.IcosahedronGeometry(0.02,0);pg.scale(1,0.32,0.62);
+      P.push([bw1200Col(pg,bw1200Flat(pc,0.05,i*5+k)),bw1200M(cx+Math.cos(pa)*0.019,h+0.002,cz+Math.sin(pa)*0.019,0,-pa,0)]);}
+    const ce=new T.IcosahedronGeometry(0.011,0);P.push([bw1200Col(ce,bw1200Flat(pc===0xf6d84a?0xd9801a:0xf2c020,0,0)),bw1200M(cx,h+0.008,cz,0,0,0)]);}
+  const g=bw1200Merge(P);BW1200.geo[K]=g;return g;}
+/* 꿀벌 몸(꽃가루 있음/없음 두 가지) */
+function bw1200BeeGeo(pol){const K='bee'+(pol?1:0);if(BW1200.geo[K])return BW1200.geo[K];const S=BW_SC1148,P=[];
+  {const g=new T.SphereGeometry(1,12,8),gg=bw1200Col(g,(c,x,y,z)=>{const u=(z+1)/2;const blk=(u>0.3&&u<0.42)||(u>0.55&&u<0.67)||u>0.82;c.setHex(u<0.12?0xb07a28:blk?0x2a1e12:0xf2b72a);if(!blk)c.multiplyScalar(0.9+0.12*(y+1)/2);});
+    gg.scale(0.0175*S,0.0165*S,0.03*S);P.push([gg,bw1200M(0,0,0.016*S)]);}
+  {const g=bw1200Col(new T.SphereGeometry(0.0135*S,10,7),(c,x,y,z,v)=>{c.setHex(0x9a6a2a);c.multiplyScalar(0.85+bw1200H(v,2)*0.3);});P.push([g,bw1200M(0,0.001*S,-0.006*S)]);}
+  {const g=bw1200Col(new T.SphereGeometry(1,10,7),bw1200Flat(0x241c14,0,0));g.scale(0.0105*S,0.0095*S,0.009*S);P.push([g,bw1200M(0,0,-0.024*S)]);}
+  for(const sx of [-1,1]){const e=bw1200Col(new T.SphereGeometry(0.0052*S,8,5),bw1200Flat(0x0c0a08,0,0));e.scale(0.8,1.15,1);P.push([e,bw1200M(sx*0.0082*S,0.0015*S,-0.025*S)]);
+    const an=new T.CylinderGeometry(0.0011*S,0.0011*S,0.018*S,3);an.translate(0,0.009*S,0);P.push([bw1200Col(an,bw1200Flat(0x1c160e,0,0)),bw1200M(sx*0.004*S,0.006*S,-0.03*S,-1.05,0,sx*-0.35)]);
+    for(const [lz,sp] of [[-0.012,0.5],[-0.006,0.7],[0.001,0.95]]){const lg=new T.CylinderGeometry(0.0011*S,0.0007*S,0.017*S,3);lg.translate(0,-0.0085*S,0);
+      P.push([bw1200Col(lg,bw1200Flat(0x2a2014,0,0)),bw1200M(sx*0.008*S,-0.007*S,lz*S,(lz+0.004)*20,0,sx*sp)]);}
+    if(pol){const pb=bw1200Col(new T.SphereGeometry(0.0046*S,8,5),bw1200Flat(0xf0961c,0,0));P.push([pb,bw1200M(sx*0.0185*S,-0.019*S,0.004*S)]);}}
+  const g=bw1200Merge(P);BW1200.geo[K]=g;return g;}
+function bw1200WingGeo(){if(!BW1200.geo.wing){const g=new T.CircleGeometry(0.5,14);g.rotateX(-Math.PI/2);g.translate(0.5,0,0);BW1200.geo.wing=g;}return BW1200.geo.wing;}
+function bw1200Bee(){const S=BW_SC1148,g=new T.Group(),pol=Math.random()<0.5;
+  const body=new T.Mesh(bw1200BeeGeo(pol),bw1200Mat('bee'));g.add(body);g.userData.bee1200=1;g.scale.setScalar(1.1);
+  const wg=bw1200WingGeo(),wm=bw1200Mat('wing'),wings=[];
+  for(const side of [1,-1]){const pv=new T.Group();pv.position.set(side*0.008*S,0.013*S,-0.004*S);pv.rotation.y=side>0?-0.35:Math.PI+0.35;
+    const m=new T.Mesh(wg,wm);m.scale.set(0.034*S,1,0.0145*S);pv.add(m);const m2=new T.Mesh(wg,wm);m2.scale.set(0.022*S,1,0.0105*S);m2.position.set(0.001*S,-0.0005*S,0.008*S);m2.rotation.y=-0.25;pv.add(m2);
+    pv.userData.side=side;g.add(pv);wings.push(pv);}
+  BW1200.n.bee++;return {g,wings};}
+/* 벌통 바꾸기: 원래 상자·풀 메시 6개를 빼고 새 한 덩어리를 넣어요(자리·크기·회전은 그룹 그대로) */
+function bw1200Hive(s){const grp=s.grp,own=grp.userData.own||[],old=grp.children.filter(m=>m.isMesh&&own.includes(m.geometry));if(old.length!==own.length||!old.length)throw new Error('hive meshes '+old.length+'/'+own.length);
+  const m=new T.Mesh(bw1200HiveGeo(),bw1200Mat('hive'));m.userData.hive1200=1;grp.add(m);
+  for(const o of old){grp.remove(o);o.geometry.dispose();}grp.userData.own=[];grp.userData.hive1200=m;BW1200.n.hive++;}
+{const _bee1200=bwBee1148;bwBee1148=function(){if(!BW1200.on)return _bee1200.apply(this,arguments);try{return bw1200Bee();}catch(e){bw1200Err(e);return _bee1200.apply(this,arguments);}};
+ const _sp1200=bwSpawn1148;bwSpawn1148=function(o){const s=_sp1200.apply(this,arguments);if(s&&BW1200.on&&!(s.grp&&s.grp.userData.hive1200)){try{bw1200Hive(s);}catch(e){bw1200Err(e);}}return s;};}
+function bwAudit1200(){const o={err:BW1200.err,on:BW1200.on,fb:BW1200.fb,hiveTri:0,beeTri:0,live:{n:0,hive:0,old:0,bees:0,newBees:0,pol:0}};
+  try{const tri=g=>Math.round((g.index?g.index.count:g.attributes.position.count)/3);const hg=Object.keys(BW1200.geo).find(k=>/^hive/.test(k));if(hg)o.hiveTri=tri(BW1200.geo[hg]);if(BW1200.geo.bee1)o.beeTri=tri(BW1200.geo.bee1);
+    for(const s of BW1148.list){o.live.n++;if(s.grp.userData.hive1200)o.live.hive++;o.live.old+=(s.grp.userData.own||[]).length;
+      for(const b of s.bees){o.live.bees++;if(b.g.userData.bee1200)o.live.newBees++;if(b.g.children[0]&&b.g.children[0].geometry===BW1200.geo.bee1)o.live.pol++;}}}catch(e){o.err=o.err||String(e);}return o;}
+BW1200.set=v=>{BW1200.on=!!v;return BW1200.on;};
+if(window.__dbg){try{Object.defineProperties(window.__dbg,{bwSpawn1148:{value:bwSpawn1148,configurable:true},bwAudit1200:{value:bwAudit1200,configurable:true},BW1200:{get:()=>BW1200,configurable:true}});}catch(e){bw1200Err(e);}}
+/* END v11763 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
 function frame(t){
