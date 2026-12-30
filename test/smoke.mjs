@@ -1167,6 +1167,49 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1z) v1.177 옆모습 동물 내려다볼 때 눕히기·몸 방향 그림자 (tools/v11772.js 1, DESIGN 30장 C3) ----------
+  // 한국 시골에서 멧돼지를 2.4m 앞에 세우고 내려다보면(pitch -0.6) 판이 카메라 반대쪽으로 15° 넘게 눕고(회전 순서 YXZ), 그림자는 몸 방향 타원.
+  // 멀리(14m) 두면 거의 안 눕고(8° 아래), 기절하면 눕히지 않고(3° 아래), 끄면 0°·타원 0, 다시 켜면 돌아옴. 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      const put = d => P(d => { const D = __dbg, pl = D.player; for (const c of D.creaturesNow.slice()) { try { D.removeCreature(c); } catch (e) {} }
+        let yaw = pl.yaw; for (let k = 0; k < 16; k++) { const a = pl.yaw + k * 0.39; if (!D.isWater(pl.x - Math.sin(a) * d, pl.z - Math.cos(a) * d)) { yaw = a; break; } }
+        pl.yaw = yaw; pl.pitch = -0.6; const x = pl.x - Math.sin(yaw) * d, z = pl.z - Math.cos(yaw) * d;
+        const c = D.makeCreature(D.SPI.boar, { p: new D.camera.position.constructor(x, D.heightAt(x, z), z) });
+        c.state = 'wander'; c.pause = 1e9; c.cool = 1e9; c.lookT = 1e9; c.t = 1e9; c.heading = yaw + 1.57; c.lookA = c.heading; window.__c1203 = c; return !!(c.art && c.art.side); }, d);
+      const tiltOf = () => P(() => { const a = __dbg.sdAudit1203(), c = window.__c1203; return { a, t: +(-c.art.child.rotation.x * 180 / Math.PI).toFixed(1), ord: c.art.child.rotation.order }; });
+      const waitTilt = (cond, ms) => page.waitForFunction(cond, null, { timeout: ms, polling: 200 }).then(() => true, () => false);
+      const side = await put(2.4);
+      await waitTilt(() => window.__c1203 && -window.__c1203.art.child.rotation.x > 0.26 && __dbg.SD1203.ell > 0, 10000);
+      const near = await tiltOf();
+      await put(14);
+      await waitTilt(() => window.__c1203 && window.__c1203.art.child.rotation.order === 'YXZ', 8000); await sleep(1200);
+      const far = await tiltOf();
+      await put(2.4); await waitTilt(() => -window.__c1203.art.child.rotation.x > 0.26, 10000);
+      await P(() => { window.__c1203.stun = 3; });
+      await waitTilt(() => -window.__c1203.art.child.rotation.x < 0.05, 8000);
+      const stun = await tiltOf();
+      await P(() => { window.__c1203.stun = 0; __dbg.SD1203.set(false); }); await sleep(1200);
+      const off = await tiltOf();
+      await P(() => __dbg.SD1203.set(true));
+      await waitTilt(() => -window.__c1203.art.child.rotation.x > 0.26, 10000);
+      const on = await tiltOf();
+      check('v1.177 옆모습 동물(800×360): 내려다보면 판이 15° 넘게 눕고(YXZ)·몸 방향 타원 그림자, 멀리선 8° 아래, 기절하면 3° 아래, 끄면 0°·타원 0, 켜면 돌아옴',
+        side && !near.a.err && near.ord === 'YXZ' && near.t > 15 && near.a.ell >= 1 && far.t < 8 && stun.t < 3 && off.t === 0 && off.a.ell === 0 && on.t > 15, JSON.stringify({ side, near, far: far.t, stun: stun.t, off: { t: off.t, ell: off.a.ell }, on: on.t }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 옆모습 동물: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 옆모습 동물(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
