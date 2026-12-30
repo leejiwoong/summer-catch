@@ -1049,6 +1049,36 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1v) v1.176 새 그림 비율 (tools/v11762.js, DESIGN 30장 C2) ----------
+  // 새 79종 모두 그림 비율 표(B15_ASP)에 있어요(예전엔 58종이 기본값 1.4·1.5라 그림이 늘어나거나 눌림). 케아·두루미·큰박쥐·뇌조를 불러내
+  // 그림을 읽은 뒤 옆모습 판·나는 판의 가로세로 비율이 그림과 3% 안. 끄면 예전 기본값(1.4), 다시 켜면 빠진 새 0. 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, {});
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 30000 });
+      await P(() => document.querySelector('#cSkip')?.click());
+      for (let k = 0; k < 4; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a = await P(() => __dbg.baAudit1199());
+      await P(() => { const D = __dbg, Pl = D.player; window.__ba1199 = ['kea', 'tancho', 'flyingfox', 'ptarmigan'].map((id, i) => { const sp = D.SPECIES.find(s => s.id === id), x = Pl.x + 6 + i * 1.5, z = Pl.z + 6, p = D.camera.position.clone(); p.set(x, D.heightAt(x, z), z); return D.makeCreature(sp, { p }); }); });
+      const rd = () => P(() => window.__ba1199.map(c => { const M = c.b15, im = t => { const g = t && t.image; return g && (g.naturalWidth || g.width) ? (g.naturalWidth || g.width) / (g.naturalHeight || g.height) : 0; };
+        const sg = M.side.geometry.parameters, fg = M.fly.geometry.parameters, si = im(M.sm.map), fi = im(M.fm.map);
+        return { id: c.sp.id, side: +(sg.width / sg.height / M.side.scale.y).toFixed(3), si: +si.toFixed(3), fly: +(fg.width / fg.height / M.fly.scale.z).toFixed(3), fi: +fi.toFixed(3) }; }));
+      let b = await rd();
+      for (let k = 0; k < 20 && b.some(o => !o.si || !o.fi); k++) { await sleep(750); b = await rd(); }
+      const okB = b.length === 4 && b.every(o => o.si > 0 && o.fi > 0 && Math.abs(o.side / o.si - 1) < 0.03 && Math.abs(o.fly / o.fi - 1) < 0.03);
+      const c = await P(() => { const D = __dbg; D.BA1199.set(false); const m0 = D.baAudit1199().miss.length, sp = D.SPECIES.find(s => s.id === 'kea'), p = D.camera.position.clone(); p.set(D.player.x + 4, D.heightAt(D.player.x + 4, D.player.z + 4), D.player.z + 4);
+        const k = D.makeCreature(sp, { p }), g = k.b15.side.geometry.parameters, s0 = +(g.width / g.height).toFixed(2); D.removeCreature(k); D.BA1199.set(true); window.__ba1199.forEach(o => D.removeCreature(o)); return { m0, s0, m1: D.baAudit1199().miss.length }; });
+      check('v1.176 새 그림 비율(800×360): 79종 모두 표에 있음, 케아·두루미·큰박쥐·뇌조 옆모습·나는 판 비율이 그림과 3% 안, 끄면 예전 1.4·켜면 빠진 새 0',
+        !a.err && a.n === 79 && a.miss.length === 0 && a.added === 58 && okB && c.m0 === 58 && c.s0 === 1.4 && c.m1 === 0, JSON.stringify({ a, b, c }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.176 새 그림 비율: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.176 새 그림 비율(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
