@@ -1097,8 +1097,8 @@ try {
         let top = 0; s.grp.traverse(m => { if (m.isMesh && !m.parent.userData.side && !m.parent.userData.bee1200 && m.parent === s.grp) { m.geometry.computeBoundingBox(); top = Math.max(top, m.geometry.boundingBox.max.y); } });
         return { sc: +s.grp.scale.x.toFixed(2), top: +top.toFixed(2), meshes: s.grp.children.filter(m => m.isMesh).length, wing: s.bees[0].wings[0].rotation.z, a: D.bwAudit1200() }; });
       const s1 = await spawn();
-      await sleep(600);
-      const w2 = await P(() => { const s = __dbg.BW1148.list[0]; return s ? s.bees[0].wings[0].rotation.z : null; });
+      // 느린 기계(소프트웨어 렌더 초당 1장 안팎)에선 0.6초 안에 프레임이 안 올 수 있어 날개가 바뀔 때까지 8초까지 기다려요(12-30 22시, 바꾸기 전 코드도 3번 중 2번 떨어짐)
+      const w2 = s1 ? await page.waitForFunction(w => { const s = __dbg.BW1148.list[0]; if (!s) return false; const z = s.bees[0].wings[0].rotation.z; return Math.abs(z - w) > 1e-4 ? z : false; }, s1.wing, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null) : null;
       const a = s1 && s1.a;
       const ok1 = s1 && !a.err && a.on && a.fb === 0 && a.live.n === 1 && a.live.hive === 1 && a.live.old === 0 && a.live.bees === 6 && a.live.newBees === 6 && s1.meshes === 1 && s1.sc === 1.35 && s1.top >= 1.0 && s1.top <= 1.2 && a.hiveTri >= 800 && a.hiveTri <= 6000 && a.beeTri >= 200 && a.beeTri <= 2000 && w2 != null && Math.abs(w2 - s1.wing) > 1e-4;
       const c = await P(() => { const D = __dbg; D.BW1200.set(false); D.bwClear1148(); const s = D.bwSpawn1148({ kind: 'clover', dist: 5, face: 1, force: 1 }); const r0 = { own: (s.grp.userData.own || []).length, nb: s.bees.filter(b => b.g.userData.bee1200).length };
@@ -1135,6 +1135,35 @@ try {
         ok1 && k1.mesh === 0 && a2.mesh === 0 && a2.n === 0 && a2.old >= 100 && a3.mesh === 1 && a3.n === a3.marsh && a3.marsh >= 100 && a3.pines >= 30 && a2.pines >= 30 && a3.fb === 0 && !a3.err, JSON.stringify({ a1, tex, k1: k1.mesh, a2, a3 }));
       const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.176 서해 갯벌 칠면초 밭: 오류 0', !e.length, e.slice(0, 4).join(' / '));
     } catch (x) { check('v1.176 서해 갯벌 칠면초 밭(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1y) v1.177 들판 하늘 해 높이 색 (tools/v11771.js 1, DESIGN 29장 G3) ----------
+  // 하늘 셰이더에 해 높이 색이 들어가고(셰이더 실행 가능, 되돌아감 0), 노을에는 해가 낮게 재져(4° 안팎) 햇빛 색이 주황(파랑 성분 0.3 아래·빨강 띠가 금빛 띠보다 붉음),
+  // 낮에는 예전 햇빛 색(1, 0.93, 0.74) 그대로·낮음 0, 끄면 예전 하늘(uSkOn 0), 다시 켜면 돌아옴. 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('desert'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'desert', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      const ph = p => P(p => { const D = __dbg; try { D.setWx('clear', true); } catch (e) {} D.setNight(p === 'night'); D.gfxPhase(p === 'night' ? 'day' : p); return D.skyAudit1202(); }, p);
+      await ph('dusk'); await sleep(1500);
+      const dusk = await ph('dusk');
+      const day = await ph('day');
+      const night = await ph('night');
+      const off = await P(() => { const D = __dbg; D.setNight(false); D.SK1202.set(false); D.gfxPhase('dusk'); const a = D.skyAudit1202(); D.SK1202.set(true); D.gfxPhase('dusk'); const b = D.skyAudit1202(); D.gfxPhase(null); return { a: a.uOn, b: b.uOn, low: b.low }; });
+      const okD = dusk && !dusk.err && dusk.patched === 1 && dusk.fb === 0 && dusk.ok === true && dusk.fsHas && dusk.uOn === 1 && dusk.low > 0.8 && dusk.elE < 8 && dusk.sun[2] < 0.3 && dusk.red[1] < dusk.gold[1];
+      const okDay = day && day.uOn === 1 && day.low < 0.05 && Math.abs(day.sun[1] - 0.93) < 0.02 && Math.abs(day.sun[2] - 0.74) < 0.03;
+      check('v1.177 들판 하늘 해 높이 색(800×360): 셰이더 실행 가능·되돌아감 0, 노을엔 해가 낮게 재져 햇빛이 주황(빨강 띠 > 금빛 띠), 낮엔 예전 햇빛 색, 밤에도 오류 없음, 끄면 예전 하늘·켜면 돌아옴',
+        okD && okDay && night && !night.err && night.uOn === 1 && off.a === 0 && off.b === 1 && off.low > 0.8, JSON.stringify({ dusk, day, night, off }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 들판 하늘 해 높이 색: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 들판 하늘 해 높이 색(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
 
