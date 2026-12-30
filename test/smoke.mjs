@@ -480,9 +480,12 @@ try {
       await P(() => { __dbg.travel('korea'); }); await sleep(1200);
       const shut = async () => { await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(350); };   // 새 저장은 출석 창이 떠요
       await shut();
+      // 숨김 class는 다음 틱에 붙어요. 부하 걸린 기계에서 0.7초가 모자라 떨어진 적이 있어(12-29 21시·12-30 0시) 4초까지 기다려요
       await P(() => document.querySelector('#bBag').click()); await sleep(700);
+      await page.waitForFunction(() => document.body.classList.contains('lbh1173'), null, { timeout: 4000 }).catch(() => {});
       const H1 = await P(() => ({ open: !!document.querySelector('#bagP.open'), cls: document.body.classList.contains('lbh1173'), vis: getComputedStyle(__dbg.LB1173.els[0]).visibility }));
       await P(() => document.querySelector('#bBag').click()); await sleep(700);
+      await page.waitForFunction(() => !document.body.classList.contains('lbh1173'), null, { timeout: 4000 }).catch(() => {});
       const H2 = await P(() => ({ open: !!document.querySelector('#bagP.open'), cls: document.body.classList.contains('lbh1173') }));
       check('v1.173 들판 이름표: 가방을 열면 숨고 닫으면 돌아와요', H1.open && H1.cls && H1.vis === 'hidden' && !H2.open && !H2.cls, JSON.stringify([H1, H2]));
       // 메뉴
@@ -704,6 +707,286 @@ try {
       const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
       check('v1.174 인도 먼 언덕: 오류 0', !e.length && !a.err && !H.komodo.err, e.slice(0, 4).join(' / ') + (a.err || H.komodo.err || ''));
     } catch (x) { check('v1.174 인도 먼 언덕: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1k) v1.175 미션 창 줄 버튼 역할·폭 ----------
+  // '다음 목표' 길 안내 버튼(보기·사러 가기·지역 보기·도감)은 흰 바탕+파랑 테두리(정보), 주황은 받기만. 줄 버튼은 최소 78px·양옆 여백 14px로 한 열, 48px 이상, 글자 넘침 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [360, 640]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        await page.waitForFunction(() => __dbg.TUT && __dbg.TUT.on, null, { timeout: 20000 }).catch(() => {});
+        await P(() => document.querySelector('#cSkip')?.click());
+        await sleep(1500);
+        await P(() => document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }));
+        await P(() => document.querySelector('#bQuest').click());
+        await page.waitForFunction(() => document.querySelector('#quest.on') && document.querySelectorAll('#quest .qi.g1300>button').length > 0, null, { timeout: 10000 });
+        await sleep(900);
+        const a = await P(() => { const o = __dbg.qbAudit1179(); const g = [...document.querySelectorAll('#quest .qi.g1300:not(.g1300-claim)>button:not(:disabled)')]; o.nav = g.length; o.navWhite = g.filter(b => getComputedStyle(b).backgroundColor === 'rgb(255, 255, 255)').length; return o; });
+        check(`v1.175 미션 창 버튼(${w}×${h}): 길 안내 버튼은 흰 바탕(정보)·받기 아닌 주황 0·줄 버튼 78px 이상 한 열·여백 14px·48px·넘침 0`,
+          !a.err && a.css && a.n >= 5 && a.nav >= 3 && a.navWhite === a.nav && a.orange === 0 && a.wMin >= 78 && a.gap >= 14 && a.small === 0 && a.ovf === 0, JSON.stringify(a));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+        if (w === 360) check('v1.175 미션 창 버튼: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.175 미션 창 버튼(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-1l) v1.175 폰 세로 도감 위쪽 줄이기 ----------
+  // 폰 세로(폭 520 이하·높이 501 이상): 진행 글·축제·계절 안내 한 줄(누르면 펼침·다시 누르면 접음), 막대 6px, 첫 친구 칸이 창 위 380px 안. 탭·고르기 버튼 48px 그대로. 폰 가로(14장)는 그대로
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[360, 640], [390, 844], [800, 360]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        await P(() => document.getElementById('bDex').click());
+        await page.waitForFunction(() => document.getElementById('dex').classList.contains('on') && document.querySelector('#dGrid .dc'), null, { timeout: 10000 });
+        await P(() => [...document.querySelectorAll('#dex button[data-r]')].find(b => b.dataset.r === 'korea')?.click());
+        await sleep(700);
+        const a = await P(() => __dbg.dxAudit1180());
+        if (w < 600) {
+          const t = [];
+          for (let k = 0; k < 2; k++) { await P(() => document.getElementById('dStat').click()); await sleep(250); t.push(await P(() => ({ so: document.body.classList.contains('dso1750'), h: document.getElementById('dStat').offsetHeight }))); }
+          a.toggle = t;
+          check(`v1.175 세로 도감 위쪽(${w}×${h}): 안내 한 줄·막대 6px·첫 친구 칸 380px 안·탭·고르기 48px·누르면 펼치고 다시 누르면 접힘`,
+            !a.err && a.css && a.on && a.open && a.first !== null && a.first <= 380 && a.lines.length >= 1 && a.lines.every(x => x <= 20) && a.bar <= 7 && a.small === 0 && t[0].so && t[0].h > 20 && !t[1].so && t[1].h <= 20, JSON.stringify(a));
+        } else {
+          const d = await P(() => __dbg.dexHead1750());
+          check('v1.175 세로 도감 위쪽: 폰 가로(800×360)는 14장 그대로', !a.err && !a.on && a.open && !d.bad.length && d.info.gridTop <= 230, JSON.stringify({ a, d }));
+          const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+          check('v1.175 세로 도감 위쪽: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+        }
+      } catch (x) { check(`v1.175 세로 도감 위쪽(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-1m) v1.175 새 게임 첫 안내: 튜토리얼 동안 새총 안내 쉬기 ----------
+  // 새 저장으로 시작 → 튜토리얼 1/6 동안 새총 알림·새 이름표(새총 버튼…)가 안 뜨고, 첫 알림(bird1120)은 쓰지 않고 남아요. 건너뛰면 쉬기가 풀려요
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [360, 640]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => { window.__sl1181 = []; setInterval(() => { for (const id of ['toast', 'tlabel']) { const e = document.getElementById(id); if (!e) continue; if (id === 'toast' && !e.classList.contains('on')) continue; const t = e.innerText.trim(); if (t && /새총/.test(t) && !__sl1181.includes(t)) __sl1181.push(t); } }, 120); document.querySelector('#bStart').click(); });
+        await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 30000 });
+        await sleep(6000);
+        const a = await P(() => ({ ...__dbg.tqAudit1181(), seen: window.__sl1181.slice(), step: __dbg.TUT.step }));
+        await P(() => document.querySelector('#cSkip')?.click());
+        for (let k = 0; k < 4; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        const b1 = await P(() => __dbg.tqAudit1181()); await sleep(2500); const b2 = await P(() => __dbg.tqAudit1181());
+        check(`v1.175 새 게임 첫 안내(${w}×${h}): 튜토리얼 동안 새총 알림·이름표 없음·첫 알림 남김, 건너뛰면 쉬기 풀림`,
+          !a.err && a.on && a.quiet && !a.seen.length && !a.tip && a.n > 0 && !b1.quiet && b1.tut === 2 && b2.n === b1.n && !b2.err, JSON.stringify({ a, b1, b2 }));
+        if (h < 600) { const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.175 새 게임 첫 안내: 오류 0', !e.length, e.slice(0, 4).join(' / ')); }
+      } catch (x) { check(`v1.175 새 게임 첫 안내(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-1n) v1.175 3D 비행 연출 (tools/v11751.js, DESIGN 28장) ----------
+  // 날아가기 → 3D 비행 장면(이륙 A → 하얀 구름 속 H(이때 새 지역을 지어요) → 구름 위 B → 구름 속으로 C → 끝 E) → 새 지역. 끝나면 비행 화면·하얀 막이 사라지고 들판 그리기가 다시 켜져요.
+  // 느린 기기로 적힌 뒤(sc_fl1190s, 가장 가벼운 단계에서도 평균 55ms 초과)나 3D를 못 쓸 때는 옛 2D 화면과 옛 시간(2.9초)으로 그대로 이동해요
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [390, 844]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        const go = async (id, force2d) => {
+          await P(([id, f2]) => { const d = __dbg, s = d.save; if (!s.unlockedRegions.includes(id)) s.unlockedRegions.push(id); document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); d.FL1190.err = null; try { if (f2) localStorage.setItem('sc_fl1190s', String(Date.now())); else localStorage.removeItem('sc_fl1190s'); } catch (e) { } window.__fl1190 = { seen3d: false, seenFlight: false, veilMax: 0, t0: performance.now() }; const iv = setInterval(() => { const F = d.FL1190, o = window.__fl1190; if (document.querySelector('#flight.on.fl3d')) o.seen3d = true; if (document.querySelector('#flight.on')) o.seenFlight = true; o.veilMax = Math.max(o.veilMax, +(F.veilV || 0)); if (!F.on && d.REG.id === id && !document.querySelector('#flight.on')) { o.ms = Math.round(performance.now() - o.t0); clearInterval(iv); } }, 60); d.travelTo(id); }, [id, force2d]);
+          await page.waitForFunction((id) => window.__fl1190.ms > 0 && __dbg.REG.id === id, id, { timeout: 60000, polling: 300 }).catch(() => {});
+          await page.waitForFunction(() => { const v = document.getElementById('flv1190'); return !v || !v.classList.contains('on') || +getComputedStyle(v).opacity < 0.05; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+          return P(() => { const d = __dbg, a = d.flAudit1190(), v = document.getElementById('flv1190'); return { ...window.__fl1190, reg: d.REG.id, err: a.err, bad: a.bad, on: a.on, fl3d: a.fl3d, flightOn: a.flightOn, lv: a.lv, slow: a.slow, n: a.n, log: (a.stat && a.stat.log || []).join(''), buildMs: a.stat && a.stat.buildMs, avgMs: a.stat && a.stat.avgMs, abort: a.stat && a.stat.abort, px: a.px, veilOn: !!(v && v.classList.contains('on') && +getComputedStyle(v).opacity > 0.05), skipW: d.FL1190.skipW, hud: getComputedStyle(document.getElementById('hud') || document.body).display !== 'none' }; });
+        };
+        const a = await go('jungle', false);
+        const sky = a.px && a.px.B && a.px.B.sky, low = a.px && a.px.B && a.px.B.low;
+        check(`v1.175 3D 비행(${w}×${h}): 이륙 → 구름 속 → 구름 위 → 구름 속 → 새 지역, 끝나면 비행 화면·하얀 막 없음·들판 그리기 켜짐`,
+          !a.err && !a.bad && a.reg === 'jungle' && a.seen3d && a.log === 'AHBCE' && !a.abort && a.veilMax > 0.95 && !a.on && !a.fl3d && !a.flightOn && !a.veilOn && !a.skipW && a.n.go === 1 && a.n.done === 1 && a.n.fb === 0,
+          JSON.stringify(a));
+        check(`v1.175 3D 비행(${w}×${h}): 구름 위 장면에 하늘(파랑 계열)과 구름(밝음)이 실제로 그려져요`,
+          !!sky && !!low && sky[2] > sky[0] && sky[2] > 90 && low[0] + low[1] + low[2] > 330, JSON.stringify(a.px));
+        const b = await go('korea', true);
+        check(`v1.175 3D 비행(${w}×${h}): 느린 기기로 적히면 옛 2D 화면·옛 시간(약 2.9초)으로 이동`,
+          !b.err && b.reg === 'korea' && b.slow && !b.seen3d && b.seenFlight && b.n.fb === 1 && b.n.go === 1 && b.ms > 2500 && b.ms < 9000 && !b.flightOn && !b.veilOn && !b.skipW, JSON.stringify(b));
+        if (h < 600) { const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.175 3D 비행: 오류 0', !e.length, e.slice(0, 4).join(' / ')); }
+      } catch (x) { check(`v1.175 3D 비행(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-1o) v1.175 생물 입체감(tools/v11752.js, DESIGN 30장) · 미니게임 다듬기 1(tools/v11753.js, DESIGN 31장) ----------
+  // 그림 없는 물고기 12종이 새 모양(꼬리 축·지느러미 묶음·삼각형 수)으로 만들어지고, 들판 그림 모델(곤충·개구리·물고기·파충류)이 도톰하게 만들어져요.
+  // 관찰 놀이 창 11종의 닫기 버튼이 48px 이상이에요(창 크기는 그대로)
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a = await P(() => __dbg.crAudit1191());
+      check('v1.175 생물 입체감: 426종 분류(그림 405·새 21, 새 물고기 12종도 그림 모델), 그림을 못 읽을 때 쓰는 입체 물고기 12종도 새 모양으로 만들어짐(실패 0)',
+        !a.err && a.total === a.art + a.bird + a.fish && a.fish === 0 && a.art === 405 && a.bird === 21 && !a.other.length && !a.fishBad.length && a.n.fishFb === 0 && a.n.fish >= 12, JSON.stringify(a));
+      check('v1.175 생물 입체감: 들판 그림 모델이 도톰하게 만들어짐(곤충·개구리·물고기·파충류, 빠진 것 0)', !a.err && a.domeOn > 0 && a.domeOff === 0 && a.n.dome >= a.domeOn, JSON.stringify({ on: a.domeOn, off: a.domeOff, n: a.n }));
+      const th = await P(() => { const d = __dbg, ids = ['carp', 'lionfish', 'flounder']; d.fa1195Set(false); for (const id of ids) { delete d.modelCache1191[id]; delete d.thumbs1191[id]; } const r = ids.map(id => { const u = window.__th(id); return typeof u === 'string' && u.startsWith('data:image') ? u.length : 0; }); d.fa1195Set(true); for (const id of ids) { delete d.modelCache1191[id]; delete d.thumbs1191[id]; } return r; });
+      check('v1.175 생물 입체감: 그림을 끄면 새 물고기(잉어·쏠배감펭·넙치)가 입체 모델 사진으로 돌아감', th.every(n => n > 2000), JSON.stringify(th));
+      const m = await P(() => __dbg.mgAudit1192());
+      check('v1.175 미니게임 다듬기 1: 관찰 놀이 창 11종 닫기 버튼 48px 이상, 힘겨루기 시간 줄 게임 글꼴',
+        !m.err && m.css && m.n === 11 && !m.small.length && !m.miss.length && m.mgFont === 'Jua', JSON.stringify(m));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 생물 입체감·미니게임 다듬기 1: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 생물 입체감·미니게임 다듬기 1: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+  // ---------- 1-1p) v1.175 들판 동적 렌더 스케일 (tools/v11751.js 2, DESIGN 29장 G1) ----------
+  // 느린 3초 창(40fps 아래)이 오면 화질 단계보다 그리는 크기를 먼저 줄여요(100 → 85 → 72%). 가장 작은 크기에서도 두 번 느리면 그때 화질을 내려요.
+  // 여유가 생기면 크기를 먼저 되돌리고, 올리자마자 다시 느려지면 그 크기는 잠시 막아요. 글자·버튼은 HTML이라 자리·크기 그대로, 손으로 화질을 고르면 100%
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a0 = await P(() => { const D = __dbg; D.DRS1193.hold = true; D.UXS.qAuto = true; D.UXQ.bad.clear(); D.UXQ.low = false; D.DRS1193.i = 0; D.setQuality(1); const r = document.querySelector('#bBag').getBoundingClientRect(); window.__g1b = [r.left, r.top, r.width, r.height].map(Math.round).join(','); return D.drsAudit1193(); });
+      // 실제 3초 창 하나(20fps)를 흉내 내서 자동 화질 판단 길이 새 단계를 거치는지 봐요
+      await P(() => { const D = __dbg; D.DRS1193.hold = false; D.UXQ.since = -1e4; D.UXQ.t0 = performance.now() - 3100; D.UXQ.n = 60; });
+      await page.waitForFunction(() => { if (__dbg.UXQ.n < 30) { __dbg.DRS1193.hold = true; return true; } return false; }, null, { timeout: 20000, polling: 50 });
+      const a1 = await P(() => { const D = __dbg; D.DRS1193.hold = true; return D.drsAudit1193(); });
+      // 기계가 바빠면 실제 3초 창이 하나 더 들어와 72%까지 갈 수 있어요(화질은 그대로여야 해요)
+      check('v1.175 동적 렌더 스케일(800×360): 느린 3초 창 → 화질은 고화질 그대로, 그리는 크기만 85%(창이 하나 더 오면 72%), 캔버스 픽셀도 줄고 화면은 꽉 참',
+        !a1.err && a1.on && a0.QL === 1 && a0.i === 0 && a1.QL === 1 && a1.i >= 1 && a1.n.down === a1.i && a1.n.ql === 0 && Math.abs(a1.pr - Math.max(0.6, a0.base * a1.s)) < 0.01 && Math.abs(a1.cw - Math.round(a1.iw * a1.pr)) <= 2 && a1.cw < a0.cw && a1.cssW === a1.iw && (a1.comp === null || Math.abs(a1.comp - a1.pr) < 0.01), JSON.stringify({ a0, a1 }));
+      const r = await P(() => { const D = __dbg, F = D.drsFeed1193, out = [], au = []; D.DRS1193.i = 1; D.UXQ.slow = 0; D.UXQ.good = 0; D.setQuality(1); document.querySelectorAll('#toast').forEach(t => t.classList.remove('on')); out.push(F(30)); const tA = (document.querySelector('#toast.on') || {}).textContent || ''; au.push(D.drsAudit1193()); out.push(F(30), F(30)); au.push(D.drsAudit1193());
+        for (let k = 0; k < 4; k++) out.push(F(60)); out.push(F(30)); au.push(D.drsAudit1193());
+        for (let k = 0; k < 4; k++) out.push(F(60)); au.push(D.drsAudit1193());
+        D.DRS1193.block = {}; for (let k = 0; k < 8; k++) out.push(F(60)); au.push(D.drsAudit1193());
+        D.DRS1193.i = 2; D.UXS.qAuto = false; D.setQuality(1); au.push(D.drsAudit1193()); const rb = document.querySelector('#bBag').getBoundingClientRect(); D.UXS.qAuto = true; D.DRS1193.hold = false;
+        return { out: out.join(' '), au, tA, bag: [rb.left, rb.top, rb.width, rb.height].map(Math.round).join(','), bag0: window.__g1b }; });
+      const [b1, b2, b3, b4, b5, b6] = r.au;
+      check('v1.175 동적 렌더 스케일: 72%까지 알림 없이 줄이고, 그다음 느린 창 두 번에 화질을 가볍게로(예전 규칙)',
+        r.out.startsWith('down wait ql') && b1.i === 2 && b1.QL === 1 && Math.abs(b1.pr - Math.max(0.6, a0.base * 0.72)) < 0.01 && !/화질|해상도/.test(r.tA) && b2.QL === 0 && b2.n.ql === 1 && b2.i === 2, JSON.stringify({ out: r.out, tA: r.tA, b1, b2 }));
+      check('v1.175 동적 렌더 스케일: 여유가 생기면 크기부터 되돌리고, 올리자마자 느려지면 그 크기를 막고, 막힘이 풀리면 100%까지',
+        r.out === 'down wait ql good good good up bounce good good good top good good good up good good good up' && b3.i === 2 && b3.block.includes(1) && b3.n.bounce === 1 && b4.i === 2 && b5.i === 0 && b5.QL === 0 && Math.abs(b5.pr - b5.base) < 0.01, JSON.stringify({ out: r.out, b3, b4, b5 }));
+      check('v1.175 동적 렌더 스케일: 손으로 화질을 고르면 100%, 글자·버튼(가방 버튼) 자리·크기 그대로',
+        b6.i === 0 && b6.QL === 1 && Math.abs(b6.pr - b6.base) < 0.01 && b6.cssW === b6.iw && r.bag === r.bag0 && !b6.err, JSON.stringify({ b6, bag: r.bag, bag0: r.bag0 }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 동적 렌더 스케일: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 동적 렌더 스케일: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+  // ---------- 1-1q) v1.175 도톰한 모양을 그림 모양대로 (tools/v11752.js 3, DESIGN 30장 C1) ----------
+  // 그림 모델의 높이를 그림의 몸통 모양(가장자리에서 얼마나 안쪽인지)으로 정해요. 거미·게 다리와 거북 머리·다리처럼 가는 곳은 바닥에 붙고,
+  // 대벌레처럼 가는 몸은 낮고, 거북처럼 넓은 몸은 높아요. 그림을 늦게 읽은 들판 친구도 읽히면 새 모양으로 바뀌어요
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const IDS = ['tarantula', 'crab', 'stick', 'mantis', 'stag', 'turtle', 'frog', 'lizard'];
+      let a = null;
+      for (let k = 0; k < 25; k++) { a = await P(ids => __dbg.crAudit1194(ids), IDS); if (IDS.every(id => a.sp[id] && typeof a.sp[id] === 'object')) break; await sleep(800); }
+      const s = a.sp, ok = id => s[id] && typeof s[id] === 'object';
+      check('v1.175 도톰한 모양: 그림을 읽어 8종 모두 새 모양(실패 0)', !a.err && a.n.fb === 0 && IDS.every(ok), JSON.stringify(a.sp) + ' ' + JSON.stringify(a.n));
+      check('v1.175 도톰한 모양: 거미·게·거북은 가장자리(다리·집게·머리)가 몸통보다 훨씬 낮음, 대벌레는 낮고 거북은 높음',
+        IDS.every(ok) && ['tarantula', 'crab', 'turtle'].every(id => s[id].edge <= s[id].top * 0.45) && s.stick.top < 0.035 && s.turtle.top >= 0.1 && s.turtle.top > s.stick.top * 3, JSON.stringify(s));
+      await page.waitForFunction(() => { const o = __dbg.crAudit1194(); return o.on > 0 && o.old === 0; }, null, { timeout: 20000, polling: 500 }).catch(() => { });
+      const f = await P(() => __dbg.crAudit1194());
+      check('v1.175 도톰한 모양: 들판 친구가 모두 새 모양(그림이 늦게 읽혀도 바뀜)', !f.err && f.on > 0 && f.old === 0, JSON.stringify(f));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 도톰한 모양: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 도톰한 모양: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+  // ---------- 1-1r) v1.175 그림 없던 물고기 12종을 세밀화로 · 물고기 떼도 그림으로 (tools/v11752.js 4·5, DESIGN 30장 C7) ----------
+  // 붕어·잉어·메기·갈겨니·고등어·전갱이·멸치·학꽁치·쥐치·쏠배감펭·돌돔·넙치가 도감 그림(sp)과 들판 그림(field)을 가진 그림 모델이에요.
+  // 물고기 떼도 들판 그림을 입혀요. 그림을 끄면 예전 입체 모델로 돌아가요
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a = await P(() => __dbg.faAudit1195());
+      check('v1.175 물고기 세밀화: 12종 모두 그림 모델(쏠배감펭은 옆모습, 나머지는 위에서 본 그림), 오류 0',
+        !a.err && a.ids.length === 12 && a.art === 12 && a.side === 1 && !a.bad.length && a.kind.lionfish === 5 && a.ids.filter(id => a.kind[id] === 1).length === 11, JSON.stringify(a));
+      const im = await P(() => Promise.all(__dbg.faAudit1195().ids.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const i = new Image(); i.onload = () => res([id, k, i.naturalWidth, i.naturalHeight]); i.onerror = () => res([id, k, 0, 0]); i.src = 'art/' + (__dbg.SPI[id].reg || 'korea') + '/' + k + '/' + id + '.webp'; })))));
+      const imBad = im.filter(([id, k, w, h]) => Math.max(w, h) !== 512 || Math.min(w, h) < 100 || (k === 'field' && id !== 'lionfish' && w >= h) || (k === 'sp' && w < h));
+      check('v1.175 물고기 세밀화: 도감 그림 12장(옆모습)·들판 그림 12장(위에서 본 그림, 쏠배감펭은 별칭)이 열림(긴 변 512)', im.length === 24 && !imBad.length, JSON.stringify(imBad.length ? imBad : im.slice(0, 4)));
+      const TOP = a.ids.filter(id => id !== 'lionfish');
+      let d = null;
+      for (let k = 0; k < 25; k++) { d = await P(ids => __dbg.crAudit1194(ids), TOP); if (TOP.every(id => d.sp[id] && typeof d.sp[id] === 'object')) break; await sleep(800); }
+      check('v1.175 물고기 세밀화: 위에서 본 11종이 그림 모양대로 도톰하게(몸통 높이 > 0, 가장자리는 몸통보다 낮음)',
+        !d.err && TOP.every(id => d.sp[id] && typeof d.sp[id] === 'object' && d.sp[id].top > 0.01 && d.sp[id].edge < d.sp[id].top), JSON.stringify(d.sp));
+      // 떼는 물이 가까운 곳에만 생겨요: 시골 마을 연못 옆으로 가서 봐요(저장 파일의 지역에는 떼가 없을 수 있어요)
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && __dbg.W && __dbg.W.ZS && __dbg.W.ZS.pond && __dbg.W.ZS.pond.length > 0, null, { timeout: 30000, polling: 300 });
+      await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const d = __dbg, Z = d.W.ZS.pond.map(q => q.p || q), q = Z[Math.floor(Z.length / 2)]; d.player.x = q.x + 7; d.player.z = q.z + 7; });
+      await sleep(600);
+      const s = await P(async () => { const d = __dbg; d.fsClear1195(); d.fsFill1195(); await new Promise(r => setTimeout(r, 600)); const o = d.faAudit1195(); return { live: o.live, made: o.made, err: o.err, ids: [...new Set(d.FS1120b.list.map(x => x.sp.id))], tri: d.FS1120b.list.filter(x => x.art1195).map(x => x.m.geometry.attributes.position.count)[0] || 0, tex: d.FS1120b.list.filter(x => x.art1195).every(x => !!(x.m.material.map)) }; });
+      check('v1.175 물고기 떼: 시골 마을의 떼가 모두 들판 그림을 입음(예전 공 모양 0, 재질에 그림 있음)', !s.err && s.live.art > 0 && s.live.old === 0 && s.tex && s.tri > 0, JSON.stringify(s));
+      const f = await P(async () => { const d = __dbg; d.fa1195Set(false); d.FS1195.off = true; d.fsClear1195(); d.fsFill1195(); const o = d.faAudit1195(), c = d.crAudit1191(); const r = { art: o.art, live: o.live, fish: c.fish, total: c.total, cart: c.art }; d.fa1195Set(true); d.FS1195.off = false; d.fsClear1195(); d.fsFill1195(); const o2 = d.faAudit1195(); r.back = o2.art; r.live2 = o2.live; return r; });
+      check('v1.175 물고기 세밀화: 끄면 예전 입체 모델·예전 떼로 돌아가고(12종), 켜면 다시 그림', f.art === 0 && f.fish === 12 && f.cart === 393 && f.live.art === 0 && f.live.old > 0 && f.back === 12 && f.live2.art > 0 && f.live2.old === 0, JSON.stringify(f));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 물고기 세밀화: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 물고기 세밀화: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
+  // ---------- 1-1s) v1.175 버섯 관찰 버섯 모양 (tools/v11753.js 2, DESIGN 31장 M1) ----------
+  // 6종 버섯이 한 덩어리 새 모양(갓 주름·턱받이·사마귀·물결 테두리 등, 꼭짓점 색)으로 1.4배, 발밑 낙엽 자리, 이름표는 버섯 꼭대기 위. 끄면 예전 모양
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      const spawn = (kinds) => P(ks => { const D = __dbg; D.msClear1112(); D.MS1112.noAuto = true; D.setNight(false); const r = {};
+        for (const k of ks) { const s = D.msSpawn1112(k === 'reishi' ? { kind: k, grown: true, quiet: true, force: true } : { kind: k, ground: true, dist: 6, grown: true, quiet: true, force: true }); r[k] = !!s; if (s) s.life = 1e9; } return r; }, kinds);
+      const ALL = ['egg', 'fly', 'chan', 'puff', 'reishi', 'veil'];
+      const sp = await spawn(ALL);
+      const a = await P(() => __dbg.msAudit1196());
+      const n = Object.values(sp).filter(Boolean).length, nGround = ALL.filter(k => k !== 'reishi' && sp[k]).length;
+      check('v1.175 버섯 모양: 6종 모두 새 모양(꼭짓점 색·삼각형 200~2000·망태버섯 그물), 나온 버섯이 모두 새 모양·풀밭 버섯은 낙엽 자리, 되돌아감 0',
+        !a.err && a.on && a.fb === 0 && ALL.every(k => a.kinds[k] && a.kinds[k].col && a.kinds[k].tri >= 200 && a.kinds[k].tri <= 2000) && a.kinds.veil.net && n >= 5 && a.live.n === n && a.live.old === 0 && a.live.litter === nGround, JSON.stringify({ sp, a }));
+      // 이름표: 광대버섯 하나만 4m 앞에 두고, 이름표 아래 끝이 버섯 꼭대기보다 위
+      await spawn(['fly']);
+      await P(() => { const D = __dbg, s = D.MS1112.list[0], p = D.player; if (!s) return; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); s.x = p.x + fx * 4; s.z = p.z + fz * 4; s.y = D.heightAt(s.x, s.z); s.grp.position.set(s.x, s.y, s.z); p.pitch = -0.2; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+      let lb = null;
+      for (let k = 0; k < 20; k++) {
+        await sleep(400);
+        lb = await P(() => { const D = __dbg, s = D.MS1112.list[0], el = document.querySelector('#ms1112'); if (!s || !el.classList.contains('on')) return null;
+          let top = 1e9; s.grp.traverse(m => { if (!m.isMesh || m.userData.litter1196) return; m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox; for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) { const v = D.camera.position.clone().set(x, bb.max.y, z); m.localToWorld(v); v.project(D.camera); top = Math.min(top, (1 - v.y) / 2 * innerHeight); } });
+          const r = el.getBoundingClientRect(); return { bottom: Math.round(r.bottom), top: Math.round(top), t: el.querySelector('b').textContent }; });
+        if (lb) break;
+      }
+      check('v1.175 버섯 모양: 이름표가 커진 버섯 꼭대기를 가리지 않음(800×360, 4m)', !!lb && lb.bottom <= lb.top + 3, JSON.stringify(lb));
+      const f = await P(() => { const D = __dbg; D.MS1196.on = false; D.msClear1112(); for (const k of ['fly', 'chan', 'puff']) { const s = D.msSpawn1112({ kind: k, ground: true, dist: 6, grown: true, quiet: true, force: true }); if (s) s.life = 1e9; } const o = D.msAudit1196(); D.MS1196.on = true; D.msClear1112(); return o.live; });
+      check('v1.175 버섯 모양: 끄면 예전 모양(새 모양 0·낙엽 자리 0)', f.n >= 2 && f.old === f.n && f.litter === 0, JSON.stringify(f));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 버섯 모양: 오류 0', !e.length && !(await P(() => __dbg.MS1112.err || __dbg.MS1196.err)), e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 버섯 모양: 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
 
