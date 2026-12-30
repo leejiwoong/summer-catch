@@ -949,6 +949,47 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1s) v1.175 버섯 관찰 버섯 모양 (tools/v11753.js 2, DESIGN 31장 M1) ----------
+  // 6종 버섯이 한 덩어리 새 모양(갓 주름·턱받이·사마귀·물결 테두리 등, 꼭짓점 색)으로 1.4배, 발밑 낙엽 자리, 이름표는 버섯 꼭대기 위. 끄면 예전 모양
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      const spawn = (kinds) => P(ks => { const D = __dbg; D.msClear1112(); D.MS1112.noAuto = true; D.setNight(false); const r = {};
+        for (const k of ks) { const s = D.msSpawn1112(k === 'reishi' ? { kind: k, grown: true, quiet: true, force: true } : { kind: k, ground: true, dist: 6, grown: true, quiet: true, force: true }); r[k] = !!s; if (s) s.life = 1e9; } return r; }, kinds);
+      const ALL = ['egg', 'fly', 'chan', 'puff', 'reishi', 'veil'];
+      const sp = await spawn(ALL);
+      const a = await P(() => __dbg.msAudit1196());
+      const n = Object.values(sp).filter(Boolean).length, nGround = ALL.filter(k => k !== 'reishi' && sp[k]).length;
+      check('v1.175 버섯 모양: 6종 모두 새 모양(꼭짓점 색·삼각형 200~2000·망태버섯 그물), 나온 버섯이 모두 새 모양·풀밭 버섯은 낙엽 자리, 되돌아감 0',
+        !a.err && a.on && a.fb === 0 && ALL.every(k => a.kinds[k] && a.kinds[k].col && a.kinds[k].tri >= 200 && a.kinds[k].tri <= 2000) && a.kinds.veil.net && n >= 5 && a.live.n === n && a.live.old === 0 && a.live.litter === nGround, JSON.stringify({ sp, a }));
+      // 이름표: 광대버섯 하나만 4m 앞에 두고, 이름표 아래 끝이 버섯 꼭대기보다 위
+      await spawn(['fly']);
+      await P(() => { const D = __dbg, s = D.MS1112.list[0], p = D.player; if (!s) return; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); s.x = p.x + fx * 4; s.z = p.z + fz * 4; s.y = D.heightAt(s.x, s.z); s.grp.position.set(s.x, s.y, s.z); p.pitch = -0.2; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+      let lb = null;
+      for (let k = 0; k < 20; k++) {
+        await sleep(400);
+        lb = await P(() => { const D = __dbg, s = D.MS1112.list[0], el = document.querySelector('#ms1112'); if (!s || !el.classList.contains('on')) return null;
+          let top = 1e9; s.grp.traverse(m => { if (!m.isMesh || m.userData.litter1196) return; m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox; for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) { const v = D.camera.position.clone().set(x, bb.max.y, z); m.localToWorld(v); v.project(D.camera); top = Math.min(top, (1 - v.y) / 2 * innerHeight); } });
+          const r = el.getBoundingClientRect(); return { bottom: Math.round(r.bottom), top: Math.round(top), t: el.querySelector('b').textContent }; });
+        if (lb) break;
+      }
+      check('v1.175 버섯 모양: 이름표가 커진 버섯 꼭대기를 가리지 않음(800×360, 4m)', !!lb && lb.bottom <= lb.top + 3, JSON.stringify(lb));
+      const f = await P(() => { const D = __dbg; D.MS1196.on = false; D.msClear1112(); for (const k of ['fly', 'chan', 'puff']) { const s = D.msSpawn1112({ kind: k, ground: true, dist: 6, grown: true, quiet: true, force: true }); if (s) s.life = 1e9; } const o = D.msAudit1196(); D.MS1196.on = true; D.msClear1112(); return o.live; });
+      check('v1.175 버섯 모양: 끄면 예전 모양(새 모양 0·낙엽 자리 0)', f.n >= 2 && f.old === f.n && f.litter === 0, JSON.stringify(f));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 버섯 모양: 오류 0', !e.length && !(await P(() => __dbg.MS1112.err || __dbg.MS1196.err)), e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 버섯 모양: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
