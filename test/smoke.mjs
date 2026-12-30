@@ -1296,6 +1296,36 @@ try {
     } catch (x) { check('v1.177 바위 트라이플래너(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
+  // ---------- 1-1zd) v1.177 나비·잠자리 몸통 (tools/v11772.js 2, DESIGN 30장 C4) ----------
+  // 한국 시골에서 호랑나비·배추흰나비·왕잠자리·고추잠자리를 불러내면 그림 판 위에 둥근 몸(cb1207)이 붙음: 몸 폭이 날개 접기 범위(uBW*2) 안,
+  // 몸 길이가 판 길이의 30% 넘게, 두께가 있음(높이 > 폭 절반), 삼각형 600 아래, 잠자리는 불투명 몸 재질. 끄면 안 보이고 켜면 다시 보임, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      await P(() => { const D = __dbg, pl = D.player; for (const c of D.creaturesNow.slice()) { try { D.removeCreature(c); } catch (e) {} }
+        const V = D.camera.position.constructor; window.__cb1207 = ['swallow', 'white', 'kingfly', 'redfly'].map((id, i) => { const a = pl.yaw + (i - 1.5) * 0.3, x = pl.x - Math.sin(a) * 1.2, z = pl.z - Math.cos(a) * 1.2;
+          const c = D.makeCreature(D.SPI[id], { p: new V(x, D.heightAt(x, z) + 1, z) }); c.state = 'perch'; c.t = 1e9; return c; }); });
+      await page.waitForFunction(() => window.__cb1207.every(c => c.art && c.art.cb1207), null, { timeout: 15000, polling: 400 }).catch(() => {});
+      const r = await P(() => { const out = {}; for (const c of window.__cb1207) { const a = c.art, b = a && a.cb1207; if (!b) { out[c.sp.id] = null; continue; }
+        b.geometry.computeBoundingBox(); const bb = b.geometry.boundingBox; out[c.sp.id] = { w: bb.max.x - bb.min.x, h: bb.max.y - bb.min.y, len: bb.max.z - bb.min.z, bw: a.u.uBW.value, tri: b.geometry.index.count / 3, glass: b.material !== a.mat, op: !b.material.transparent, vis: b.visible }; }
+        return { out, a: __dbg.cbAudit1207() }; });
+      const okOne = (o, glass) => o && o.vis && o.w > 0.01 && o.w < o.bw * 2 && o.len > 0.3 && o.h > o.w * 0.5 && o.tri < 600 && (!glass || (o.glass && o.op));
+      const off = await P(() => { __dbg.CB1207.set(false); return window.__cb1207.map(c => c.art.cb1207.visible); });
+      const on = await P(() => { __dbg.CB1207.set(true); return window.__cb1207.map(c => c.art.cb1207.visible); });
+      check('v1.177 나비·잠자리 몸통(800×360): 호랑나비·배추흰나비·왕잠자리·고추잠자리에 둥근 몸(날개 접기 범위 안·길이 30%+·두께·삼각형 600 아래, 잠자리는 불투명 몸), 끄면 안 보임·켜면 보임, 되돌림 0',
+        okOne(r.out.swallow) && okOne(r.out.white) && okOne(r.out.kingfly, true) && okOne(r.out.redfly, true) && !r.a.err && r.a.n.fb === 0 && off.every(v => !v) && on.every(v => v), JSON.stringify({ r, off, on }).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 나비·잠자리 몸통: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 나비·잠자리 몸통(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
