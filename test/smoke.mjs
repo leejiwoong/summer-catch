@@ -1238,6 +1238,34 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1zb) v1.177 쓰촨 도착 자리 대나무·갈림길 표지판 (tools/v11770.js 1·2, DESIGN 19장 6번) ----------
+  // 쓰촨에 도착하면 바라보는 쪽(±40°) 10~24m 안에 대나무 무더기가 있음(원래 있던 것이면 skip, 없으면 새로 3개 넘게).
+  // 표지판 판 0.44m(예전 0.31m), 다른 지역 갔다 다시 와도 산비탈 숲(60그루 넘게)·참나무가 생김(예전엔 0), 끄면 예전 표지판·더한 무더기 0, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(1200); };
+      const look = () => P(() => { const D = __dbg, S = D.reg().spawn, fx = -Math.sin(S[2]), fz = -Math.cos(S[2]); const a = D.scAudit1205();
+        const view = (D.W.bamboo160 || []).filter(c => { const dx = c.x - S[0], dz = c.z - S[1], d = Math.hypot(dx, dz); return d >= 10 && d <= 24 && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) < 0.7; }).length;
+        return { add: a.add, skip: a.skip, view, forest: a.forest, oak: a.oak, trees: D.W.trees.length, signs: a.signs, boardH: a.boardH, err: a.err, fb: a.fb, signFb: a.signFb }; });
+      await go('sichuan'); const r1 = await look();
+      await go('korea'); await go('sichuan'); const r2 = await look();
+      await P(() => __dbg.SC1205.set(false)); await go('korea'); await go('sichuan'); const r3 = await look(); await P(() => __dbg.SC1205.set(true));
+      const ok1 = r1.view >= 1 && (r1.skip === 1 || r1.add >= 3) && r1.boardH === 0.44 && r1.signs >= 1 && r1.forest >= 60 && r1.oak >= 6;
+      const ok2 = r2.view >= 1 && r2.forest >= 60 && r2.oak >= 6 && r2.trees >= 60 && r2.boardH === 0.44;
+      const ok3 = r3.add === 0 && r3.signs === 0 && r3.forest >= 60;
+      check('v1.177 쓰촨 도착 자리(800×360): 바라보는 쪽 10~24m 대나무, 표지판 판 0.44m, 다시 와도 숲·참나무, 끄면 예전 표지판·더한 무더기 0, 되돌아감 0',
+        ok1 && ok2 && ok3 && !r1.err && !r2.err && r1.fb === 0 && r2.fb === 0 && r1.signFb === 0, JSON.stringify({ r1, r2, r3 }).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 쓰촨 도착 자리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 쓰촨 도착 자리(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
