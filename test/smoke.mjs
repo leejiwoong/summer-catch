@@ -1079,6 +1079,37 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1w) v1.176 꿀벌 춤 벌통·꿀벌 (tools/v11763.js 1, DESIGN 31장 M2) ----------
+  // 한국 시골 낮에 벌통을 불러내면 새 벌통 한 덩어리(꼭짓점 색, 예전 상자·풀 메시 6개는 빠짐)와 새 꿀벌 6마리(줄무늬 몸 + 날개 4장, 날개가 움직임).
+  // 벌통 자리·크기(1.35배)·높이(지붕 1.0~1.2) 그대로, 끄면 예전 모양, 다시 켜면 새 모양. 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      const spawn = () => P(() => { const D = __dbg; D.setNight(false); D.bwClear1148(); const s = D.bwSpawn1148({ kind: 'rape', dist: 5, face: 1, force: 1 }); if (!s) return null;
+        let top = 0; s.grp.traverse(m => { if (m.isMesh && !m.parent.userData.side && !m.parent.userData.bee1200 && m.parent === s.grp) { m.geometry.computeBoundingBox(); top = Math.max(top, m.geometry.boundingBox.max.y); } });
+        return { sc: +s.grp.scale.x.toFixed(2), top: +top.toFixed(2), meshes: s.grp.children.filter(m => m.isMesh).length, wing: s.bees[0].wings[0].rotation.z, a: D.bwAudit1200() }; });
+      const s1 = await spawn();
+      await sleep(600);
+      const w2 = await P(() => { const s = __dbg.BW1148.list[0]; return s ? s.bees[0].wings[0].rotation.z : null; });
+      const a = s1 && s1.a;
+      const ok1 = s1 && !a.err && a.on && a.fb === 0 && a.live.n === 1 && a.live.hive === 1 && a.live.old === 0 && a.live.bees === 6 && a.live.newBees === 6 && s1.meshes === 1 && s1.sc === 1.35 && s1.top >= 1.0 && s1.top <= 1.2 && a.hiveTri >= 800 && a.hiveTri <= 6000 && a.beeTri >= 200 && a.beeTri <= 2000 && w2 != null && Math.abs(w2 - s1.wing) > 1e-4;
+      const c = await P(() => { const D = __dbg; D.BW1200.set(false); D.bwClear1148(); const s = D.bwSpawn1148({ kind: 'clover', dist: 5, face: 1, force: 1 }); const r0 = { own: (s.grp.userData.own || []).length, nb: s.bees.filter(b => b.g.userData.bee1200).length };
+        D.BW1200.set(true); D.bwClear1148(); const s2 = D.bwSpawn1148({ kind: 'clover', dist: 5, face: 1, force: 1 }); const a2 = D.bwAudit1200(); D.bwClear1148(); return { r0, hive: a2.live.hive, nb: a2.live.newBees, fb: a2.fb }; });
+      check('v1.176 꿀벌 춤 벌통·꿀벌(800×360): 새 벌통 한 덩어리(예전 상자·풀 0)·새 꿀벌 6마리·날개 움직임, 크기 1.35·지붕 1.0~1.2, 끄면 예전 모양·켜면 새 모양, 되돌아감 0',
+        ok1 && c.r0.own === 6 && c.r0.nb === 0 && c.hive === 1 && c.nb === 6 && c.fb === 0, JSON.stringify({ s1, w2, c }));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.176 꿀벌 춤 벌통·꿀벌: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.176 꿀벌 춤 벌통·꿀벌(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
