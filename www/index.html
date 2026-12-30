@@ -29971,6 +29971,57 @@ function skyAudit1202(){const U=SKU1202,r=v=>+v.toFixed(3),cc=c=>[r(c.r),r(c.g),
     sun:cc(U.uSkSun.value),red:cc(U.uSkRed.value),gold:cc(U.uSkGold.value),fsHas:sky.material.fragmentShader.indexOf('uSkOn')>=0,
     w:(typeof GX1!=='undefined'&&GX1.w)?{dawn:r(GX1.w.dawn),dusk:r(GX1.w.dusk)}:null,overc:r(skyU.overc.value)};}
 try{if(window.__dbg)Object.assign(window.__dbg,{SK1202,SKU1202,skyAudit1202,GT1202});}catch(e){}
+
+/* 2) G4 바위 트라이플래너 (DESIGN 29장, 12-31 6시)
+   전: 들판 큰 바위(인스턴스)와 사막 기둥은 바위마다 면 방향으로 그림 좌표를 하나씩 골라(boxUV) 붙였어요.
+       면이 바뀌는 곳마다 무늬가 뚝 끊기는 이음매가 생기고, 바위를 납작하게·길게 늘인 만큼(사막 큰 바위 높이 1.4배,
+       기둥 최대 6배) 무늬도 같이 늘어났어요. 큰 바위(반지름 6m)는 무늬 한 장이 11m라 흐릿했어요.
+   후: 바위 재질 두 개(rock_rock_gray·rock_sandstone)만 그림을 세 방향(옆 x·옆 z·위 y)에서 세계 좌표로 읽어
+       면 방향만큼 섞어요(트라이플래너). 이음매가 없어지고, 늘인 바위도 무늬가 늘어나지 않아요.
+       무늬 크기는 바위 크기에 맞춰 조금만 커져요(1m 바위는 예전과 같은 1.8m, 6m 바위는 약 4.4m).
+       그림을 세 번 읽는 건 바위 화면 칸에서만이고, 가장 낮은 화질(가볍게)에서는 예전처럼 한 번만 읽어요.
+       셰이더가 실패하면 예전 재질로 돌아가요. 작은 돌·모닥불 돌은 그대로예요. */
+const TP1206={on:true,k:0.55,pow:8,mats:[],patched:0,fb:0,checked:0,low:0};
+const TPU1206={uTpOn:{value:1},uTpK:{value:0.55}};
+const TP_KEYS1206={rock_rock_gray:1,rock_sandstone:1};
+function tpOn1206(){return TP1206.on&&!TP1206.fb&&!(typeof QL!=='undefined'&&QL===0)?1:0;}
+function tpSync1206(){try{TPU1206.uTpOn.value=tpOn1206();TPU1206.uTpK.value=TP1206.k;TP1206.low=(typeof QL!=='undefined'&&QL===0)?1:0;}catch(e){gtErr1202(e);}}
+function tpPatch1206(m){try{if(!m||m.userData.tp1206||!m.map)return m;m.userData.tp1206=1;
+  m.onBeforeCompile=sh=>{try{sh.uniforms.uTpOn=TPU1206.uTpOn;sh.uniforms.uTpK=TPU1206.uTpK;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTpW;varying vec3 vTpN;varying float vTpS;')
+      .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+  {vec4 tpw=vec4(transformed,1.0);float tps=1.0;
+  #ifdef USE_INSTANCING
+    tpw=instanceMatrix*tpw;tps=(length(instanceMatrix[0].xyz)+length(instanceMatrix[1].xyz)+length(instanceMatrix[2].xyz))/3.0;
+  #endif
+  tpw=modelMatrix*tpw;tps*=(length(modelMatrix[0].xyz)+length(modelMatrix[1].xyz)+length(modelMatrix[2].xyz))/3.0;
+  vTpW=tpw.xyz;vTpS=tps;vTpN=normalize((vec4(transformedNormal,0.0)*viewMatrix).xyz);}`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTpOn,uTpK;varying vec3 vTpW;varying vec3 vTpN;varying float vTpS;')
+      .replace('#include <map_fragment>',`#ifdef USE_MAP
+  vec4 sampledDiffuseColor;
+  if(uTpOn>0.5){vec3 tbw=abs(normalize(vTpN));tbw=tbw*tbw;tbw=tbw*tbw;tbw=tbw*tbw;tbw/=max(tbw.x+tbw.y+tbw.z,1e-4);
+    vec3 tP=vTpW*(uTpK/sqrt(max(vTpS,1.0)));
+    sampledDiffuseColor=texture2D(map,tP.zy)*tbw.x+texture2D(map,tP.xz+vec2(0.37,0.21))*tbw.y+texture2D(map,tP.xy+vec2(0.61,0.13))*tbw.z;}
+  else sampledDiffuseColor=texture2D(map,vMapUv);
+  diffuseColor*=sampledDiffuseColor;
+#endif`);
+    if(sh.fragmentShader.indexOf('uTpOn>0.5')<0||sh.vertexShader.indexOf('vTpS=tps')<0)throw new Error('앵커 못 찾음');
+    TP1206.patched++;}catch(e){gtErr1202(e);tpBack1206('패치 오류');}};
+  m.customProgramCacheKey=()=>'tp1206';m.needsUpdate=true;TP1206.mats.push(m);
+  {const t0=performance.now();const tick=()=>{const r=tpCheck1206(m);if(r===null&&performance.now()-t0<30000)setTimeout(tick,1500);};setTimeout(tick,1500);}
+  return m;}catch(e){gtErr1202(e);return m;}}
+function tpCheck1206(m){try{const p=renderer.properties.get(m),pr=p&&p.currentProgram;if(!pr)return null;TP1206.checked++;
+  if(pr.diagnostics&&pr.diagnostics.runnable===false){tpBack1206('셰이더 실패');return false;}return true;}catch(e){gtErr1202(e);return null;}}
+function tpBack1206(why){try{TP1206.fb=1;TPU1206.uTpOn.value=0;for(const m of TP1206.mats){m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'tp1206off';m.needsUpdate=true;}console.warn('tp1206 되돌림',why);}catch(e){gtErr1202(e);}}
+try{const _pm=pmat;pmat=function(k,f){const m=_pm(k,f);try{if(TP_KEYS1206[k])tpPatch1206(m);}catch(e){gtErr1202(e);}return m;};
+  for(const k in TP_KEYS1206)if(typeof PM!=='undefined'&&PM[k])tpPatch1206(PM[k]);
+  const _sq=setQuality;setQuality=function(){const r=_sq.apply(this,arguments);tpSync1206();return r;};tpSync1206();
+  TP1206.set=on=>{TP1206.on=!!on;tpSync1206();return TPU1206.uTpOn.value;};}
+catch(e){gtErr1202(e);}
+function tpAudit1206(){let ok=[];try{ok=TP1206.mats.map(m=>tpCheck1206(m));}catch(e){}
+  let inst=0,used=0;try{(world||scene).traverse(o=>{if(o.isInstancedMesh&&o.material&&o.material.userData&&o.material.userData.tp1206){inst++;used+=o.count;}});}catch(e){}
+  return {err:GT1202.err,on:TP1206.on,u:TPU1206.uTpOn.value,k:TPU1206.uTpK.value,low:TP1206.low,fb:TP1206.fb,patched:TP1206.patched,mats:TP1206.mats.map(m=>Object.keys(PM).find(k=>PM[k]===m)||'?'),ok,inst,rocks:used,ql:typeof QL!=='undefined'?QL:null};}
+try{if(window.__dbg)Object.assign(window.__dbg,{TP1206,TPU1206,tpAudit1206,tpSetQ1206:q=>setQuality(q)});}catch(e){}
 /* END v11771 */
 /* ================= v1.177 생물 3D (C3~, next에 쌓는 중, 릴리즈 전) =================
    v1.176.0 뒤에 next에 쌓는 생물 변경이에요(DESIGN 30장 C3~). 기존 함수를 감싸고, 실패하면 원래 모습으로 돌아가요.

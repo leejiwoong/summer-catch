@@ -725,8 +725,8 @@ try {
         await P(() => document.querySelector('#cSkip')?.click());
         await sleep(1500);
         await P(() => document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }));
-        await P(() => document.querySelector('#bQuest').click());
-        await page.waitForFunction(() => document.querySelector('#quest.on') && document.querySelectorAll('#quest .qi.g1300>button').length > 0, null, { timeout: 10000 });
+        // 12-31: CI 5022eb4에서 360×640 한 번 눌러서는 창이 10초 안에 안 열려 떨어짐(로컬은 통과) → 안 열리면 다시 눌러요(최대 3번)
+        for (let k = 0; k < 3; k++) { await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start' && o.id !== 'quest') o.classList.remove('on'); }); if (!document.querySelector('#quest.on')) document.querySelector('#bQuest').click(); }); const ok = await page.waitForFunction(() => document.querySelector('#quest.on') && document.querySelectorAll('#quest .qi.g1300>button').length > 0, null, { timeout: 8000 }).then(() => true, () => false); if (ok) break; if (k === 2) throw new Error('미션 창이 안 열림(3번 누름)'); }
         await sleep(900);
         const a = await P(() => { const o = __dbg.qbAudit1179(); const g = [...document.querySelectorAll('#quest .qi.g1300:not(.g1300-claim)>button:not(:disabled)')]; o.nav = g.length; o.navWhite = g.filter(b => getComputedStyle(b).backgroundColor === 'rgb(255, 255, 255)').length; return o; });
         check(`v1.175 미션 창 버튼(${w}×${h}): 길 안내 버튼은 흰 바탕(정보)·받기 아닌 주황 0·줄 버튼 78px 이상 한 열·여백 14px·48px·넘침 0`,
@@ -1266,6 +1266,36 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1zc) v1.177 바위 트라이플래너 (tools/v11771.js 2, DESIGN 29장 G4) ----------
+  // 사막·사바나 큰 바위 재질(rock_sandstone·rock_rock_gray)이 세 방향 무늬로 바뀜(셰이더 실행 가능, 되돌림 0), 바위 인스턴스가 그 재질을 씀.
+  // 가장 낮은 화질(QL 0)에서는 꺼지고(uTpOn 0), 고화질로 올리면 켜지고(1), 끄면 0·켜면 돌아옴, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(1500); };
+      const aud = async () => { await page.waitForFunction(() => { const a = __dbg.tpAudit1206(); return a.ok.length && a.ok.every(v => v !== null); }, null, { timeout: 15000, polling: 500 }).catch(() => {}); return P(() => __dbg.tpAudit1206()); };
+      await go('desert'); const d = await aud();
+      await go('savanna'); const s = await aud();
+      const q0 = await P(() => __dbg.tpAudit1206().ql);
+      const lo = await P(() => { __dbg.tpSetQ1206(0); return __dbg.tpAudit1206(); });
+      const hi = await P(() => { __dbg.tpSetQ1206(1); return __dbg.tpAudit1206(); }); await sleep(1500); const hi2 = await aud();
+      const off = await P(() => { __dbg.TP1206.set(false); return __dbg.TPU1206.uTpOn.value; });
+      const on = await P(() => { __dbg.TP1206.set(true); return __dbg.TPU1206.uTpOn.value; });
+      await P(q => __dbg.tpSetQ1206(q), q0);
+      const okD = d.mats.includes('rock_sandstone') && d.ok.every(v => v === true) && d.inst >= 1 && d.rocks >= 10;
+      const okS = s.mats.includes('rock_rock_gray') && s.ok.every(v => v === true) && s.inst >= 1;
+      const okQ = lo.u === 0 && lo.low === 1 && hi.u === 1 && hi2.ok.every(v => v === true) && off === 0 && on === 1;
+      check('v1.177 바위 트라이플래너(800×360): 사막·사바나 바위 재질 세 방향 무늬(셰이더 실행 가능), 바위 인스턴스가 씀, 가장 낮은 화질에선 꺼짐·고화질에선 켜짐, 끄면 0·켜면 1, 되돌림 0',
+        okD && okS && okQ && !d.err && !s.err && d.fb === 0 && s.fb === 0 && hi2.fb === 0, JSON.stringify({ d, s, lo: { u: lo.u, low: lo.low }, hi: { u: hi.u }, hi2: { ok: hi2.ok, fb: hi2.fb }, off, on, q0 }).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 바위 트라이플래너: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 바위 트라이플래너(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
