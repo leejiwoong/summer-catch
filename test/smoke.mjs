@@ -991,6 +991,37 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1t) v1.176 튜토리얼 이름표 쉬기 (tools/v11760.js, DESIGN 32장) ----------
+  // 새 저장으로 시작 → 튜토리얼 1/6 동안 먼 새를 바라봐도 가운데 이름표(옛 '그물 발사기'·'그물도 좋아요' 안내 포함)가 안 뜨고, 옛 bird15 알림은 안 나와요.
+  // 건너뛰면 쉬기가 풀려 새를 바라보면 새총 이름표가 나오고, 하늘 친구 첫 알림은 '곤충은 그물 발사기, 새는 새총' 한 문장이에요
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [360, 640]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => { window.__tl1197 = { lab: [], tst: [] }; setInterval(() => { const o = window.__tl1197, l = document.getElementById('tlabel'), t = l && l.innerText.trim(); if (t && __dbg.TUT.on && !o.lab.includes(t)) o.lab.push(t); const x = document.getElementById('toast'); if (x && x.classList.contains('on')) { const s = x.innerText.trim(); if (s && !o.tst.includes(s)) o.tst.push(s); } }, 100); document.querySelector('#bStart').click(); });
+        await page.waitForFunction(() => __dbg.TUT.on, null, { timeout: 30000 });
+        // 가장 가까운 새를 플레이어 앞 10~24m로 옮기고 계속 바라봐요(움직이지 않으니 튜토리얼은 1/6에 머물러요). 12m 안 땅 친구는 새 이름표를 가리니 멀리 비켜 둬요
+        const aim = () => P(() => { const d = __dbg, p = d.player, cs = d.creaturesNow; let b = window.__tlB; if (!b || b.gone) { let bd = 1e9; for (const c of cs) { if (c.sp.mode !== 'bird' || c.gone || c.tut) continue; const q = Math.hypot(c.pos.x - p.x, c.pos.z - p.z); if (q < bd) { bd = q; b = c; } } window.__tlB = b; }
+          if (!b) return null; for (const c of cs) { if (c === b || c.sp.mode === 'bird' || c.gone) continue; const q = Math.hypot(c.pos.x - p.x, c.pos.z - p.z); if (q < 12) { c.pos.x = p.x + 40; c.pos.z = p.z + 40; } } const hd = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (hd > 24 || hd < 10) { b.pos.x = p.x; b.pos.z = p.z - 16; } const ex = b.pos.x - p.x, ez = b.pos.z - p.z, eh = Math.hypot(ex, ez); p.yaw = Math.atan2(-ex, -ez); p.pitch = Math.atan2(b.pos.y + b.h * 0.45 - d.camera.position.y, eh); return Math.round(eh); });
+        let dist = null; for (let k = 0; k < 30; k++) { dist = await aim(); await sleep(100); }
+        const a = await P(() => ({ ...__dbg.tlAudit1197(), lab: window.__tl1197.lab.slice() }));
+        await P(() => document.querySelector('#cSkip')?.click());
+        for (let k = 0; k < 4; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+        let lab = ''; for (let k = 0; k < 40 && !/새총/.test(lab); k++) { await aim(); await sleep(150); lab = await P(() => document.getElementById('tlabel').innerText.trim()); }
+        await sleep(1500);
+        const b = await P(() => ({ ...__dbg.tlAudit1197(), tst: window.__tl1197.tst.slice() }));
+        check(`v1.176 튜토리얼 이름표(${w}×${h}): 1/6 동안 새를 바라봐도 이름표 없음·옛 bird15 알림 없음, 건너뛰면 새총 이름표·첫 알림 한 문장`,
+          !a.err && a.on && a.step === 0 && a.hide && a.n > 0 && !a.lab.length && a.label === '' && !b.err && !b.quiet && /새총/.test(lab) && !/그물/.test(lab) && b.b1120 && b.b15
+          && /곤충은 그물 발사기, 새는 새총/.test(b.shown) && !b.tst.some(s => /하늘을 나는 친구는 그물 발사기/.test(s)), JSON.stringify({ dist, a, lab, b }));
+        if (h < 600) { const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.176 튜토리얼 이름표: 오류 0', !e.length, e.slice(0, 4).join(' / ')); }
+      } catch (x) { check(`v1.176 튜토리얼 이름표(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
