@@ -585,7 +585,8 @@ try {
           const t = document.querySelector('#toast');
           const calm = async () => { for (let i = 0; i < 12; i++) { t.classList.remove('on'); await wait(120); if (!t.classList.contains('on')) break; } };
           await calm();
-          if (!document.querySelector('#bagP.open')) document.querySelector('#bBag').click();
+          /* 느린 기계에서는 출석 창이 늦게 떠서 가방 버튼이 눌리지 않을 때가 있어요(멈춤 중에는 가방이 안 열림) → 창을 닫고 열릴 때까지 다시 눌러요 */
+          for (let i = 0; i < 10 && !document.querySelector('#bagP.open'); i++) { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); document.querySelector('#bBag').click(); await wait(300); }
           await wait(500); fin(); await calm();
           const n0 = __dbg.DZ1174.tp.n;
           __dbg.toast(MSG, 30); await wait(900); fin(); __dbg.place1220(true);
