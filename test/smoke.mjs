@@ -1210,6 +1210,34 @@ try {
     await ctx.close();
   }
 
+  // ---------- 1-1za) v1.177 나뭇가지 털기 나무·우산 (tools/v11773.js 1, DESIGN 31장 M3) ----------
+  // 한국 시골 낮에 털어 볼 나무를 불러내면 예전 초록 공 2덩이·원뿔 우산·막대가 빠지고 새 잎 덩어리(잎 바스락 그룹 s.lf 안)와 새 우산 한 덩어리.
+  // 메시 3개(나무줄기·잎·우산), 삼각형 수 범위, 끄면 예전 모양(own 5), 다시 켜면 새 모양, 지우면 남는 것 0. 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+      await sleep(1500);
+      const r = await P(() => { const D = __dbg; D.setNight(false); D.BT1168.noAuto = true; D.btClear1168(); const s = D.btSpawn1168({ kind: 'looper', dist: 5, face: 1, force: 1 }); if (!s) return null;
+        let meshes = 0; s.grp.traverse(m => { if (m.isMesh) meshes++; }); const u = s.grp.userData.bt1204;
+        const a1 = D.btAudit1204(); const inLf = !!(u && u.crown.parent === s.lf), lfOld = s.lf.children.filter(m => m.isMesh && !m.userData.crown1204).length;
+        D.BT1204.set(false); D.btClear1168(); const s0 = D.btSpawn1168({ kind: 'looper', dist: 5, face: 1, force: 1 }); const off = { own: (s0.grp.userData.own || []).length, neu: !!s0.grp.userData.bt1204 };
+        D.BT1204.set(true); D.btClear1168(); D.btSpawn1168({ kind: 'looper', dist: 5, face: 1, force: 1 }); const a2 = D.btAudit1204(); D.btClear1168(); const left = D.BT1168.list.length;
+        return { meshes, inLf, lfOld, own: (s.grp.userData.own || []).length, a1, off, on: a2.live.neu, fb: a2.fb, left }; });
+      const a = r && r.a1;
+      check('v1.177 나뭇가지 털기 나무·우산(800×360): 새 잎 덩어리(잎 바스락 그룹 안)·새 우산, 예전 공·원뿔 0, 메시 3, 삼각형 잎 300~2500·우산 200~1500, 끄면 예전 모양·켜면 새 모양, 지우면 0, 되돌아감 0',
+        !!r && !a.err && a.on && a.fb === 0 && a.live.n === 1 && a.live.neu === 1 && a.live.old === 0 && r.meshes === 3 && r.inLf && r.lfOld === 0 && r.own === 2 && a.crownTri >= 300 && a.crownTri <= 2500 && a.umbTri >= 200 && a.umbTri <= 1500 && r.off.own === 5 && !r.off.neu && r.on === 1 && r.fb === 0 && r.left === 0, JSON.stringify(r));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 나뭇가지 털기 나무·우산: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 나뭇가지 털기 나무·우산(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
@@ -5842,7 +5870,7 @@ try {
           if (ok && cs) {
             // 틀린 카드: 아직이에요·흔들림·틀린 수
             await click(cs, 2);
-            const wr = await page.waitForFunction(() => { const el = document.querySelector('#fg1150p.on'), r = window.__dbg.save.trk.fg1150; const b = el && el.querySelector('.cs button[data-g="2"]'); return el && b ? { b: el.querySelector('b').textContent, no: b.classList.contains('no'), w: r && r.w } : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+            const wr = await page.waitForFunction(() => { const el = document.querySelector('#fg1150p.on'), r = window.__dbg.save.trk.fg1150; const b = el && el.querySelector('.cs button[data-g="2"]'); return el && b ? { b: el.querySelector('b').textContent, no: b.classList.contains('no'), w: r && r.w } : null; }, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
             fInfo.wrong = wr;
             if (!wr || !/아직이에요/.test(wr.b) || !wr.no || wr.w !== 1) fBad.push('틀린 카드 ' + JSON.stringify(wr));
             if (!wide) {
@@ -5855,11 +5883,12 @@ try {
             const mid = await P(() => ({ got: window.__dbg.FG1150.list[0].got, pr: [...document.querySelectorAll('#fg1150p .pr span.on')].map(x => x.textContent), nums: [...document.querySelectorAll('#fg1150p .cs button.ok i')].map(x => x.textContent).sort().join('') }));
             fInfo.mid = mid;
             if (mid.got !== 3 || mid.pr.join(',') !== '알,올챙이,뒷다리' || mid.nums !== '123') fBad.push('차례 ' + JSON.stringify(mid));
+            await P(() => { window.__fgOk1150 = null; const t = setInterval(() => { const s = window.__dbg.FG1150.list[0], el = document.querySelector('#fg1150p.on'); if (s && s.done && s.st === 'ok' && el) { window.__fgOk1150 = el.querySelector('b').textContent; clearInterval(t); } }, 30); setTimeout(() => clearInterval(t), 15000); });
             await click(cs, 3);
           }
-          const done = await page.waitForFunction(() => { const s = window.__dbg.FG1150.list[0], el = document.querySelector('#fg1150p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          const done = await page.waitForFunction(() => { if (window.__fgOk1150) return window.__fgOk1150; const s = window.__dbg.FG1150.list[0], el = document.querySelector('#fg1150p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : null; }, null, { timeout: 8000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
           fInfo.done = done;
-          if (!done || !new RegExp('맞았어요! ' + knm).test(done)) fBad.push('다 맞힘 ' + JSON.stringify(await P(() => ({ st: window.__dbg.FG1150.list[0].st, n: window.__dbg.FG1150.n, done }))));
+          if (!done || !new RegExp('맞았어요! ' + knm).test(done)) fBad.push('다 맞힘 ' + JSON.stringify({ done, ...(await P(() => ({ st: window.__dbg.FG1150.list[0].st, n: window.__dbg.FG1150.n, sd: window.__dbg.FG1150.list[0].done }))) }));
           else {
             const rec = await page.waitForFunction(k => { const r = window.__dbg.save.trk.fg1150; return r && r.k && r.k[k] ? JSON.parse(JSON.stringify(r)) : null; }, kind, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
             const c1 = await P(() => window.__dbg.save.coins); fInfo.rec = rec; fInfo.dc = c1 - c0;
