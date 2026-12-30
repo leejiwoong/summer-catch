@@ -119,6 +119,7 @@ function crDome1191(m,sp){const a=m.userData.art;if(!a||a.side||CR1191.off)retur
   const md=sp.model,fish=a.kind===1&&md!=='lizard'&&md!=='snake';
   /* 몸통 폭: 물고기는 그림 폭의 대부분, 곤충·게는 가운데 1/3쯤, 뱀·도마뱀은 낮게 */
   const bw=hw*(fish?0.8:a.kind===4?0.62:md==='turtle'||md==='crab'||md==='snail'||md==='ladybug'||md==='dung'?0.6:0.42),h=h0*(md==='snake'?0.45:md==='lizard'?0.6:md==='turtle'||md==='snail'||md==='ladybug'?1.3:1);
+  mesh.userData.y01194=new Float32Array(p.count);for(let i=0;i<p.count;i++)mesh.userData.y01194[i]=p.getY(i);
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),u=Math.min(1,Math.abs(x)/bw),v=Math.min(1,Math.abs(z)/0.5);
     const kx=Math.cos(u*Math.PI/2),kz=Math.sqrt(Math.max(0,1-v*v*v*v));p.setY(i,p.getY(i)+h*kx*kx*kz);}
   p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();mesh.userData.dome1191=h;m.userData.h=Math.max(m.userData.h||0,0.16+h*0.4);CR1191.n.dome++;}
@@ -131,3 +132,99 @@ function crAudit1191(){const o={err:CR1191.err,n:Object.assign({},CR1191.n),tota
   for(const c of creatures){const a=c.art;if(!a||a.side||!a.child)continue;const me=a.child.children[0];if(CR_DOME1191[a.kind]){if(me&&me.userData.dome1191)o.domeOn++;else o.domeOff++;}}
   o.n=Object.assign({},CR1191.n);return o;}
 if(window.__dbg)Object.assign(window.__dbg,{CR1191,crAudit1191,FSH1191,makeCreature:(a,b)=>makeCreature(a,b),hasFieldArt,modelCache1191:modelCache,thumbs1191:thumbs});
+
+/* ---- 3) 도톰한 모양을 그림 모양대로 (DESIGN 30장 C1) ----
+   전: 몸통 폭을 모델 종류로 어림했어요(곤충은 그림 폭의 42%, 길이 방향은 거의 끝까지). 그래서 거미·게는 앞뒤로 뻗은 다리와 집게가 몸통과 같이 들리고,
+       대벌레처럼 가는 몸은 몸 폭보다 훨씬 높은 지느러미처럼 섰어요. 몸이 넓은 거북·딱정벌레도 높이는 같았어요.
+   후: 그림(투명한 바깥 / 색이 있는 몸)을 작게 읽어 '가장자리에서 얼마나 안쪽인가'를 재요. 가는 다리·더듬이·집게 끝·꼬리 끝은 바닥에 붙고,
+       몸통 가운데가 가장 높고 가장자리로 둥글게 내려가요. 높이는 그 종 그림의 몸통 폭에 비례해요(가는 종은 낮게, 넓은 종은 높게, 종류별 상한).
+       그림을 아직 못 읽었으면 예전 모양으로 두었다가 읽히면 바꿔요(한 종에 한 번만 계산, 48칸 그림). 실패하면 예전 모양 그대로예요. 끄기: __dbg.CR1194.off=true */
+const CR1194={off:false,err:null,n:{mask:0,apply:0,wait:0,fb:0},cache:{},pend:[]};
+/* 종류별: f = 몸통 반폭 대비 높이, mx = 높이 상한(몸길이 대비) */
+function crCat1194(sp,kind){const md=sp.model;
+  if(kind===1)return md==='snake'?{f:0.6,mx:0.04}:md==='lizard'||md==='loach'||md==='tadpole'?{f:0.75,mx:0.06}:{f:1.5,mx:0.1};
+  if(kind===4)return md==='frog'?{f:0.85,mx:0.13}:{f:0.85,mx:0.1};
+  if(md==='turtle'||md==='snail'||md==='ladybug'||md==='dung')return{f:0.8,mx:0.14};
+  if(md==='crab'||md==='crayfish'||md==='scorpion'||md==='spider')return{f:0.6,mx:0.08};
+  return{f:0.75,mx:0.1};}
+function crMask1194(tex){const img=tex&&tex.image;if(!img||!(img.width>0)||!(img.height>0))return null;
+  const key=img.src||img.currentSrc||tex.uuid;let M=CR1194.cache[key];if(M)return M;
+  const W=48,H=Math.max(8,Math.min(160,Math.round(W*img.height/img.width)));const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,H);const a=cx.getImageData(0,0,W,H).data;
+  const d=new Float32Array(W*H),BIG=1e4;for(let i=0;i<W*H;i++)d[i]=a[i*4+3]>110?BIG:0;
+  /* 가장자리까지 거리(3-4 챔퍼, 두 번 훑기). 그림 바깥 테두리도 가장자리로 봐요 */
+  const at=(x,y)=>x<0||y<0||x>=W||y>=H?0:d[y*W+x];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!d[i])continue;d[i]=Math.min(d[i],at(x-1,y)+3,at(x,y-1)+3,at(x-1,y-1)+4,at(x+1,y-1)+4);}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(!d[i])continue;d[i]=Math.min(d[i],at(x+1,y)+3,at(x,y+1)+3,at(x+1,y+1)+4,at(x-1,y+1)+4);}
+  let D=0,on=0;for(let i=0;i<W*H;i++){d[i]/=3;if(d[i]>D)D=d[i];if(d[i])on++;}
+  M={W,H,d,D,on};CR1194.cache[key]=M;CR1194.n.mask++;return M;}
+function crShape1194(mesh,sp,kind){const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv,y0=mesh.userData.y01194;if(!p||!uv||!y0)return false;
+  const tex=mesh.material&&mesh.material.map,M=crMask1194(tex);if(!M)return null;if(M.D<1||M.on<12)return false;
+  g.computeBoundingBox();const bb=g.boundingBox,sx=(bb.max.x-bb.min.x)/M.W;/* 그림 한 칸의 실제 길이 */
+  const C=crCat1194(sp,kind),Dw=M.D*sx,H0=Math.min(C.mx,Math.max(0.012,Dw*C.f)),leg=Math.max(1.1,M.D*0.28);
+  const samp=(u,v)=>{const fx=u*M.W-0.5,fy=(tex.flipY===false?v:1-v)*M.H-0.5,x0=Math.max(0,Math.min(M.W-1,Math.floor(fx))),y0_=Math.max(0,Math.min(M.H-1,Math.floor(fy))),x1=Math.min(M.W-1,x0+1),y1=Math.min(M.H-1,y0_+1),tx=Math.max(0,Math.min(1,fx-x0)),ty=Math.max(0,Math.min(1,fy-y0_));
+    const r=M.d;return (r[y0_*M.W+x0]*(1-tx)+r[y0_*M.W+x1]*tx)*(1-ty)+(r[y1*M.W+x0]*(1-tx)+r[y1*M.W+x1]*tx)*ty;};
+  let top=0;for(let i=0;i<p.count;i++){const t=Math.max(0,Math.min(1,(samp(uv.getX(i),uv.getY(i))-leg)/Math.max(0.5,M.D-leg)));const h=H0*Math.sqrt(Math.max(0,1-(1-t)*(1-t)));p.setY(i,y0[i]+h);if(h>top)top=h;}
+  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();mesh.userData.dome1191=top||0.001;mesh.userData.dome1194={h:+H0.toFixed(4),D:+M.D.toFixed(2),Dw:+Dw.toFixed(4)};CR1194.n.apply++;return true;}
+function crTry1194(m,sp){const a=m.userData.art;if(!a||a.side||CR1194.off)return;const mesh=a.child.children[0];if(!mesh||!mesh.userData.y01194||mesh.userData.dome1194)return;
+  let r=null;try{r=crShape1194(mesh,sp,a.kind);}catch(e){CR1194.n.fb++;if(!CR1194.err)CR1194.err=String(e&&e.stack||e).slice(0,600);return;}
+  if(r===null){if(!m.userData.wait1194){m.userData.wait1194=1;CR1194.n.wait++;CR1194.pend.push([m,sp]);}}else if(r===false)CR1194.n.fb++;}
+{const _ga1194=getArtModel;getArtModel=function(sp,rare){const m=_ga1194.apply(this,arguments);crTry1194(m,sp);return m;};}
+/* 그림이 늦게 읽힌 모델은 0.4초마다 다시 봐요(사라진 모델은 버려요) */
+setInterval(()=>{if(!CR1194.pend.length)return;const L=CR1194.pend;CR1194.pend=[];for(const [m,sp] of L){const a=m.userData.art,me=a&&a.child.children[0];if(!me||!me.geometry||!me.geometry.attributes.position)continue;
+  const img=me.material&&me.material.map&&me.material.map.image;if(!img||!(img.width>0)){if(m.parent||!m.userData.wait1194x){m.userData.wait1194x=(m.userData.wait1194x||0)+1;if(m.userData.wait1194x<150)CR1194.pend.push([m,sp]);}continue;}
+  m.userData.wait1194=0;crTry1194(m,sp);}},400);
+/* 점검: 지금 들판 친구 가운데 새 모양 / 기다림 / 예전 모양 수, 종별 높이. ids를 주면 그 종을 하나씩 만들어 다리 쪽(가는 곳)이 바닥에 붙었는지 재요 */
+function crAudit1194(ids){const o={err:CR1194.err,n:Object.assign({},CR1194.n),on:0,old:0,list:[]};
+  for(const c of creatures){const a=c.art;if(!a||a.side||!a.child)continue;const me=a.child.children[0];if(!me||!me.userData.y01194)continue;if(me.userData.dome1194){o.on++;if(o.list.length<12)o.list.push(c.sp.id+':'+me.userData.dome1194.h);}else o.old++;}
+  if(ids){o.sp={};for(const id of ids){const sp=SPI[id];if(!sp){o.sp[id]='없음';continue;}const m=getArtModel(sp,false),a=m.userData.art,me=a&&a.child.children[0];const u=me&&me.userData.dome1194;
+    if(!u){o.sp[id]=me&&me.userData.dome1191?'예전':'없음';}else{const p=me.geometry.attributes.position,y0=me.userData.y01194;let lo=0,hi=0,n=0;const M=crMask1194(me.material.map);
+      /* 몸 바깥쪽 1/4(그림 폭 기준 바깥 칸)에서 가장 높은 곳 vs 전체 가장 높은 곳 */
+      me.geometry.computeBoundingBox();const bb=me.geometry.boundingBox,hw=(bb.max.x-bb.min.x)/2;
+      for(let i=0;i<p.count;i++){const dh=p.getY(i)-y0[i];if(dh>hi)hi=dh;if(Math.abs(p.getX(i))>hw*0.62||Math.abs(p.getZ(i))>0.45){if(dh>lo)lo=dh;n++;}}
+      o.sp[id]={h:u.h,top:+hi.toFixed(4),edge:+lo.toFixed(4),D:u.D};}
+    try{me.geometry.dispose();me.material.dispose();const k=ARTC.indexOf(me.material);if(k>=0)ARTC.splice(k,1);}catch(e){}}}
+  return o;}
+if(window.__dbg)Object.assign(window.__dbg,{CR1194,crAudit1194,crMask1194});
+/* ---- 4) 그림 없던 물고기 12종을 세밀화로 (DESIGN 30장 C7, 12-30 지웅님 "물고기 퀄리티가 너무 낮다") ----
+   전: 도감·잡았을 때·미니게임 그림은 옛 입체 모델을 찍은 사진(둥근 덩어리)이었고, 들판에서는 도형을 이어 붙인 입체 모델이었어요.
+   후: 다른 393종과 같은 세밀화예요. 도감 그림(옆모습, art/<지역>/sp/<id>.webp)을 새로 그렸고(비늘·지느러미 살·아가미 뚜껑·눈·무늬),
+       들판에서는 위에서 본 그림(art/<지역>/field/<id>.webp)을 도톰한 판에 입혀 꼬리를 흔들어요(피라미·송사리와 같은 방식).
+       쏠배감펭은 잠수해서 옆에서 보는 친구라 감성돔처럼 옆모습을 세워요. 넙치는 원래 납작해서 도감 그림을 눕혀 써요.
+       그림을 못 읽은 종은 그때부터 예전 입체 모델(위 1번)로 돌아가요. 끄기: __dbg.fa1195Set(false)(다음에 만드는 친구부터) */
+const FA1195={off:false,err:null,asp:{crucian:0.365,carp:0.367,catfish:0.361,darkchub:0.365,mackerel:0.365,jackmack:0.355,anchovy:0.359,halfbeak:0.264,filefish:0.365,lionfish:1.014,rockbream:0.365,flounder:0.43},
+  side:['lionfish'],bad:[],probe:{}};
+function fa1195Set(on){FA1195.off=!on;for(const id in FA1195.asp){if(on&&!FA1195.bad.includes(id))FIELD_ART[id]=FA1195.asp[id];else delete FIELD_ART[id];}}
+try{fa1195Set(true);for(const id of FA1195.side)FA_SIDE.add(id);}catch(e){FA1195.err=String(e&&e.stack||e).slice(0,400);}
+/* 그 종을 처음 만들 때 그림이 열리는지 한 번 봐요. 안 열리면 그 종은 입체 모델로 */
+{const _ga1195=getArtModel;getArtModel=function(sp,rare){
+  try{if(sp&&FA1195.asp[sp.id]&&!FA1195.probe[sp.id]){const id=sp.id;FA1195.probe[id]=1;const im=new Image();im.onload=()=>{FA1195.probe[id]=2;};
+    im.onerror=()=>{FA1195.probe[id]=-1;if(!FA1195.bad.includes(id))FA1195.bad.push(id);delete FIELD_ART[id];};im.src='art/'+(sp.reg||'korea')+'/field/'+id+'.webp';}}catch(e){if(!FA1195.err)FA1195.err=String(e).slice(0,300);}
+  return _ga1195.apply(this,arguments);};}
+
+/* ---- 5) 물고기 떼도 그림으로 (DESIGN 30장 C7) ----
+   전: 떼의 물고기는 공 하나 + 세모 꼬리·등지느러미에 그 종의 몸 색만 칠했어요(어느 종이든 같은 모양).
+   후: 위에서 본 들판 그림이 있는 종은 그 그림을 도톰한 작은 판에 입혀요(한 떼 = 인스턴스 한 묶음 그대로, 한 마리 삼각형 수는 140 → 64).
+       옆모습 그림만 있는 종(다른 지역의 깊은 물 물고기)은 위에서 보면 선이 되므로 예전 모양 그대로예요. 끄기: __dbg.FS1195.off=true(다음 떼부터) */
+const FS1195={off:false,err:null,geo:{},mat:{},n:{art:0,old:0}};
+function fsArt1195(sp){if(FS1195.off||!sp||!hasFieldArt(sp,false)||FA_SIDE.has(sp.id))return null;
+  const key=sp.id,asp=FIELD_ART[key];let g=FS1195.geo[key],m=FS1195.mat[key];
+  if(!g){g=new T.PlaneGeometry(asp,1,4,8);g.rotateX(-Math.PI/2);g.rotateY(Math.PI);
+    const p=g.attributes.position,bw=asp*0.4,h=Math.min(0.1,bw*1.4);
+    for(let i=0;i<p.count;i++){const u=Math.min(1,Math.abs(p.getX(i))/bw),v=Math.min(1,Math.abs(p.getZ(i))/0.5),kx=Math.cos(u*Math.PI/2),kz=Math.sqrt(Math.max(0,1-v*v*v*v));p.setY(i,h*kx*kx*kz);}
+    g.computeVertexNormals();g.computeBoundingSphere();FS1195.geo[key]=g;}
+  if(!m){let tex=FA_TEX[key];if(!tex){tex=texL.load('art/'+(sp.reg||'korea')+'/field/'+key+'.webp');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;FA_TEX[key]=tex;}
+    m=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,fog:true,alphaTest:0.5});FS1195.mat[key]=m;}
+  if(!ARTC.includes(m))ARTC.push(m);/* 밤에 다른 그림 친구와 같이 어두워져요 */
+  return {g,m};}
+{const _fm1195=fsMake1120;fsMake1120=function(sp,at){const s=_fm1195.apply(this,arguments);
+  try{const a=s&&s.m&&fsArt1195(sp);
+    if(a){s.m.geometry=a.g;s.m.material=a.m;for(let i=0;i<s.N;i++){const k=R(0.86,1);FS1120._c.setRGB(k,k,k);s.m.setColorAt(i,FS1120._c);}s.m.instanceColor.needsUpdate=true;s.art1195=1;FS1195.n.art++;}
+    else FS1195.n.old++;}catch(e){if(!FS1195.err)FS1195.err=String(e&&e.stack||e).slice(0,400);}
+  return s;};}
+/* 점검: 12종이 그림 모델인지, 못 읽은 그림, 지금 떠 있는 떼 가운데 그림 떼 / 예전 떼 */
+function faAudit1195(){const o={err:FA1195.err||FS1195.err,off:FA1195.off,ids:Object.keys(FA1195.asp),art:0,side:0,bad:FA1195.bad.slice(),probe:Object.assign({},FA1195.probe),made:Object.assign({},FS1195.n),live:{art:0,old:0,oldIds:[]},kind:{}};
+  for(const id of o.ids){const sp=SPI[id];if(sp&&hasFieldArt(sp,false))o.art++;if(FA_SIDE.has(id))o.side++;if(sp)o.kind[id]=faKind(sp);}
+  for(const s of FS1120.list){if(s.art1195)o.live.art++;else{o.live.old++;if(o.live.oldIds.indexOf(s.sp.id)<0)o.live.oldIds.push(s.sp.id);}}
+  return o;}
+if(window.__dbg)Object.assign(window.__dbg,{FA1195,FS1195,fa1195Set,faAudit1195,fsArt1195,FS1120b:FS1120,fsClear1195:()=>fsClear1120(),fsFill1195:()=>fsFill1120(true)});

@@ -836,11 +836,11 @@ try {
       await P(() => document.querySelector('#bStart').click());
       for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
       const a = await P(() => __dbg.crAudit1191());
-      check('v1.175 생물 입체감: 426종 분류(그림 393·새 21·새 물고기 12), 새 물고기 12종 새 모양으로 만들어짐(실패 0·예전 모양으로 되돌아간 것 0)',
-        !a.err && a.total === a.art + a.bird + a.fish && a.fish === 12 && !a.other.length && !a.fishBad.length && a.n.fishFb === 0 && a.n.fish >= 12, JSON.stringify(a));
+      check('v1.175 생물 입체감: 426종 분류(그림 405·새 21, 새 물고기 12종도 그림 모델), 그림을 못 읽을 때 쓰는 입체 물고기 12종도 새 모양으로 만들어짐(실패 0)',
+        !a.err && a.total === a.art + a.bird + a.fish && a.fish === 0 && a.art === 405 && a.bird === 21 && !a.other.length && !a.fishBad.length && a.n.fishFb === 0 && a.n.fish >= 12, JSON.stringify(a));
       check('v1.175 생물 입체감: 들판 그림 모델이 도톰하게 만들어짐(곤충·개구리·물고기·파충류, 빠진 것 0)', !a.err && a.domeOn > 0 && a.domeOff === 0 && a.n.dome >= a.domeOn, JSON.stringify({ on: a.domeOn, off: a.domeOff, n: a.n }));
-      const th = await P(() => ['carp', 'lionfish', 'flounder'].map(id => { const u = window.__th(id); return typeof u === 'string' && u.startsWith('data:image') ? u.length : 0; }));
-      check('v1.175 생물 입체감: 새 물고기 도감 사진(잉어·쏠배감펭·넙치)이 만들어짐', th.every(n => n > 2000), JSON.stringify(th));
+      const th = await P(() => { const d = __dbg, ids = ['carp', 'lionfish', 'flounder']; d.fa1195Set(false); for (const id of ids) { delete d.modelCache1191[id]; delete d.thumbs1191[id]; } const r = ids.map(id => { const u = window.__th(id); return typeof u === 'string' && u.startsWith('data:image') ? u.length : 0; }); d.fa1195Set(true); for (const id of ids) { delete d.modelCache1191[id]; delete d.thumbs1191[id]; } return r; });
+      check('v1.175 생물 입체감: 그림을 끄면 새 물고기(잉어·쏠배감펭·넙치)가 입체 모델 사진으로 돌아감', th.every(n => n > 2000), JSON.stringify(th));
       const m = await P(() => __dbg.mgAudit1192());
       check('v1.175 미니게임 다듬기 1: 관찰 놀이 창 11종 닫기 버튼 48px 이상, 힘겨루기 시간 줄 게임 글꼴',
         !m.err && m.css && m.n === 11 && !m.small.length && !m.miss.length && m.mgFont === 'Jua', JSON.stringify(m));
@@ -886,6 +886,69 @@ try {
     } catch (x) { check('v1.175 동적 렌더 스케일: 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
+  // ---------- 1-1q) v1.175 도톰한 모양을 그림 모양대로 (tools/v11752.js 3, DESIGN 30장 C1) ----------
+  // 그림 모델의 높이를 그림의 몸통 모양(가장자리에서 얼마나 안쪽인지)으로 정해요. 거미·게 다리와 거북 머리·다리처럼 가는 곳은 바닥에 붙고,
+  // 대벌레처럼 가는 몸은 낮고, 거북처럼 넓은 몸은 높아요. 그림을 늦게 읽은 들판 친구도 읽히면 새 모양으로 바뀌어요
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const IDS = ['tarantula', 'crab', 'stick', 'mantis', 'stag', 'turtle', 'frog', 'lizard'];
+      let a = null;
+      for (let k = 0; k < 25; k++) { a = await P(ids => __dbg.crAudit1194(ids), IDS); if (IDS.every(id => a.sp[id] && typeof a.sp[id] === 'object')) break; await sleep(800); }
+      const s = a.sp, ok = id => s[id] && typeof s[id] === 'object';
+      check('v1.175 도톰한 모양: 그림을 읽어 8종 모두 새 모양(실패 0)', !a.err && a.n.fb === 0 && IDS.every(ok), JSON.stringify(a.sp) + ' ' + JSON.stringify(a.n));
+      check('v1.175 도톰한 모양: 거미·게·거북은 가장자리(다리·집게·머리)가 몸통보다 훨씬 낮음, 대벌레는 낮고 거북은 높음',
+        IDS.every(ok) && ['tarantula', 'crab', 'turtle'].every(id => s[id].edge <= s[id].top * 0.45) && s.stick.top < 0.035 && s.turtle.top >= 0.1 && s.turtle.top > s.stick.top * 3, JSON.stringify(s));
+      await page.waitForFunction(() => { const o = __dbg.crAudit1194(); return o.on > 0 && o.old === 0; }, null, { timeout: 20000, polling: 500 }).catch(() => { });
+      const f = await P(() => __dbg.crAudit1194());
+      check('v1.175 도톰한 모양: 들판 친구가 모두 새 모양(그림이 늦게 읽혀도 바뀜)', !f.err && f.on > 0 && f.old === 0, JSON.stringify(f));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 도톰한 모양: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 도톰한 모양: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+  // ---------- 1-1r) v1.175 그림 없던 물고기 12종을 세밀화로 · 물고기 떼도 그림으로 (tools/v11752.js 4·5, DESIGN 30장 C7) ----------
+  // 붕어·잉어·메기·갈겨니·고등어·전갱이·멸치·학꽁치·쥐치·쏠배감펭·돌돔·넙치가 도감 그림(sp)과 들판 그림(field)을 가진 그림 모델이에요.
+  // 물고기 떼도 들판 그림을 입혀요. 그림을 끄면 예전 입체 모델로 돌아가요
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v10.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 6; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); }); }
+      const a = await P(() => __dbg.faAudit1195());
+      check('v1.175 물고기 세밀화: 12종 모두 그림 모델(쏠배감펭은 옆모습, 나머지는 위에서 본 그림), 오류 0',
+        !a.err && a.ids.length === 12 && a.art === 12 && a.side === 1 && !a.bad.length && a.kind.lionfish === 5 && a.ids.filter(id => a.kind[id] === 1).length === 11, JSON.stringify(a));
+      const im = await P(() => Promise.all(__dbg.faAudit1195().ids.flatMap(id => ['sp', 'field'].map(k => new Promise(res => { const i = new Image(); i.onload = () => res([id, k, i.naturalWidth, i.naturalHeight]); i.onerror = () => res([id, k, 0, 0]); i.src = 'art/' + (__dbg.SPI[id].reg || 'korea') + '/' + k + '/' + id + '.webp'; })))));
+      const imBad = im.filter(([id, k, w, h]) => Math.max(w, h) !== 512 || Math.min(w, h) < 100 || (k === 'field' && id !== 'lionfish' && w >= h) || (k === 'sp' && w < h));
+      check('v1.175 물고기 세밀화: 도감 그림 12장(옆모습)·들판 그림 12장(위에서 본 그림, 쏠배감펭은 별칭)이 열림(긴 변 512)', im.length === 24 && !imBad.length, JSON.stringify(imBad.length ? imBad : im.slice(0, 4)));
+      const TOP = a.ids.filter(id => id !== 'lionfish');
+      let d = null;
+      for (let k = 0; k < 25; k++) { d = await P(ids => __dbg.crAudit1194(ids), TOP); if (TOP.every(id => d.sp[id] && typeof d.sp[id] === 'object')) break; await sleep(800); }
+      check('v1.175 물고기 세밀화: 위에서 본 11종이 그림 모양대로 도톰하게(몸통 높이 > 0, 가장자리는 몸통보다 낮음)',
+        !d.err && TOP.every(id => d.sp[id] && typeof d.sp[id] === 'object' && d.sp[id].top > 0.01 && d.sp[id].edge < d.sp[id].top), JSON.stringify(d.sp));
+      // 떼는 물이 가까운 곳에만 생겨요: 시골 마을 연못 옆으로 가서 봐요(저장 파일의 지역에는 떼가 없을 수 있어요)
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea' && __dbg.W && __dbg.W.ZS && __dbg.W.ZS.pond && __dbg.W.ZS.pond.length > 0, null, { timeout: 30000, polling: 300 });
+      await P(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); const d = __dbg, Z = d.W.ZS.pond.map(q => q.p || q), q = Z[Math.floor(Z.length / 2)]; d.player.x = q.x + 7; d.player.z = q.z + 7; });
+      await sleep(600);
+      const s = await P(async () => { const d = __dbg; d.fsClear1195(); d.fsFill1195(); await new Promise(r => setTimeout(r, 600)); const o = d.faAudit1195(); return { live: o.live, made: o.made, err: o.err, ids: [...new Set(d.FS1120b.list.map(x => x.sp.id))], tri: d.FS1120b.list.filter(x => x.art1195).map(x => x.m.geometry.attributes.position.count)[0] || 0, tex: d.FS1120b.list.filter(x => x.art1195).every(x => !!(x.m.material.map)) }; });
+      check('v1.175 물고기 떼: 시골 마을의 떼가 모두 들판 그림을 입음(예전 공 모양 0, 재질에 그림 있음)', !s.err && s.live.art > 0 && s.live.old === 0 && s.tex && s.tri > 0, JSON.stringify(s));
+      const f = await P(async () => { const d = __dbg; d.fa1195Set(false); d.FS1195.off = true; d.fsClear1195(); d.fsFill1195(); const o = d.faAudit1195(), c = d.crAudit1191(); const r = { art: o.art, live: o.live, fish: c.fish, total: c.total, cart: c.art }; d.fa1195Set(true); d.FS1195.off = false; d.fsClear1195(); d.fsFill1195(); const o2 = d.faAudit1195(); r.back = o2.art; r.live2 = o2.live; return r; });
+      check('v1.175 물고기 세밀화: 끄면 예전 입체 모델·예전 떼로 돌아가고(12종), 켜면 다시 그림', f.art === 0 && f.fish === 12 && f.cart === 393 && f.live.art === 0 && f.live.old > 0 && f.back === 12 && f.live2.art > 0 && f.live2.old === 0, JSON.stringify(f));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x));
+      check('v1.175 물고기 세밀화: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.175 물고기 세밀화: 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
