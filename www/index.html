@@ -30635,6 +30635,84 @@ function mgAudit1209(){const out={on:MG1209.on,reg:REG&&REG.id,calls:MG1209.call
   }catch(e){out.err=out.err||String(e);}
   return out;}
 if(window.__dbg){try{Object.defineProperties(window.__dbg,{mgAudit1209:{value:mgAudit1209,configurable:true},MG1209:{get:()=>MG1209,configurable:true}});}catch(e){mg1209Err(e);}}
+
+/* 4) 지역 도착 자리 상징(19장 6번 이어서): 하와이 화산섬에 도착해서 바라본 쪽(800×360)에는 보통 들판 나무와 풀밭만 보이고,
+      설명에 있는 야자수·빨간 오히아 꽃나무·까만 용암 바위는 맵 가장자리(80m 넘게)에만 있어서 '하와이' 느낌이 거의 없었어요
+      (화산은 등 뒤 북쪽). 12-31 4시의 쓰촨 대나무와 같은 방식으로,
+      → 바라보는 쪽 ±40° 안 8~24m에 그 지역 그림(야자수 무더기 2·오히아 1·용암 바위 3)이 없으면 그 자리에 세워요.
+        그림은 원래 지역 그림 그대로(새 그림 없음), 길·물·비행장·캠프·표지판·다른 나무를 피하고, 나무에는 작은 부딪힘을 줘요.
+        지역마다 표(AR1213.tbl)에 넣으면 같은 방식이 돌아요. 지금은 하와이만.
+      → buildRegion을 감싸서, 나무·바위·구역까지 다 지은 다음 도착 자리에 서 있을 때만 세워요. 못 세우면 예전 그대로.
+   __dbg.arAudit1213() (reg, add = 이번에 세운 수, skip = 원래 있어서 건너뛴 종류, view = 바라보는 쪽 그 지역 상징 그림 수), AR1213.set(false)면 다음에 지을 때 예전 그대로 */
+const AR1213={err:null,on:true,fb:0,add:0,skip:[],pos:[],
+  /* 자리 = [쪽(1 왼쪽, -1 오른쪽), 각도 후보(rad), 거리 후보(m)]. 야자수는 가운데 가까이 12~18m(뒤쪽 들판 나무보다 앞에 서게), 오히아는 넓은 그림이라 옆으로 비켜 야자수를 안 가리게 */
+  tbl:{hawaii:[{k:'tree_a',n:2,h:[7.0,8.4],at:[[-1,[0.1,0.16,0.04,0.22,0.3],[13,14.5,16,17.5,19]],[1,[0.06,0.12,0.18,0.26],[15,16.5,18,20,22]],[-1,[0.36,0.42],[18,21]]],solid:0.5},{k:'tree_b',n:1,h:[5.8,6.8],at:[[-1,[0.64,0.7,0.58],[14,16,12,18]],[1,[0.66,0.6],[15,18]]],solid:0.45},{k:'rock',n:3,h:[1.2,1.9],at:[[1,[0.12,0.2,0.3],[9,10.5,12]],[-1,[0.3,0.38,0.22],[8.5,10,11.5]],[1,[0.42,0.5],[11,13]],[-1,[0.05,0.12],[12,14]]],solid:0}]}};
+function ar1213Err(e){AR1213.fb++;if(!AR1213.err){AR1213.err=String(e&&e.stack||e).slice(0,300);console.warn('ar1213',e);}}
+AR1213.set=function(b){AR1213.on=!!b;return AR1213.on;};
+function ar1213Place(){
+  AR1213.add=0;AR1213.skip=[];AR1213.pos=[];
+  const tb=REG&&AR1213.tbl[REG.id];if(!AR1213.on||!tb||!REG.spawn)return;
+  const S=REG.spawn,yaw=S[2],fx=-Math.sin(yaw),fz=-Math.cos(yaw),lx=-Math.cos(yaw),lz=Math.sin(yaw);
+  const dist=(x,z)=>Math.hypot(x-S[0],z-S[1]);
+  const ang=(x,z)=>{const dx=x-S[0],dz=z-S[1],d=Math.hypot(dx,dz)||1;return Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/d)));};
+  const tr=W.trees||[],taken=[],h0=heightAt(S[0],S[1]);
+  const why=AR1213.why={};const W1=k=>{why[k]=(why[k]||0)+1;return true;};
+  const bad=(x,z,r)=>(Math.abs(x)>86||Math.abs(z)>86)&&W1('edge')||(isWater(x,z)||nearWater(x,z)<2.4)&&W1('water')||pathDist(x,z)<2.4+r&&W1('path')||(AIR&&Math.hypot(x-AIR.x,z-AIR.z)<20||CAMP&&Math.hypot(x-CAMP.x,z-CAMP.z)<12||dist(x,z)<7.5)&&W1('air')
+    ||tr.some(t=>Math.hypot(t.x-x,t.z-z)<3.2+r)&&W1('tree')||(W.solids||[]).some(o=>Math.abs(o.x-x)<(o.hx||0.5)+r+0.6&&Math.abs(o.z-z)<(o.hz||0.5)+r+0.6)&&W1('solid')||taken.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r+1.2)&&W1('taken')
+    ||artSprites.some(sp=>sp.parent&&sp.userData&&/^tree/.test(sp.userData.k1213||'')&&Math.hypot(sp.position.x-x,sp.position.z-z)<2.6+r)&&W1('art')
+    ||Math.abs(heightAt(x,z)-h0)>3.5&&W1('high');
+  for(const it of tb){
+    /* 바위는 원래 바위가 바라보는 쪽 가운데(±20°) 8~24m에 이미 있으면 건너뛰어요(나무는 원래 것이 가운데 있어도 작거나 가려져 있어 늘 세워요) */
+    const has=it.k==='rock'&&artSprites.some(sp=>sp.userData&&!sp.userData.ar1213&&sp.userData.k1213===it.k&&dist(sp.position.x,sp.position.z)>=8&&dist(sp.position.x,sp.position.z)<=24&&ang(sp.position.x,sp.position.z)<0.36);
+    if(has){AR1213.skip.push(it.k);continue;}
+    let got=0;const r=it.solid||0.4;
+    for(const [side,as,ds] of it.at){if(got>=it.n)break;let ok=null;
+      for(const a of as){for(const d of ds){const sa=side*a,x=S[0]+(fx*Math.cos(sa)+lx*Math.sin(sa))*d,z=S[1]+(fz*Math.cos(sa)+lz*Math.sin(sa))*d;if(!bad(x,z,r)){ok={x,z};break;}}if(ok)break;}
+      if(!ok)continue;
+      const h=R(it.h[0],it.h[1]),sp=artSprite(it.k,h,ok.x,heightAt(ok.x,ok.z)-(it.k==='rock'?0.15:0.3),ok.z);sp.userData.ar1213=1;sp.userData.k1213=it.k;
+      if(it.solid)W.solids.push({x:ok.x,z:ok.z,hx:it.solid,hz:it.solid,ry:0});
+      taken.push({x:ok.x,z:ok.z,r:it.k==='rock'?h*0.6:r});AR1213.pos.push([it.k,+ok.x.toFixed(1),+ok.z.toFixed(1),+h.toFixed(2)]);AR1213.add++;got++;}
+  }
+}
+/* 하와이는 들판 나무(둥근 잎 덩이 3D 나무)가 도착 시야 한가운데 10~20m에 서 있어 세운 야자수가 그 뒤에 묻혀요.
+   → 하와이 나무를 다 놓은 직후(그리기 전) 바라보는 쪽 ±22° 6~22m 안의 들판 나무를 같은 규칙으로 시야 밖 다른 자리로 옮겨요(수액 나무는 길에서 7m 안 다른 길가로). 나무 수·종류는 그대로 */
+AR1213.moved=0;
+{const _hw1213=hwTrees165;
+  hwTrees165=function(){const r=_hw1213.apply(this,arguments);AR1213.moved=0;
+    try{if(!AR1213.on||!REG||REG.id!=='hawaii'||!REG.spawn)return r;
+      const S=REG.spawn,fx=-Math.sin(S[2]),fz=-Math.cos(S[2]),tr=W.trees;
+      const inCone=(x,z)=>{const dx=x-S[0],dz=z-S[1],d=Math.hypot(dx,dz);if(d<6||d>22)return false;return Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/d)))<0.38;};
+      const bad=(x,z)=>isWater(x,z)||nearWater(x,z)<2.4||pathDist(x,z)<2.6||(AIR&&Math.hypot(x-AIR.x,z-AIR.z)<20)||(CAMP&&Math.hypot(x-CAMP.x,z-CAMP.z)<12)||Math.hypot(x-S[0],z-S[1])<6||inCone(x,z)
+        ||(function(){const dx=x-S[0],dz=z-S[1],d=Math.hypot(dx,dz);return d<34&&Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/(d||1))))<0.5;})();
+      for(const t of tr){if(!(t.kind==='n'||t.kind==='oak')||!inCone(t.x,t.z))continue;
+        /* 수액 나무(oak)는 길가 나무라 길에서 3~7m 자리로, 보통 나무는 남쪽 들판 아무 데로 */
+        for(let i=0;i<6000;i++){const x=R(-86,86),z=t.sap?R(-88,86):R(-16,86);if(bad(x,z)||t.sap&&pathDist(x,z)>7||tr.some(o=>o!==t&&Math.hypot(o.x-x,o.z-z)<(t.sap?4.5:7)))continue;t.x=x;t.z=z;t.y=heightAt(x,z);AR1213.moved++;break;}}
+    }catch(e){ar1213Err(e);}
+    return r;};}{const _ab1213=artSprite;
+  /* 지역 그림에 어떤 그림인지 표시만 붙여요(건너뛰기 판단용). 나머지는 원래 그대로 */
+  artSprite=function(name,h,x,y,z){const sp=_ab1213.apply(this,arguments);try{if(sp&&sp.userData)sp.userData.k1213=name;}catch(e){}return sp;};}
+/* 함께 고친 버그: 15개 지역의 나무 놓기 함수가 'XX.forest<70'처럼 셈으로 멈추는데 그 셈을 0으로 돌리지 않아서,
+   한 번 켠 판에서 그 지역에 다시 오면 숲·야자수·맹그로브 등이 하나도(또는 거의) 안 생겼어요(하와이는 다시 오면 나무 105 → 0).
+   서해 갯벌(MF152, 12-30)·쓰촨(SC160, 12-31)과 같은 문제 → 지역을 지을 때마다 그 셈만 0부터. 다른 값은 그대로 */
+const RV1213={fields:{GP148:['mangrove','cactus','palo'],MG149:['baobab','forest','palm'],BN150:['nipa'],MG154:['larch','birch'],JJ155:['forest','pines','canola'],GL156:['mangrove','palm'],AL161:['oak'],IN162:['forest'],CR163:['forest'],CG164:['forest'],HW165:['forest','oak'],PT166:['forest'],NZ167:['forest'],KM173:['trees','palm'],HK174:['trees','lake']},reset:0,miss:[],on:true};
+RV1213.set=function(b){RV1213.on=!!b;return RV1213.on;};
+function rv1213Objs(){const o={};try{o.GP148=GP148;}catch(e){}try{o.MG149=MG149;}catch(e){}try{o.BN150=BN150;}catch(e){}try{o.MG154=MG154;}catch(e){}try{o.JJ155=JJ155;}catch(e){}try{o.GL156=GL156;}catch(e){}try{o.AL161=AL161;}catch(e){}
+  try{o.IN162=IN162;}catch(e){}try{o.CR163=CR163;}catch(e){}try{o.CG164=CG164;}catch(e){}try{o.HW165=HW165;}catch(e){}try{o.PT166=PT166;}catch(e){}try{o.NZ167=NZ167;}catch(e){}try{o.KM173=KM173;}catch(e){}try{o.HK174=HK174;}catch(e){}return o;}
+RV1213.miss=Object.keys(RV1213.fields).filter(k=>!rv1213Objs()[k]);
+function rv1213Reset(){if(!RV1213.on)return;const o=rv1213Objs();for(const k in RV1213.fields){const t=o[k];if(!t)continue;for(const f of RV1213.fields[k])if(typeof t[f]==='number')t[f]=0;}RV1213.reset++;}
+function rvAudit1213(){const o=rv1213Objs(),out={reset:RV1213.reset,miss:RV1213.miss,v:{}};for(const k in RV1213.fields){const t=o[k];if(!t)continue;out.v[k]=RV1213.fields[k].map(f=>t[f]);}return out;}{const _br1213=buildRegion;
+  /* 지역을 다 지은 다음(나무·바위·구역까지), 도착 자리에 서 있을 때만 세워요(작은 구역에서 돌아올 때는 그대로) */
+  buildRegion=function(id,arrive){try{rv1213Reset();}catch(e){ar1213Err(e);}_br1213(id,arrive);
+    AR1213.add=0;AR1213.skip=[];AR1213.pos=[];AR1213.ran=0;
+    try{if(REG&&AR1213.tbl[REG.id]&&REG.spawn&&Math.hypot(player.x-REG.spawn[0],player.z-REG.spawn[1])<4){AR1213.ran=1;ar1213Place();}}
+    catch(e){ar1213Err(e);try{for(let i=artSprites.length-1;i>=0;i--){const sp=artSprites[i];if(sp.userData&&sp.userData.ar1213){if(sp.parent)sp.parent.remove(sp);artSprites.splice(i,1);}}}catch(_){}}};}
+function arAudit1213(){const out={on:AR1213.on,reg:REG&&REG.id,ran:AR1213.ran,moved:AR1213.moved,why:AR1213.why,add:AR1213.add,skip:AR1213.skip,pos:AR1213.pos,err:AR1213.err,fb:AR1213.fb,view:{},mine:0};
+  try{if(!REG||!REG.spawn)return out;const S=REG.spawn,fx=-Math.sin(S[2]),fz=-Math.cos(S[2]);const tb=AR1213.tbl[REG.id]||[];
+    for(const sp of artSprites){if(!sp.parent)continue;const k=sp.userData&&sp.userData.k1213;if(sp.userData&&sp.userData.ar1213)out.mine++;if(!tb.some(t=>t.k===k))continue;
+      const dx=sp.position.x-S[0],dz=sp.position.z-S[1],d=Math.hypot(dx,dz);if(d<8||d>24)continue;if(Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/(d||1))))>0.7)continue;out.view[k]=(out.view[k]||0)+1;}
+  }catch(e){out.err=out.err||String(e);}
+  return out;}
+if(window.__dbg){try{Object.defineProperties(window.__dbg,{arAudit1213:{value:arAudit1213,configurable:true},rvAudit1213:{value:rvAudit1213,configurable:true},RV1213:{get:()=>RV1213,configurable:true},AR1213:{get:()=>AR1213,configurable:true}});}catch(e){ar1213Err(e);}}
 /* END v11770 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;

@@ -1416,11 +1416,13 @@ try {
       const d0 = await P(() => { const M = __dbg.MET1101; M.dur = 1e9; M.t = 0.5e9; return __dbg.rbAudit1210().draws; });
       await page.waitForFunction(d => { const a = __dbg.rbAudit1210(); return a.draws >= d + 2 && a.len > 20; }, d0, { timeout: 12000, polling: 200 }).catch(() => {});
       const a1 = await P(() => ({ ...__dbg.rbAudit1210(), mv: __dbg.MET1101.vis, iw: innerWidth, ih: innerHeight }));
-      await P(() => __dbg.RB1210.set(false)); await sleep(600);
+      // 느린 CI(1b6aaf6): 다시 켠 뒤 0.6초 안에 한 번도 안 그려져 리본이 아직 숨은 채로 재졌어요 → 끄기·켜기·끝내기마다 바뀐 모습이 될 때까지 최대 8초 기다려요
+      const wf = f => page.waitForFunction(f, null, { timeout: 8000, polling: 200 }).catch(() => {});
+      await P(() => __dbg.RB1210.set(false)); await wf(() => { const a = __dbg.rbAudit1210(); return !a.vis && a.css === 'block'; });
       const a2 = await P(() => __dbg.rbAudit1210());
-      await P(() => __dbg.RB1210.set(true)); await sleep(600);
+      await P(() => __dbg.RB1210.set(true)); await wf(() => { const a = __dbg.rbAudit1210(); return a.vis && a.css === 'none'; });
       const a3 = await P(() => __dbg.rbAudit1210());
-      await P(() => { __dbg.MET1101.t = 1.3e9; }); await sleep(700);
+      await P(() => { __dbg.MET1101.t = 1.3e9; }); await wf(() => { const a = __dbg.rbAudit1210(); return !a.vis && !a.met; });
       const a4 = await P(() => __dbg.rbAudit1210());
       await P(() => { __dbg.MET1101.dur = 1.5; });
       const r = { a0, a1, a2, a3, a4 };
@@ -1511,6 +1513,39 @@ try {
       } catch (x) { check(`v1.177 힘겨루기·릴 감기 연출(${tag}): 실행`, false, x.message.split('\n')[0]); }
       await ctx.close();
     }
+  }
+
+  // ---------- 1-1zj) v1.177 하와이 도착 자리 야자수·오히아 (tools/v11770.js 4, DESIGN 19장 6번) ----------
+  // 하와이에 도착하면 바라보는 쪽(±40°) 8~24m에 야자수 그림 2·오히아 1(그 지역 원래 그림)이 서고, 가운데(±22°) 6~22m의 들판 나무는 시야 밖으로 옮겨짐(수 그대로).
+  // 다른 지역 갔다 다시 와도 같고, 끄면 세운 것 0·옮긴 것 0, 되돌아감 0, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(1200); };
+      const look = () => P(() => { const D = __dbg, S = D.reg().spawn, fx = -Math.sin(S[2]), fz = -Math.cos(S[2]), a = D.arAudit1213(), tr = D.W.trees || [];
+        const cone = tr.filter(t => { const dx = t.x - S[0], dz = t.z - S[1], d = Math.hypot(dx, dz); return (t.kind === 'n' || t.kind === 'oak') && d >= 6 && d <= 22 && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / (d || 1)))) < 0.38; }).length;
+        return { ran: a.ran, add: a.add, mine: a.mine, moved: a.moved, palm: a.view.tree_a || 0, ohia: a.view.tree_b || 0, cone, trees: tr.length, sap: tr.filter(t => t.sap).length, err: a.err, fb: a.fb }; });
+      await go('hawaii'); const r1 = await look();
+      await go('korea'); const k1 = await look(); await go('hawaii'); const r2 = await look();
+      await P(() => __dbg.AR1213.set(false)); await go('korea'); await go('hawaii'); const r3 = await look(); await P(() => __dbg.AR1213.set(true));
+      const ok = r => r.ran === 1 && r.add >= 3 && r.mine >= 3 && r.palm >= 2 && r.ohia >= 1 && r.cone === 0 && r.trees >= 100 && r.sap >= 8;
+      check('v1.177 하와이 도착 자리(800×360): 바라보는 쪽 야자수 2·오히아 1, 가운데 들판 나무 0(나무 수 그대로), 다시 와도 같음, 한국 시골엔 안 섬, 끄면 0, 되돌아감 0',
+        ok(r1) && ok(r2) && k1.ran === 0 && k1.mine === 0 && r3.mine === 0 && r3.moved === 0 && r3.trees === r1.trees && !r1.err && !r2.err && r1.fb === 0 && r2.fb === 0, JSON.stringify({ r1, k1, r2, r3 }).slice(0, 900));
+      /* 함께 고친 것: 15개 지역 나무 셈을 지을 때마다 0부터 → 한 판에서 다시 와도 처음과 같은 셈·나무 수 */
+      const KEY = { hawaii: 'HW165', jeju: 'JJ155', congo: 'CG164', komodo: 'KM173', hokkaido: 'HK174', galapagos: 'GP148', mongolia: 'MG154' }, rv = {};
+      for (const id of Object.keys(KEY)) { const snap = () => P(k => ({ v: (__dbg.rvAudit1213().v[k] || []).join(','), trees: (__dbg.W.trees || []).length }), KEY[id]);
+        await go(id); const a = await snap(); await go(id === 'korea' ? 'jungle' : 'korea'); await go(id); const b = await snap(); rv[id] = { a, b }; }
+      const rvA = await P(() => __dbg.rvAudit1213());
+      check('v1.177 지역 다시 오기(800×360): 하와이·제주·콩고·코모도·홋카이도·갈라파고스·몽골 모두 다시 와도 나무 셈·나무 수가 처음과 같음, 못 찾은 셈 0',
+        Object.values(rv).every(r => r.a.v && r.a.v === r.b.v && r.b.trees >= r.a.trees * 0.9 && r.a.trees > 0) && !rvA.miss.length, JSON.stringify({ rv, miss: rvA.miss }).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 하와이 도착 자리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 하와이 도착 자리(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
   }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
