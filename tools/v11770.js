@@ -82,3 +82,37 @@ function scAudit1205(){const out={on:SC1205.on,reg:REG&&REG.id,add:SC1205.add,cl
   try{world.traverse(o=>{if(o.userData&&o.userData.sg1205){out.signs++;o.traverse(m=>{if(m.isMesh&&m.geometry&&m.geometry.parameters&&m.geometry.parameters.depth===0.06)out.boardH=m.geometry.parameters.height;});}});}catch(e){out.err=out.err||String(e);}
   return out;}
 if(window.__dbg){try{Object.defineProperties(window.__dbg,{scAudit1205:{value:scAudit1205,configurable:true},SC1205:{get:()=>SC1205,configurable:true}});}catch(e){sc1205Err(e);}}
+
+/* 3) 서해 갯벌 땅 색(19장 10번): 땅 색 식이 큰 물결 무늬(n2>0.55)마다 칠면초 붉은색을 75%까지 칠해서,
+      가까이 서면 갯벌 회갈색보다 붉은 진홍 땅이 더 넓게 보였어요(칠면초 무더기 자리와도 상관없이).
+      → 무늬의 가운데(n2 0.72~0.9)만 붉은색을 대부분 남기고, 가장자리 넓은 띠는 붉은색의 25%만 남겨 회갈색 갯벌 쪽으로 눌러요.
+        멀리서는 군데군데 붉은 칠면초 밭 느낌이 남고, 발밑은 회갈색 갯벌이에요. 다른 지역·땅 높이·길·물가 색은 그대로.
+      → groundColor를 감싸서, 갯벌일 때만 그 점을 칠하는 동안 PC.fa·PC.fb(칠면초 색)를 그 자리 갯벌 바탕색 쪽으로 섞었다가 바로 되돌려요.
+        미니맵도 같은 식이라 같이 바뀌어요. 지형은 지역에 올 때 한 번 칠하니 늘 도는 비용은 없어요.
+   __dbg.mgAudit1209() (지금/예전: red = 붉은 점 비율(빨강 > 초록×1.45), deep = 진홍 점 비율(빨강 > 초록×2), redM = 평균 붉은 정도), MG1209.set(false)면 다음에 지을 때 예전 색 */
+const MG1209={err:null,on:true,fb:0,calls:0,keepLo:0.25,keepHi:0.85,lo:0.72,hi:0.9,dark:0.92};
+function mg1209Err(e){MG1209.fb++;if(!MG1209.err){MG1209.err=String(e&&e.stack||e).slice(0,300);console.warn('mg1209',e);}}
+MG1209.set=function(b){MG1209.on=!!b;return MG1209.on;};
+{const _gc1209=groundColor,fa0=new T.Color(),fb0=new T.Color(),base=new T.Color();
+  groundColor=function(x,z,h,out){
+    if(!MG1209.on||!REG||REG.id!=='mudflat'||!PC||!PC.fa||!PC.fb)return _gc1209(x,z,h,out);
+    let sw=false;
+    try{
+      const n=0.5+0.5*Math.sin(x*0.31+Math.cos(z*0.27)*2)*Math.cos(z*0.23+x*0.05);
+      const n2=0.5+0.5*Math.sin(x*0.11+z*0.08)*Math.cos(x*0.06-z*0.1);
+      const keep=MG1209.keepLo+(MG1209.keepHi-MG1209.keepLo)*smooth(MG1209.lo,MG1209.hi,n2);
+      base.copy(PC.a).lerp(PC.b,n).multiplyScalar(MG1209.dark);
+      fa0.copy(PC.fa);fb0.copy(PC.fb);sw=true;
+      PC.fa.lerp(base,1-keep);PC.fb.lerp(base,1-keep);
+      MG1209.calls++;
+      _gc1209(x,z,h,out);
+    }catch(e){mg1209Err(e);if(sw){PC.fa.copy(fa0);PC.fb.copy(fb0);sw=false;}_gc1209(x,z,h,out);}
+    finally{if(sw){PC.fa.copy(fa0);PC.fb.copy(fb0);}}
+    return out;};}
+function mgAudit1209(){const out={on:MG1209.on,reg:REG&&REG.id,calls:MG1209.calls,err:MG1209.err,fb:MG1209.fb,red:null,pts:0};
+  try{if(!REG||REG.id!=='mudflat')return out;
+    const c=new T.Color(),share=()=>{let r=0,r2=0,m=0,n=0;for(let i=0;i<48;i++)for(let j=0;j<48;j++){const x=-84+i*3.6,z=-30+j*2.4;if(isWater(x,z)||pathDist(x,z)<2.4)continue;const h=heightAt(x,z);if(h>1.0)continue;groundColor(x,z,h,c);n++;if(c.r>c.g*1.45&&c.r>c.b*1.2)r++;if(c.r>c.g*2&&c.r>c.b*1.4)r2++;m+=Math.max(0,c.r-c.g)/(c.r+c.g+c.b+1e-4);}out.pts=n;return n?[+(r/n).toFixed(3),+(r2/n).toFixed(3),+(m/n).toFixed(4)]:[0,0,0];};
+    const was=MG1209.on,k=MG1209.calls;MG1209.on=true;const a=share();MG1209.on=false;const b=share();MG1209.on=was;MG1209.calls=k;out.red=[a[0],b[0]];out.deep=[a[1],b[1]];out.redM=[a[2],b[2]];
+  }catch(e){out.err=out.err||String(e);}
+  return out;}
+if(window.__dbg){try{Object.defineProperties(window.__dbg,{mgAudit1209:{value:mgAudit1209,configurable:true},MG1209:{get:()=>MG1209,configurable:true}});}catch(e){mg1209Err(e);}}

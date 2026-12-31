@@ -1373,6 +1373,31 @@ try {
       await ctx.close();
     }
   }
+
+  // ---------- 1-1zf) v1.177 서해 갯벌 땅 색 (tools/v11770.js 3, DESIGN 19장 10번) ----------
+  // 갯벌 땅에서 진홍빛(빨강 > 초록×2)으로 칠해지는 점 비율이 예전 식의 65% 아래로 줄어요(12-31 재기 0.127 vs 0.241, 무늬 가운데만 붉게 남김). 한국 시골 땅 색은 손대지 않고(감싼 식이 안 돎),
+  // 끄면 다음에 지을 때 예전 식 그대로(감싼 식이 안 돎), 오류·되돌아감 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(1200); };
+      const calls = () => P(() => __dbg.MG1209.calls);
+      await go('korea'); const c0 = await calls();
+      await go('mudflat'); const c1 = await calls(); const a1 = await P(() => __dbg.mgAudit1209());
+      await P(() => __dbg.MG1209.set(false)); await go('korea'); await go('mudflat'); const c2 = await calls(); await P(() => __dbg.MG1209.set(true));
+      const r = { c0, c1, c2, a1 };
+      const ok = a1.on && a1.reg === 'mudflat' && a1.pts > 800 && a1.deep && a1.deep[0] <= a1.deep[1] * 0.65 && a1.redM[0] < a1.redM[1] && c1 - c0 > 10000 && c2 === c1;
+      check('v1.177 서해 갯벌 땅 색(800×360): 진홍 땅 비율이 예전의 65% 아래·평균 붉은 정도 줄어듦, 한국 시골·끈 뒤에는 감싼 식이 안 돎, 되돌아감 0',
+        ok && !a1.err && a1.fb === 0, JSON.stringify(r).slice(0, 700));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 서해 갯벌 땅 색: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 서해 갯벌 땅 색(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
@@ -10573,9 +10598,15 @@ try {
         gotL.vp = [];
         for (const [w, h, k] of [[360, 740, 'port'], [800, 360, 'land'], [673, 841, 'fold'], [1280, 800, 'tab']]) {
           await page.setViewportSize({ width: w, height: h }); await sleep(500);
-          const r = await P(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const bp = document.querySelector('#bagP'); if (!bp.classList.contains('open')) document.querySelector('#bBag').click();
-            const b = document.querySelector('#bagP button[data-lamp159]'); if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect();
-            return { t: b.textContent, x: Math.round(q.left), r: Math.round(q.right), y: Math.round(q.top), b: Math.round(q.bottom), w: Math.round(q.width), h: Math.round(q.height), vw: innerWidth, vh: innerHeight }; });
+          // 느린 러너에서는 화면 크기를 바꾼 뒤 가방 자리가 늦게 다시 잡혀요(12-31 CI: 세로 자리 그대로 800×360을 재 화면 밖). 화면 밖이면 0.6초씩 최대 4번 다시 재요
+          let r = null;
+          for (let tr = 0; tr < 5; tr++) {
+            if (tr) await sleep(600);
+            r = await P(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); const bp = document.querySelector('#bagP'); if (!bp.classList.contains('open')) document.querySelector('#bBag').click();
+              const b = document.querySelector('#bagP button[data-lamp159]'); if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect();
+              return { t: b.textContent, x: Math.round(q.left), r: Math.round(q.right), y: Math.round(q.top), b: Math.round(q.bottom), w: Math.round(q.width), h: Math.round(q.height), vw: innerWidth, vh: innerHeight }; });
+            if (r && r.x >= 0 && r.r <= r.vw && r.y >= 0 && r.b <= r.vh) break;
+          }
           gotL.vp.push([k, r]);
           if (!r || r.t !== '접기' || r.x < 0 || r.r > r.vw || r.y < 0 || r.b > r.vh || r.w < 40 || r.h < 28) badL.push(k + ' 가방 접기 버튼 ' + JSON.stringify(r));
         }
