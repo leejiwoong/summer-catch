@@ -188,3 +188,75 @@ function slAudit1208(){const o={err:SL1208.err,on:SL1208.on,fb:SL1208.fb,n:Objec
       if(u&&m.visible){camera.updateMatrixWorld(true);m.updateMatrixWorld(true);const W=innerWidth,H=innerHeight,px=v=>{v.project(camera);return [Math.round((v.x+1)/2*W),Math.round((1-v.y)/2*H)];};
         o.scr={tips:SL1208_TIP.map(t=>px(t.clone().applyMatrix4(m.matrixWorld))),pouch:px(u.pouch.getWorldPosition(new T.Vector3())),peb:u.peb.visible};}}}catch(e){o.err=o.err||String(e);}return o;}
 if(window.__dbg){try{Object.defineProperties(window.__dbg,{slAudit1208:{value:slAudit1208,configurable:true},SL1208:{get:()=>SL1208,configurable:true}});}catch(e){sl1208Err(e);}}
+
+/* 3) 힘겨루기·릴 감기 맞힘·빗나감 연출(M5 1단계, 2027-01-01 1시): 창 안 동물 그림이 한 장 그대로 멈춰 있고, 맞혀도 빗나가도 글만 바뀌었어요
+      (빗나감·물고기가 당길 때만 그림이 좌우로 흔들림). 감기를 눌러도 아무 움직임이 없었어요.
+   → 땅 힘겨루기 맞힘: 그림이 눌렸다가 통통 튀어 오르고(0.46초), 바늘 자리와 그림 둘레에서 별 조각 6개(완벽은 금빛 9개 + 빛 고리)가 터지고 초록 칸이 잠깐 밝아져요.
+     빗나감: 예전 흔들림 + 그림 발밑에서 흙먼지 5개, 막대 테두리가 잠깐 빨갛게.
+     물 릴 감기: 감기를 누를 때마다 그림 아래에서 물방울 2~3개가 튀고 물결 고리, 물고기가 세게 당길 때(예전 흔들림)는 물방울 7개가 양옆으로 튀어요.
+   - 조각은 창 위에 겹친 투명 층(#mg 안, 눌리지 않음)에만 그려서 창·버튼 크기와 자리는 그대로. 한 번에 최대 40개, 0.9초 뒤 지움. 놀이가 끝나면 층을 비움.
+   - 놀이 규칙·시간·하트·저장 그대로. 실패하면 예전처럼(글만 바뀜). __dbg.mfAudit1212(), MF1212.set(false)면 예전 모양 */
+const MF1212={on:true,err:null,fb:0,max:40,hold:false,n:{hit:0,perf:0,miss:0,tap:0,tug:0,bounce:0,parts:0,cap:0},last:null,
+  set(b){MF1212.on=!!b;if(!b)mfClear1212();try{$('#mg').classList.toggle('mf1212',MF1212.on);}catch(e){}}};
+function mf1212Err(e){MF1212.err=String(e&&e.message||e);MF1212.fb++;}
+const MF_RM1212=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}})();
+try{const st=document.createElement('style');st.id='mf1212css';st.textContent=`
+#mfL1212{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+#mg.mf1212 #mgImg{transform-origin:50% 92%}
+.mfp1212{position:absolute;left:0;top:0;display:block;pointer-events:none;will-change:transform,opacity}
+.mfp1212.st{width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:radial-gradient(circle at 50% 45%,#fffbe0 0 18%,var(--c) 46%,var(--c2) 100%);
+  clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%);animation:mfFly1212 var(--d) ease-out forwards}
+.mfp1212.dr{width:var(--s);height:calc(var(--s)*1.3);margin:calc(var(--s)*-.65) 0 0 calc(var(--s)/-2);border-radius:50% 50% 50% 50%/62% 62% 40% 40%;
+  background:radial-gradient(circle at 36% 34%,#fff 0 16%,#bfe9ff 30%,#4fb3ea 75%,#2b86c8 100%);box-shadow:0 1px 2px #0003;animation:mfDrop1212 var(--d) linear forwards}
+.mfp1212.du{width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,#b0956ae6 0 34%,#9c8058a0 56%,#9c805800 72%);animation:mfDust1212 var(--d) ease-out forwards}
+.mfp1212.rg{width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;border:3px solid var(--c);box-sizing:border-box;animation:mfRing1212 var(--d) ease-out forwards}
+.mfp1212.rp{width:var(--s);height:calc(var(--s)*.34);margin:calc(var(--s)*-.17) 0 0 calc(var(--s)/-2);border-radius:50%;border:2px solid #e8f7ffd9;box-sizing:border-box;animation:mfRing1212 var(--d) ease-out forwards}
+@keyframes mfFly1212{0%{transform:translate(var(--x),var(--y)) scale(.4) rotate(0);opacity:1}30%{transform:translate(calc(var(--x) + var(--dx)*.62),calc(var(--y) + var(--dy)*.62)) scale(1.15) rotate(calc(var(--r)*.4));opacity:1}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(.7) rotate(var(--r));opacity:0}}
+@keyframes mfDrop1212{0%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.6);opacity:1;animation-timing-function:cubic-bezier(.2,.6,.4,1)}
+  45%{transform:translate(calc(var(--x) + var(--dx)*.6),calc(var(--y) + var(--dy))) rotate(var(--r)) scale(1);opacity:1;animation-timing-function:cubic-bezier(.6,0,.8,.5)}
+  100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy)*.2 + 26px)) rotate(var(--r)) scale(.8);opacity:0}}
+@keyframes mfDust1212{0%{transform:translate(var(--x),var(--y)) scale(.4);opacity:.95}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(1.6);opacity:0}}
+@keyframes mfRing1212{0%{transform:translate(var(--x),var(--y)) scale(.25);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.25);opacity:0}}
+`;document.head.appendChild(st);$('#mg').classList.add('mf1212');}catch(e){mf1212Err(e);}
+function mfLayer1212(){let L=document.getElementById('mfL1212');if(!L){L=document.createElement('div');L.id='mfL1212';L.setAttribute('aria-hidden','true');$('#mg').appendChild(L);}return L;}
+function mfClear1212(){try{const L=document.getElementById('mfL1212');if(L)L.textContent='';}catch(e){}}
+/* 조각 하나: k = st(별)·dr(물방울)·du(흙먼지)·rg(빛 고리)·rp(물결), 자리는 #mg 기준 픽셀 */
+function mfPart1212(k,x,y,o){const L=mfLayer1212();if(L.childElementCount>=MF1212.max){MF1212.n.cap++;return null;}
+  const e=document.createElement('i');e.className='mfp1212 '+k;const d=o.d||700;
+  e.style.cssText=`--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--dx:${(o.dx||0).toFixed(1)}px;--dy:${(o.dy||0).toFixed(1)}px;--r:${Math.round(o.r||0)}deg;--s:${(o.s||12).toFixed(1)}px;--d:${d}ms;--c:${o.c||'#ffd23f'};--c2:${o.c2||'#f39a12'}`;
+  L.appendChild(e);MF1212.n.parts++;const rm=()=>{if(e.parentNode)e.parentNode.removeChild(e);};e.addEventListener('animationend',rm,{once:true});setTimeout(()=>{if(!MF1212.hold)rm();},d+250);return e;}
+function mfRect1212(sel){const m=$('#mg').getBoundingClientRect(),r=$(sel).getBoundingClientRect();return {x:r.left-m.left,y:r.top-m.top,w:r.width,h:r.height,cx:r.left-m.left+r.width/2,cy:r.top-m.top+r.height/2};}
+/* 그림이 실제로 그려진 폭(object-fit:contain)을 어림해요 */
+function mfImgBox1212(){const b=mfRect1212('#mgImg'),im=$('#mgImg'),nw=im.naturalWidth||0,nh=im.naturalHeight||0;let w=b.w,h=b.h;
+  if(nw>0&&nh>0){const s=Math.min(b.w/nw,b.h/nh);w=nw*s;h=nh*s;}return {cx:b.cx,cy:b.cy,w,h,bot:b.cy+h/2};}
+function mfBounce1212(){if(MF_RM1212)return;const im=$('#mgImg');if(!im.animate)return;
+  im.animate([{transform:'translateY(0) scale(1,1)'},{transform:'translateY(1px) scale(1.13,.84)',offset:.16},{transform:'translateY(-17px) scale(.93,1.09)',offset:.48},
+    {transform:'translateY(0) scale(1.06,.94)',offset:.78},{transform:'translateY(0) scale(1,1)'}],{duration:460,easing:'ease-out'});MF1212.n.bounce++;}
+function mfHit1212(pf){const nd=mfRect1212('#mgNeedle'),ib=mfImgBox1212(),N=pf?9:6,c=pf?'#ffd23f':'#ffe066',c2=pf?'#e07800':'#f0a000';
+  for(let i=0;i<N;i++){const sd=i%2?1:-1,a=-Math.PI/2+sd*(0.5+(i>>1)/Math.max(1,(N>>1)-1)*1.25+(Math.random()-0.5)*0.2),v=(pf?66:52)+Math.random()*26;
+    mfPart1212('st',nd.cx,nd.cy,{dx:Math.cos(a)*v,dy:Math.sin(a)*v*0.62,r:(Math.random()-0.5)*260,s:(pf?22:18)+Math.random()*7,c,c2,d:640+Math.random()*160});}
+  for(let i=0;i<(pf?5:3);i++){const a=Math.random()*Math.PI*2,rx=ib.w*0.42,ry=ib.h*0.4;
+    mfPart1212('st',ib.cx+Math.cos(a)*rx,ib.cy+Math.sin(a)*ry,{dx:Math.cos(a)*22,dy:Math.sin(a)*18-10,r:(Math.random()-0.5)*200,s:14+Math.random()*6,c,c2,d:660});}
+  if(pf)mfPart1212('rg',nd.cx,nd.cy,{s:70,c:'#ffd23f',d:520});
+  mfBounce1212();try{$('#mgZone').animate([{filter:'brightness(1.45) saturate(1.2)'},{filter:'none'}],{duration:320,easing:'ease-out'});}catch(e){}
+  MF1212.n.hit++;if(pf)MF1212.n.perf++;MF1212.last='hit'+(pf?'P':'');}
+function mfMiss1212(){const ib=mfImgBox1212();
+  for(let i=0;i<5;i++){const sd=i<2?-1:i<4?1:(Math.random()<0.5?-1:1),x=ib.cx+sd*ib.w*(0.12+Math.random()*0.25);
+    mfPart1212('du',x,ib.bot-4,{dx:sd*(14+Math.random()*20),dy:-6-Math.random()*12,s:20+Math.random()*12,d:600+Math.random()*160});}
+  try{$('#mgBar').animate([{boxShadow:'inset 0 2px 6px #0002, 0 0 0 3px #ff5a5acc'},{boxShadow:'inset 0 2px 6px #0002, 0 0 0 0 #ff5a5a00'}],{duration:420,easing:'ease-out'});}catch(e){}
+  MF1212.n.miss++;MF1212.last='miss';}
+function mfSplash1212(big){const ib=mfImgBox1212(),N=big?7:2+(Math.random()<0.5?1:0),y0=ib.bot-ib.h*0.18;
+  for(let i=0;i<N;i++){const sd=big?(i%2?1:-1):(Math.random()<0.5?-1:1),x=ib.cx+(Math.random()-0.5)*ib.w*(big?0.7:0.4),dx=sd*((big?24:10)+Math.random()*(big?30:18)),dy=-((big?34:22)+Math.random()*(big?26:18));
+    mfPart1212('dr',x,y0,{dx,dy,r:sd*(10+Math.random()*25),s:(big?12:9.5)+Math.random()*4,d:big?760:640});}
+  mfPart1212('rp',ib.cx,ib.bot-2,{s:Math.max(60,ib.w*(big?0.9:0.6)),d:big?640:520});
+  if(big){MF1212.n.tug++;MF1212.last='tug';}else{MF1212.n.tap++;MF1212.last='tap';}}
+{const _mt1212=mgTap;mgTap=function(){const pre={on:MG.on,w:MG.water,h:MG.hits,m:MG.miss,p:MG.perf,t:MG.ten,lk:MG.lock};const o=_mt1212.apply(this,arguments);
+  try{if(MF1212.on&&pre.on&&MG.on&&!(pre.lk>0)){if(pre.w)mfSplash1212(false);else if(MG.hits>pre.h)mfHit1212(MG.perf>pre.p);else if(MG.miss>pre.m)mfMiss1212();}}catch(e){mf1212Err(e);}return o;};}
+{const _ms1212=mgShake;mgShake=function(){const o=_ms1212.apply(this,arguments);try{if(MF1212.on&&MG.on&&MG.water)mfSplash1212(true);}catch(e){mf1212Err(e);}return o;};}
+{const _em1212=endMG;endMG=function(){const o=_em1212.apply(this,arguments);mfClear1212();return o;};}
+{const _sm1212=startMG;startMG=function(){mfClear1212();return _sm1212.apply(this,arguments);};}
+function mfAudit1212(){const o={on:MF1212.on,err:MF1212.err,fb:MF1212.fb,n:Object.assign({},MF1212.n),last:MF1212.last,live:0,layer:null};
+  try{const L=document.getElementById('mfL1212');if(L){const cs=getComputedStyle(L);o.live=L.childElementCount;o.layer={inMg:L.parentNode===$('#mg'),pe:cs.pointerEvents,pos:cs.position,
+      kinds:[...L.children].reduce((a,e)=>{const k=e.className.split(' ')[1];a[k]=(a[k]||0)+1;return a;},{})};}
+    const im=$('#mgImg');o.anim=im.getAnimations?im.getAnimations().length:-1;}catch(e){o.err=o.err||String(e);}return o;}
+if(window.__dbg){try{Object.defineProperties(window.__dbg,{mfAudit1212:{value:mfAudit1212,configurable:true},MF1212:{get:()=>MF1212,configurable:true}});}catch(e){mf1212Err(e);}}

@@ -1468,7 +1468,50 @@ try {
     } catch (x) { check('v1.177 물고기 떼 보이게(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
-  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  // ---------- 1-1zi) v1.177 힘겨루기·릴 감기 맞힘·빗나감 연출 (tools/v11773.js 3, DESIGN 31장 M5) ----------
+  // 땅: 맞히면 별 조각·그림 통통, 빗나가면 흙먼지. 물: 감기마다 물방울·물결, 세게 당기면 물방울 7개. 조각 층은 눌리지 않고 창·버튼 자리 그대로, 놀이가 끝나면 비움, 끄면 조각 0, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const P = (f, a) => page.evaluate(f, a);
+      const tag = `${vp.width}×${vp.height}`;
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+        await P(() => { __dbg.MF1212.hold = true; const D = __dbg, S = D.SPECIES.find(s => s.id === 'boar') || D.SPECIES.find(s => s.mode === 'beast' && (s.tier || 1) >= 3); D.startMG1119({ sp: S, rare: false, gone: true }, 'swing'); });
+        await sleep(700);
+        const r0 = await P(() => { const rect = s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(','); }; return { tap: rect('#mgTap'), card: rect('#mg .card') }; });
+        const hit = await P(() => { const M = __dbg.MG; M.spd = 0; M.lock = 0; M.x = M.zc; __dbg.mgTap1119(); M.spd = 0; const a = __dbg.mfAudit1212(); const rect = s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(','); }; a.tap = rect('#mgTap'); a.card = rect('#mg .card'); a.hits = M.hits; return a; });
+        await sleep(300);
+        const miss = await P(() => { const M = __dbg.MG; M.lock = 0; M.x = M.zc > 0.5 ? 0.03 : 0.97; __dbg.mgTap1119(); return __dbg.mfAudit1212(); });
+        await P(() => __dbg.endMG1119(false)); await sleep(200);
+        const end1 = await P(() => __dbg.mfAudit1212());
+        await P(() => { const D = __dbg, S = D.SPECIES.find(s => s.mode === 'swim' && s.model === 'fish' && s.tier === 3) || D.SPECIES.find(s => s.mode === 'swim'); D.startMG1119({ sp: S, rare: false, gone: true }, 'scoop'); __dbg.MG.time = 99; });
+        await sleep(500);
+        const reel = await P(() => { const M = __dbg.MG; M.time = 99; M.ten = 0; __dbg.mgTap1119(); M.ten = 0; return __dbg.mfAudit1212(); });
+        await P(() => { const M = __dbg.MG; M.ten = 0; M.tug = -0.01; });
+        await page.waitForFunction(n => { const M = __dbg.MG; M.ten = Math.min(M.ten, 0.5); M.time = 99; return __dbg.MF1212.n.tug > n; }, reel.n.tug, { timeout: 8000, polling: 100 }).catch(() => {});
+        const tug = await P(() => __dbg.mfAudit1212());
+        await P(() => { __dbg.MF1212.set(false); __dbg.MG.ten = 0; __dbg.mgTap1119(); });
+        const off = await P(() => __dbg.mfAudit1212());
+        await P(() => { __dbg.MF1212.set(true); __dbg.MG.ten = 0; __dbg.mgTap1119(); });
+        const on2 = await P(() => __dbg.mfAudit1212());
+        await P(() => __dbg.endMG1119(false)); await sleep(200);
+        const end2 = await P(() => __dbg.mfAudit1212());
+        await P(() => { __dbg.MF1212.hold = false; });
+        const k = (a, n) => (a.layer && a.layer.kinds && a.layer.kinds[n]) || 0;
+        const r = { r0, hit: { n: hit.n, k: hit.layer && hit.layer.kinds, anim: hit.anim, tap: hit.tap, card: hit.card, pe: hit.layer && hit.layer.pe }, miss: miss.layer && miss.layer.kinds, end1: end1.live, reel: reel.layer && reel.layer.kinds, tug: { n: tug.n.tug, k: tug.layer && tug.layer.kinds }, off: off.live, on2: on2.live, end2: end2.live, err: on2.err, fb: on2.fb };
+        const ok = hit.on && hit.n.hit === 1 && k(hit, 'st') >= 6 && hit.anim >= 1 && hit.layer.inMg && hit.layer.pe === 'none' && hit.tap === r0.tap && hit.card === r0.card
+          && miss.n.miss === 1 && k(miss, 'du') >= 5 && end1.live === 0 && reel.n.tap >= 1 && k(reel, 'dr') >= 2 && k(reel, 'rp') >= 1
+          && tug.n.tug >= 1 && k(tug, 'dr') >= 7 && off.live === 0 && on2.live > 0 && end2.live === 0;
+        check(`v1.177 힘겨루기·릴 감기 연출(${tag}): 맞힘 별 조각·그림 통통, 빗나감 흙먼지, 감기 물방울·물결, 당김 물방울 7개, 창·버튼 자리 그대로, 끝나면 비움, 끄면 0`, ok && !on2.err && !on2.fb, JSON.stringify(r).slice(0, 900));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.177 힘겨루기·릴 감기 연출(${tag}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.177 힘겨루기·릴 감기 연출(${tag}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
@@ -7295,6 +7338,8 @@ try {
         await P(() => { window.__dnSeen1161 = []; const c = document.querySelector('.dnBig1161 .dnCap1161'); window.__dnW1161 = new MutationObserver(() => window.__dnSeen1161.push(c.textContent)); window.__dnW1161.observe(c, { childList: true, characterData: true, subtree: true }); });
         const mouseRing = async (pts) => { await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); for (let i = 1; i < pts.length; i++) await page.mouse.move(pts[i][0], pts[i][1]); await page.mouse.up(); };
         if (wide) {
+          // 빠른 CI 기계에서는 마우스 이동이 몰려 첫 돌리기가 '너무 빨라요'로 재져 0바퀴가 됐어요(CI b253cb9·54a5413) → 첫 돌리기·너무 가까이 동안은 빠르기 판정을 꺼요(빠르기는 아래에서 따로 재요)
+          await P(() => { window.__dbg.DR1160.fastRps = 50; });
           await mouseRing(await P(() => window.__dbg.dnScrRing1161(52, 0.6, 36, 0, 1)));
           const t1 = await P(() => { const p = window.__dbg.dnP1161(); return { t: Math.abs(p.acc) / (Math.PI * 2), ey: (document.querySelector('.dnBig1161 .drEy') || { getAttribute: () => '' }).getAttribute('transform') }; }); nInfo.t1 = t1;
           if (!(t1.t > 0.4 && t1.t < 0.8) || !/translate/.test(t1.ey || '')) nBad.push('마우스 돌리기 ' + JSON.stringify(t1));
