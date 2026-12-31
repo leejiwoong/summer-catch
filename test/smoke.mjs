@@ -1546,6 +1546,39 @@ try {
       const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 하와이 도착 자리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
     } catch (x) { check('v1.177 하와이 도착 자리(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
+  }
+  // ---------- 1-1zk) v1.177 반딧불이 빛 꼬리 (tools/v11771.js 4, DESIGN 29장 G5) ----------
+  // 밤 한국 시골에서 반딧불이 앞에 서면 빛 꼬리 메시가 보이고(점 192개·삼각형 360개를 넘지 않음), 셰이더 실행 가능, 끄면 숨고 켜면 다시, 되돌아감 0, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 }); await sleep(1200);
+      await P(() => { __dbg.setNight(true); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); });
+      const a0 = await P(() => __dbg.ftAudit1214());
+      // 반딧불이 세 마리를 2.5~4m 앞에 불러요(도망가지 않게)
+      await P(() => { const D = __dbg, p = D.player, sp0 = D.SPECIES.find(s => s.id === 'firefly'), sp = Object.assign(Object.create(sp0), { near: 0, far: 0, catch: 1 });
+        const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+        for (const [f, r, y] of [[2.5, -0.6, 1.5], [3.2, 0.4, 1.8], [4.0, 1.0, 1.3]]) { const x = p.x + fx * f + rx * r, z = p.z + fz * f + rz * r, h = D.heightAt(x, z), v = D.camera.position.clone(); v.set(x, h + y, z); const c = D.makeCreature(sp, { p: v, n: 0 }); if (c) c.pos.set(x, h + y, z); }
+        p.pitch = 0.15; });
+      const wf = (f, ms) => page.waitForFunction(f, null, { timeout: ms || 15000, polling: 300 }).catch(() => {});
+      await wf(() => { const a = __dbg.ftAudit1214(); return a.vis && a.live >= 1 && a.ok !== null; }, 20000);
+      const a1 = await P(() => __dbg.ftAudit1214());
+      await P(() => __dbg.FT1214.set(false)); await wf(() => !__dbg.ftAudit1214().vis, 8000);
+      const a2 = await P(() => __dbg.ftAudit1214());
+      await P(() => __dbg.FT1214.set(true)); await wf(() => __dbg.ftAudit1214().vis, 12000);
+      const a3 = await P(() => __dbg.ftAudit1214());
+      const r = { a0, a1, a2, a3 };
+      check('v1.177 반딧불이 빛 꼬리(800×360): 밤 반딧불이 앞에서 꼬리 보임·셰이더 실행 가능·점 192·삼각형 360 넘지 않음, 끄면 숨고 켜면 다시, 되돌아감 0',
+        a0.on && a1.vis && a1.live >= 1 && a1.ok === true && a1.maxPts <= 192 && a1.pts <= 192 && a1.triMax <= 360 && a1.tri > 0 && !a2.vis && a3.vis && !a1.err && a3.fb === 0, JSON.stringify(r).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 반딧불이 빛 꼬리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 반딧불이 빛 꼬리(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
   }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
@@ -9058,7 +9091,8 @@ try {
         await page.waitForFunction(() => { const q = document.querySelector('#quest'); if (!q.classList.contains('on')) document.querySelector('#bQuest').click(); const b = document.querySelector('#qBody button[data-ssn="1"]'); return b && !b.disabled; }, null, { timeout: 20000, polling: 500 }).catch(() => {});
         await page.click('#qBody button[data-ssn="1"]'); await sleep(300); await page.click('#qBody button[data-ssn="2"]'); await sleep(300);
         got8.rw = await P(c0 => { const o = JSON.parse(localStorage.getItem('summer-catch-v1')); return { dc: o.coins - c0, c: o.ssn.c.join(''), st: o.ssn.st }; }, c0);
-        const yk = (new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear()) + '-winter';
+        // 바로 위에서 달을 12월로 바꿨으니(ssnSet(12)) 게임의 겨울 열쇠는 올해예요. 1·2월에 돌리면 지난해로 기대해서 떨어졌어요(2027-01-01 로컬 4부)
+        const yk = new Date().getFullYear() + '-winter';
         if (got8.rw.dc !== 2600 || got8.rw.c !== '111' || got8.rw.st[yk] !== 2) bad8.push('보상·도장 ' + JSON.stringify(got8.rw));
         await P(() => { document.querySelector('#quest').classList.remove('on'); document.querySelector('#bDex').click(); document.querySelector('#dTabs button[data-r="korea"]').click(); }); await sleep(500);
         await P(() => document.querySelector('#dGrid .dc[data-s="boar"]').click()); await sleep(300);

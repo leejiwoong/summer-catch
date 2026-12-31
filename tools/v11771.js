@@ -186,4 +186,73 @@ function rbAudit1210(){const m=RB1210.mesh;let ok=null;try{const p=m&&renderer.p
   const el=document.getElementById('met1101');
   return {err:RB1210.err,on:RB1210.on,fb:RB1210.fb,n:m?m.geometry.attributes.position.count/2:0,tri:m?m.geometry.index.count/3:0,vis:!!(m&&m.visible),head:!!(RB1210.head&&RB1210.head.visible),
     css:el?el.style.display:'',ok,draws:RB1210.draws,len:RB1210.len,w:RB1210.w,met:MET1101.on};}
-try{if(window.__dbg)Object.assign(window.__dbg,{RB1210,RBU1210,rbAudit1210});}catch(e){}
+try{if(window.__dbg)Object.assign(window.__dbg,{RB1210,RBU1210,rbAudit1210});}catch(e){}/* 4) G5 리본 트레일 2: 반딧불이 빛 꼬리 (DESIGN 29장 9번)
+   전: 반딧불이는 몸 뒤 빛 무리(그림 한 장)가 제자리에서 깜빡일 뿐이라, 밤 물가에서 날아다녀도 빛 점이 미끄러지기만 했어요.
+   후: 빛 무리가 지나간 자리에 짧은 빛 꼬리(약 1.1초, 점 16개)가 남아요. 꼬리 가운데는 밝은 연둣빛 심, 바깥은 옅은 번짐이고
+       꼬리로 갈수록 가늘어지고 바래요. 꼬리의 밝기는 그 자리를 지날 때의 깜빡임 밝기라, 꺼졌다 켜지면 꼬리도 끊겼다 이어져요.
+       반딧불이의 자리·움직임·깜빡임·잡기·빛 신호 놀이는 그대로예요.
+   비용: 30m 안 가장 가까운 반딧불이 12마리까지, 한 메시(점 192개, 삼각형 360개 이하)로 그려요. 반딧불이가 안 보이면 숨겨 두어 그리지 않아요.
+   촬영·점검용: FT1214.tNow에 시각(초)을 넣으면 그 시각으로 멈춰 그려요(헤드리스는 초당 1장이라 꼬리가 안 쌓여요).
+   끄기: __dbg.FT1214.set(false). 셰이더가 안 되거나 오류가 나면 꼬리만 꺼져요(예전 모습). 점검: __dbg.ftAudit1214() */
+const FT1214={on:true,fb:0,max:12,n:16,life:1.1,tNow:null,draws:0,err:null,mesh:null,live:0,pts:0,
+  set(v){this.on=!!v;if(!this.on)ftHide1214();return this.on;}};
+const FTU1214={uOp:{value:1},uCol:{value:new T.Color(0.78,1.0,0.3)},uCore:{value:new T.Color(1.0,1.0,0.86)}};
+const _ftA1214=new T.Vector3(),_ftT1214=new T.Vector3(),_ftV1214=new T.Vector3(),_ftS1214=new T.Vector3(),_ftC1214=new T.Vector3(),_ftP1214=new T.Vector3();
+function ftErr1214(e){if(!FT1214.err)FT1214.err=String(e&&e.stack||e).slice(0,600);console.warn('ft1214',e);FT1214.fb=1;ftHide1214();}
+function ftHide1214(){try{if(FT1214.mesh)FT1214.mesh.visible=false;FT1214.live=0;}catch(e){}}
+function ftMake1214(){if(FT1214.mesh)return FT1214.mesh;const n=FT1214.n,M=FT1214.max,V=M*n*2,g=new T.BufferGeometry(),pos=new Float32Array(V*3),ar=new Float32Array(V*3),idx=[];
+  for(let m=0;m<M;m++)for(let i=0;i<n;i++){const s=i/(n-1),v=(m*n+i)*2;ar.set([s,-1,0,s,1,0],v*3);if(i<n-1)idx.push(v,v+2,v+1,v+1,v+2,v+3);}
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('aR',new T.BufferAttribute(ar,3));g.setIndex(idx);g.setDrawRange(0,0);
+  const mt=new T.ShaderMaterial({uniforms:FTU1214,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,
+    vertexShader:'attribute vec3 aR;varying vec3 vR;void main(){vR=aR;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:`uniform float uOp;uniform vec3 uCol,uCore;varying vec3 vR;
+void main(){float s=vR.x,a=abs(vR.y);float core=exp(-a*a*7.0);float glow=exp(-a*a*1.8)*0.6;
+  float fade=pow(1.0-s,1.6);vec3 col=mix(uCol,uCore,core*0.55*(1.0-s));
+  float al=clamp((core*1.25+glow)*fade*vR.z*uOp,0.0,1.0);gl_FragColor=vec4(col,al);}`});
+  const mesh=new T.Mesh(g,mt);mesh.name='ft1214';mesh.frustumCulled=false;mesh.renderOrder=19;mesh.matrixAutoUpdate=false;mesh.visible=false;
+  scene.add(mesh);FT1214.mesh=mesh;
+  {const t0=performance.now();const tick=()=>{try{const p=renderer.properties.get(mt),pr=p&&p.currentProgram;
+      if(!pr){if(performance.now()-t0<120000)setTimeout(tick,1500);return;}
+      if(pr.diagnostics&&pr.diagnostics.runnable===false){FT1214.fb=1;ftHide1214();console.warn('ft1214 셰이더 실패 → 꼬리 끔');}}catch(e){}};setTimeout(tick,1500);}
+  return mesh;}
+/* 한 마리의 빛 자리 기록: [x,y,z,밝기,시각] 고리. 35ms마다 하나, 1.1초 넘은 것은 버려요 */
+function ftRec1214(c,g,t){let h=c.ft1214;if(!h)h=c.ft1214=[];g.getWorldPosition(_ftP1214);const op=Math.max(0,Math.min(1,g.material.opacity||0));
+  const last=h[0];if(last&&t-last[4]<0.035){last[0]=_ftP1214.x;last[1]=_ftP1214.y;last[2]=_ftP1214.z;last[3]=Math.max(last[3],op);return h;}
+  if(last&&(Math.abs(last[0]-_ftP1214.x)+Math.abs(last[2]-_ftP1214.z)>3))h.length=0;/* 순간 이동하면 꼬리를 끊어요 */
+  h.unshift([_ftP1214.x,_ftP1214.y,_ftP1214.z,op,t]);while(h.length>40||(h.length>2&&t-h[h.length-1][4]>FT1214.life))h.pop();return h;}
+/* 기록을 시간으로 고르게 n점으로 다시 찍기(낮은 프레임에서도 꼬리 길이는 시간 기준) */
+function ftSample1214(h,t,i,n,out){const age=i/(n-1)*FT1214.life;const ta=t-age;if(i===0||h.length<2){const q=h[0];out[0]=q[0];out[1]=q[1];out[2]=q[2];out[3]=q[3];return true;}
+  for(let j=0;j<h.length-1;j++){const a=h[j],b=h[j+1];if(ta<=a[4]&&ta>=b[4]){const f=(a[4]-ta)/Math.max(1e-4,a[4]-b[4]);
+      out[0]=a[0]+(b[0]-a[0])*f;out[1]=a[1]+(b[1]-a[1])*f;out[2]=a[2]+(b[2]-a[2])*f;out[3]=a[3]+(b[3]-a[3])*f;return true;}}
+  return false;}
+const _ftQ1214=[];
+function ftFrame1214(){if(!FT1214.on||FT1214.fb){ftHide1214();return;}
+  const t=FT1214.tNow!=null?FT1214.tNow:performance.now()/1000;camera.getWorldPosition(_ftC1214);const list=[];
+  for(const c of creatures){if(!c||c.gone||!c.sp||c.sp.model!=='firefly'){continue;}const g=c.piv&&c.piv.glow;
+    if(!g||!c.mesh||!c.mesh.visible||!(c.dist<30)||(g.material.opacity||0)<0.02){if(c.ft1214)c.ft1214.length=0;continue;}list.push(c);}
+  if(!list.length){ftHide1214();return;}
+  list.sort((a,b)=>a.dist-b.dist);if(list.length>FT1214.max)list.length=FT1214.max;
+  const mesh=ftMake1214(),n=FT1214.n,pos=mesh.geometry.attributes.position.array,ar=mesh.geometry.attributes.aR.array;
+  const pxK=2*Math.tan((camera.fov||60)*Math.PI/360)/Math.max(200,innerHeight);let m=0,pts=0;
+  for(const c of list){const h=ftRec1214(c,c.piv.glow,t);if(h.length<2)continue;
+    const P=_ftQ1214;let k=0;for(let i=0;i<n;i++){const q=P[i]||(P[i]=[0,0,0,0]);if(!ftSample1214(h,t,i,n,q))break;k++;}
+    if(k<2)continue;
+    for(let i=0;i<n;i++){const ii=Math.min(i,k-1),q=P[ii],v=(m*n+i)*2;
+      const qa=P[Math.min(ii+1,k-1)],qb=P[Math.max(ii-1,0)];_ftA1214.set(qb[0]-qa[0],qb[1]-qa[1],qb[2]-qa[2]);
+      if(_ftA1214.lengthSq()>1e-10)_ftT1214.copy(_ftA1214).normalize();else _ftT1214.set(1,0,0);
+      _ftV1214.set(q[0]-_ftC1214.x,q[1]-_ftC1214.y,q[2]-_ftC1214.z);const d=Math.max(0.3,_ftV1214.length());_ftV1214.multiplyScalar(1/d);
+      _ftS1214.crossVectors(_ftT1214,_ftV1214);if(_ftS1214.lengthSq()<1e-8)_ftS1214.set(0,1,0);_ftS1214.normalize();
+      const s=i/(n-1),w=(0.07*Math.pow(1-s,0.6)+0.005)+1.6*pxK*d*(1-0.6*s),on=i<k?q[3]:0;
+      pos[v*3]=q[0]-_ftS1214.x*w;pos[v*3+1]=q[1]-_ftS1214.y*w;pos[v*3+2]=q[2]-_ftS1214.z*w;
+      pos[v*3+3]=q[0]+_ftS1214.x*w;pos[v*3+4]=q[1]+_ftS1214.y*w;pos[v*3+5]=q[2]+_ftS1214.z*w;ar[v*3+2]=on;ar[v*3+5]=on;}
+    m++;pts+=k;}
+  if(!m){ftHide1214();return;}
+  mesh.geometry.setDrawRange(0,m*(n-1)*6);mesh.geometry.attributes.position.needsUpdate=true;mesh.geometry.attributes.aR.needsUpdate=true;
+  mesh.visible=true;FT1214.live=m;FT1214.pts=pts;FT1214.draws++;}
+try{const _us1214=updShadows;updShadows=function(){const r=_us1214.apply(this,arguments);try{ftFrame1214();}catch(e){ftErr1214(e);}return r;};}
+catch(e){ftErr1214(e);}
+function ftAudit1214(){const m=FT1214.mesh;let ok=null;try{const p=m&&renderer.properties.get(m.material),pr=p&&p.currentProgram;if(pr)ok=!(pr.diagnostics&&pr.diagnostics.runnable===false);}catch(e){}
+  let ff=0;try{for(const c of creatures)if(c&&!c.gone&&c.sp&&c.sp.model==='firefly')ff++;}catch(e){}
+  return {err:FT1214.err,on:FT1214.on,fb:FT1214.fb,vis:!!(m&&m.visible),live:FT1214.live,pts:FT1214.pts,maxPts:FT1214.max*FT1214.n,
+    tri:m?m.geometry.drawRange.count/3:0,triMax:m?m.geometry.index.count/3:0,ok,draws:FT1214.draws,ff};}
+try{if(window.__dbg)Object.assign(window.__dbg,{FT1214,FTU1214,ftAudit1214,ftFrame1214});}catch(e){}
