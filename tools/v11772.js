@@ -123,3 +123,40 @@ function cbAudit1207(){const o={err:CB1207.err,on:CB1207.on,n:CB1207.n,fly:0,bod
     if(o.list.length<8){const bb=(b.geometry.computeBoundingBox(),b.geometry.boundingBox);o.list.push({id:c.sp.id,len:+(bb.max.z-bb.min.z).toFixed(3),w:+(bb.max.x-bb.min.x).toFixed(4),h:+(bb.max.y-bb.min.y).toFixed(4),bw:+a.u.uBW.value.toFixed(4),tri:b.geometry.index.count/3,vis:b.visible,glass:b.material!==a.mat});}}}}
   catch(e){o.err=o.err||String(e);}return o;}
 try{if(window.__dbg)Object.assign(window.__dbg,{CB1207,cbAudit1207});}catch(e){}
+
+/* ---- C5 1단계(12-31 0시 회차 → 01-01 0시): 물속 물고기 떼가 물 위에서 보이게 ----
+   물 셰이더(GX1)는 깊은 물에서 물빛을 74%까지 덮어(투명도 0.3~0.74 + 반사) 떼가 물 밑 돌과 같은 색으로 묻혀 거의 안 보였어요.
+   → 떼 재질(그림 떼 FS1195.mat·예전 떼 FS1120.mat)만 물 다음에 그리고(renderOrder 4, transparent), 카메라가 물 위일 때
+   물 깊이에 따라 물빛을 18~50%만 섞어요(얕으면 또렷, 깊으면 흐리게). 물속에서 볼 때는 섞지 않아요. 그림 읽기·점 수·그리기 횟수 그대로.
+   끄기: __dbg.FV1211.set(false) = 예전처럼 물 밑에 그림. 셰이더가 안 되면 되돌아가요(fb). */
+const FV1211={on:true,fb:0,err:null,mats:[],n:{patch:0,school:0}};
+const FVU1211={uFvOn:{value:1},uFvWy:{value:WATER_Y},uFvK0:{value:0.18},uFvK1:{value:0.32}};
+function fvErr1211(e){if(!FV1211.err)FV1211.err=String(e&&e.stack||e).slice(0,300);}
+function fvPatch1211(m){if(!m||m.userData.fv1211)return;m.userData.fv1211=1;const ob=m.onBeforeCompile,ok=m.customProgramCacheKey;
+  m.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);
+    try{sh.uniforms.uFvOn=FVU1211.uFvOn;sh.uniforms.uFvWy=FVU1211.uFvWy;sh.uniforms.uFvK0=FVU1211.uFvK0;sh.uniforms.uFvK1=FVU1211.uFvK1;
+      sh.uniforms.uFvSh=waterU.shallow;sh.uniforms.uFvDp=waterU.deep;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vFvY1211;')
+        .replace('#include <project_vertex>','#include <project_vertex>\n{vec4 fw=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;\n#endif\nvFvY1211=(modelMatrix*fw).y;}');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFvY1211;uniform float uFvOn,uFvWy,uFvK0,uFvK1;uniform vec3 uFvSh,uFvDp;')
+        .replace('#include <fog_fragment>','if(uFvOn>0.5&&cameraPosition.y>uFvWy){float fd=clamp(uFvWy-vFvY1211,0.0,4.0),fs=smoothstep(0.0,2.5,fd);\n  gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFvSh,uFvDp,fs)*0.9,uFvK0+uFvK1*fs);}\n#include <fog_fragment>');
+      FV1211.n.patch++;}catch(e){fvErr1211(e);}};
+  m.customProgramCacheKey=function(){return (ok?ok.call(m):'')+'|fv1211';};m.needsUpdate=true;FV1211.mats.push(m);}
+function fvApply1211(s){if(!s||!s.m)return;const on=FV1211.on&&!FV1211.fb;
+  /* 꺼져 있는 동안 생긴 떼도 재질은 미리 고쳐 둬요(물빛 섞기는 uFvOn으로만 켜고 끔) */
+  if(!FV1211.fb)fvPatch1211(s.m.material);const m=s.m.material;if(m.transparent!==on){m.transparent=on;m.needsUpdate=true;}s.m.renderOrder=on?4:2;FV1211.n.school++;}
+function fvSet1211(b){FV1211.on=!!b;FVU1211.uFvOn.value=FV1211.on&&!FV1211.fb?1:0;
+  for(const m of FV1211.mats){const t=FV1211.on&&!FV1211.fb;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true;}}
+  for(const s of FS1120.list)if(s.m)s.m.renderOrder=FV1211.on&&!FV1211.fb?4:2;}
+FV1211.set=fvSet1211;
+try{const _fm1211=fsMake1120;fsMake1120=function(sp,at){const s=_fm1211.apply(this,arguments);try{fvApply1211(s);}catch(e){fvErr1211(e);}return s;};
+  /* 셰이더가 안 되면(진단 runnable false) 예전 모습으로 */
+  setInterval(()=>{if(FV1211.fb||!FV1211.mats.length)return;try{for(const m of FV1211.mats){const pr=renderer.properties.get(m),cp=pr&&pr.currentProgram;
+      if(cp&&cp.diagnostics&&cp.diagnostics.runnable===false){FV1211.fb=1;fvSet1211(FV1211.on);break;}}}catch(e){fvErr1211(e);}},2000);
+  for(const s of FS1120.list)fvApply1211(s);
+}catch(e){fvErr1211(e);}
+function fvAudit1211(){const o={err:FV1211.err,on:FV1211.on,fb:FV1211.fb,patch:FV1211.n.patch,mats:FV1211.mats.length,schools:0,late:0,tr:0,ok:null};
+  try{for(const s of FS1120.list){if(!s.m)continue;o.schools++;if(s.m.renderOrder>2)o.late++;if(s.m.material.transparent)o.tr++;}
+    for(const m of FV1211.mats){const pr=renderer.properties.get(m),cp=pr&&pr.currentProgram;if(cp&&cp.diagnostics){o.ok=cp.diagnostics.runnable!==false&&o.ok!==false;}else if(cp&&o.ok===null)o.ok=true;}}
+  catch(e){o.err=o.err||String(e);}return o;}
+try{if(window.__dbg)Object.assign(window.__dbg,{FV1211,FVU1211,fvAudit1211});}catch(e){}

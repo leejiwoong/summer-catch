@@ -1412,8 +1412,9 @@ try {
       const a0 = await P(() => __dbg.rbAudit1210());
       await P(() => { __dbg.MET1101.auto = true; __dbg.goGo1101('night1101'); });
       await page.waitForFunction(() => { if (__dbg.MET1101.on) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.metSky1101() && !__dbg.MET1101.wishOk) __dbg.metSpawn1101(); return false; }, null, { timeout: 45000, polling: 700 });
-      await P(() => { const M = __dbg.MET1101; M.dur = 1e9; M.t = 0.5e9; });
-      await page.waitForFunction(() => __dbg.rbAudit1210().draws > 2, null, { timeout: 8000, polling: 200 }).catch(() => {});
+      // 느린 CI(b253cb9): 별똥별이 나온 직후 그린 횟수가 이미 3을 넘어, 진행 단계를 0.5로 바꾸기 전 짧은 꼬리(len 17)를 쟀어요 → 바꾼 뒤 두 번 더 그릴 때까지 기다려요
+      const d0 = await P(() => { const M = __dbg.MET1101; M.dur = 1e9; M.t = 0.5e9; return __dbg.rbAudit1210().draws; });
+      await page.waitForFunction(d => { const a = __dbg.rbAudit1210(); return a.draws >= d + 2 && a.len > 20; }, d0, { timeout: 12000, polling: 200 }).catch(() => {});
       const a1 = await P(() => ({ ...__dbg.rbAudit1210(), mv: __dbg.MET1101.vis, iw: innerWidth, ih: innerHeight }));
       await P(() => __dbg.RB1210.set(false)); await sleep(600);
       const a2 = await P(() => __dbg.rbAudit1210());
@@ -1430,7 +1431,44 @@ try {
       const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 별똥별 리본 꼬리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
     } catch (x) { check('v1.177 별똥별 리본 꼬리(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
-  }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  }
+  // ---------- 1-1zh) v1.177 물속 물고기 떼가 물 위에서 보임 (tools/v11772.js 3, DESIGN 30장 C5) ----------
+  // 떼 재질이 물 다음에 그려지고(renderOrder 4·transparent), 물 위에서 볼 때 깊이에 따라 물빛을 조금만 섞어요. 셰이더 실행 가능·되돌아감 0,
+  // 끄면 예전처럼 물 밑(renderOrder 2·불투명), 켜면 다시, 새로 생긴 떼도 적용, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      await P(() => __dbg.travel('korea'));
+      await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.FS1120b.list.length < 2) __dbg.fsFill1195(); return __dbg.FS1120b.list.length >= 2; }, null, { timeout: 30000, polling: 700 });
+      // 떼 하나를 6m 앞에 두고 내려다봐요(셰이더가 실제로 컴파일되게)
+      await P(() => { const D = __dbg, s = D.FS1120b.list[0]; let best = null, bh = -1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = s.x + Math.sin(a) * 6, z = s.z + Math.cos(a) * 6, h = D.heightAt(x, z); if (h > bh) { bh = h; best = [x, z]; } } const p = D.player; p.x = best[0]; p.z = best[1]; p.yaw = Math.atan2(-(s.x - p.x), -(s.z - p.z)); p.pitch = -0.55; });
+      await page.waitForFunction(() => { const a = __dbg.fvAudit1211(); return a.patch > 0 && a.ok !== null; }, null, { timeout: 10000, polling: 300 }).catch(() => {});
+      const a1 = await P(() => __dbg.fvAudit1211());
+      await P(() => __dbg.FV1211.set(false)); await sleep(600);
+      const a2 = await P(() => __dbg.fvAudit1211());
+      await P(() => __dbg.FV1211.set(true)); await sleep(600);
+      const a3 = await P(() => __dbg.fvAudit1211());
+      await P(() => { __dbg.fsClear1195(); __dbg.fsFill1195(); }); await sleep(800);
+      const a4 = await P(() => __dbg.fvAudit1211());
+      // 꺼져 있는 동안 생긴 떼도 다시 켜면 물 다음에·투명 순서로
+      await P(() => { __dbg.FV1211.set(false); __dbg.fsClear1195(); __dbg.fsFill1195(); }); await sleep(600);
+      await P(() => __dbg.FV1211.set(true)); await sleep(600);
+      const a5 = await P(() => __dbg.fvAudit1211());
+      const r = { a1, a2, a3, a4, a5 };
+      const ok = a1.on && !a1.fb && a1.schools >= 2 && a1.late === a1.schools && a1.tr === a1.schools && a1.patch > 0 && a1.ok === true
+        && a2.late === 0 && a2.tr === 0 && a3.late === a3.schools && a3.tr === a3.schools && a4.schools > 0 && a4.late === a4.schools && a4.tr === a4.schools && a4.fb === 0 && a5.schools > 0 && a5.late === a5.schools && a5.tr === a5.schools;
+      check('v1.177 물고기 떼 보이게(800×360): 떼가 물 다음에 그려짐(renderOrder·투명 순서)·셰이더 실행 가능, 끄면 예전처럼 물 밑·켜면 다시, 새 떼·꺼진 동안 생긴 떼도 적용, 되돌아감 0',
+        ok && !a1.err && !a5.err, JSON.stringify(r).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 물고기 떼 보이게: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 물고기 떼 보이게(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
+  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
@@ -6490,7 +6528,9 @@ try {
               for (let i = 0; i < 3; i++) { if (i === first) continue; const q = await svgXY(sp.slots[i][0], sp.slots[i][1]); if (!q) break; await page.mouse.move(q[0], q[1], { steps: 4 }); if (!(await waitFound(i))) sBad.push('비춤 ' + i); }
             }
           }
-          const done = await page.waitForFunction(() => { const s = window.__dbg.SA1154.list[0], el = document.querySelector('#sa1154p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          let done = await page.waitForFunction(() => { const s = window.__dbg.SA1154.list[0], el = document.querySelector('#sa1154p.on'); return s && s.done && s.st === 'ok' && el ? el.querySelector('b').textContent : null; }, null, { timeout: 3000, polling: 50 }).then(h => h.jsonValue()).catch(() => null);
+          // 느린 기계(CI b253cb9·로컬 360×640): 성공 창(약 2.6초)이 확인하기 전에 닫혀 st가 'done'으로 재졌어요 → 미리 지켜본 창 글(__saSeen1154)에 '다 찾았어요'가 있었으면 성공 창을 본 것으로 봐요
+          if (!done) done = await P(() => { const s = window.__dbg.SA1154.list[0]; return s && s.done && (s.st === 'ok' || s.st === 'done') ? ((window.__saSeen1154 || []).find(t => /다 찾았어요/.test(t)) || null) : null; });
           sInfo.done = done;
           if (!done || !/다 찾았어요/.test(done)) sBad.push('다 찾음 ' + JSON.stringify(await P(() => ({ st: window.__dbg.SA1154.list[0] && window.__dbg.SA1154.list[0].st, n: window.__dbg.SA1154.n }))));
           else {
