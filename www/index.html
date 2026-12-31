@@ -30262,6 +30262,83 @@ function btAudit1204(){const o={err:BT1204.err,on:BT1204.on,fb:BT1204.fb,n:Objec
       o.live.old+=s.grp.children.filter(q=>q.isMesh&&q.material&&q.material.side===T.DoubleSide).length;}}catch(e){o.err=o.err||String(e);}return o;}
 BT1204.set=v=>{BT1204.on=!!v;return BT1204.on;};
 if(window.__dbg){try{Object.defineProperties(window.__dbg,{btSpawn1168:{value:btSpawn1168,configurable:true},btAudit1204:{value:btAudit1204,configurable:true},BT1204:{get:()=>BT1204,configurable:true}});}catch(e){bt1204Err(e);}}
+
+/* 2) 새총 조준(M4): 조준하는 동안 손에 든 새총이 화면에 안 보였어요(작은 막대 모양이 화면 아래 끝 밖이고, 장착 칸이 비어 기본 새총을 쓰면 아예 숨김).
+      → 조준하면 화면 아래 가운데에 Y자 나무 새총(껍질 결·가죽 끈 감은 손잡이·갈래 끝 자른 면·고무줄 매듭)이 보이고,
+        두 갈래 끝에서 가죽 주머니(돌멩이 하나)까지 고무줄 두 가닥이 이어져요. 조준을 시작하면 0.5초 동안 주머니를 당겨 고무줄이 늘어나고 가늘어져요.
+        쏘면 고무줄이 툭 튀어 앞으로 갔다 돌아오고(0.35초), 그다음은 예전처럼 그물로 돌아와요.
+      화면 크기마다 같은 픽셀 크기(확대되는 동안에도 안 흔들림), 조준 고리·'발사를 눌러요' 글보다 아래. 조준·발사 규칙·저장은 그대로. 못 만들면 예전 모양.
+      __dbg.slAudit1208(), SL1208.set(false)면 예전 모양 */
+const SL1208={err:null,on:true,fb:0,n:{build:0,rel:0,aimF:0},geo:null,mat:{},st:{aim:false,f0:0,t0:0,rel:-1,pull:0},last:null};
+function sl1208Err(e){SL1208.fb++;if(!SL1208.err){SL1208.err=String(e&&e.stack||e).slice(0,300);console.warn('sl1208',e);}}
+const SL1208_TIP=[new T.Vector3(-0.05,0.004,0),new T.Vector3(0.05,0.004,0)],SL1208_REST=new T.Vector3(0,-0.012,0.03);
+/* 관·공을 꼭짓점 색 한 덩어리로 모아요 */
+function sl1208Geo(){if(SL1208.geo)return SL1208.geo;const P=[],N=[],C=[],col=new T.Color(),V=(x,y,z)=>new T.Vector3(x,y,z);
+  const add=(g,cf)=>{const q=g.index?g.toNonIndexed():g,p=q.attributes.position,n=q.attributes.normal,uv=q.attributes.uv;
+    for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));cf(col,uv?uv.getX(i):0,uv?uv.getY(i):0,p.getX(i),p.getY(i),p.getZ(i));C.push(col.r,col.g,col.b);}
+    if(q!==g)q.dispose();g.dispose();};
+  const light=new T.Color(0xb58a5c);
+  const bark=(c,u,v)=>{const s=0.5+0.5*Math.sin(v*Math.PI*6+u*9.0+Math.sin(u*31)*1.2);c.setHex(0x86603a).lerp(light,s*0.45).multiplyScalar(0.9+0.15*Math.sin(u*57+v*13));};
+  /* 손잡이: 가운데는 가죽 끈을 비스듬히 감고, 아래 끝은 나무 */
+  const hc=new T.CatmullRomCurve3([V(0,-0.062,0),V(0.002,-0.11,0.002),V(-0.001,-0.17,0),V(0.002,-0.235,-0.002)]);
+  add(new T.TubeGeometry(hc,64,0.0125,10,false),(c,u,v,x,y)=>{if(y<-0.092&&y>-0.212){const w=((y*-70+v)%1+1)%1;c.setHex(w<0.22?0x4a2c1a:0xa8744a).multiplyScalar(0.92+0.1*Math.sin(v*Math.PI*2));}else bark(c,u,v);});
+  /* 갈래 두 개: 가운데에서 바깥으로 휘었다가 위로 */
+  for(const s of[-1,1]){const pc=new T.CatmullRomCurve3([V(0,-0.07,0),V(s*0.02,-0.05,0.001),V(s*0.04,-0.026,0),V(s*0.05,-0.004,0),V(s*0.05,0.012,0)]);
+    add(new T.TubeGeometry(pc,12,0.0098,8,false),(c,u,v,x,y)=>{bark(c,u,v);if(y>0.008)c.setHex(0xd9b98a);});
+    const cap=new T.CircleGeometry(0.0098,8);cap.rotateX(-Math.PI/2);cap.translate(s*0.05,0.012,0);add(cap,c=>c.setHex(0xe8cfa0));
+    const kn=new T.TorusGeometry(0.0108,0.0034,6,12);kn.rotateX(Math.PI/2);kn.translate(s*0.05,0.002,0);add(kn,c=>c.setHex(0xa8402a));}
+  /* 갈라지는 자리 옹이 */
+  const kb=new T.SphereGeometry(0.0145,10,8);kb.scale(1,1.15,0.95);kb.translate(0,-0.066,0);add(kb,(c,u,v)=>bark(c,u,v));
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeBoundingSphere();
+  SL1208.geo=g;return g;}
+function sl1208Mat(k){if(!SL1208.mat[k]){const o={wood:{vc:1,em:0x1a120a},rub:{color:0xc4512f,em:0x2a0e08},lea:{color:0xa86f40,em:0x24160c},peb:{color:0xb8b6ae,em:0x222224}}[k];
+  const m=new T.MeshLambertMaterial(o.vc?{vertexColors:true}:{color:o.color});m.emissive=new T.Color(o.em);SL1208.mat[k]=m;}return SL1208.mat[k];}
+function sl1208Build(){const g=new T.Group();g.add(new T.Mesh(sl1208Geo(),sl1208Mat('wood')));
+  const bg=SL1208.bandG||(SL1208.bandG=new T.CylinderGeometry(1,1,1,6,1,true));
+  const bands=[0,1].map(()=>{const b=new T.Mesh(bg,sl1208Mat('rub'));g.add(b);return b;});
+  const pg=SL1208.pouchG||(SL1208.pouchG=(()=>{const q=new T.SphereGeometry(1,12,8);q.scale(0.018,0.0068,0.013);return q;})());
+  const pouch=new T.Mesh(pg,sl1208Mat('lea'));g.add(pouch);
+  const peb=new T.Mesh(SL1208.pebG||(SL1208.pebG=new T.IcosahedronGeometry(0.0112,1)),sl1208Mat('peb'));pouch.add(peb);peb.position.set(0,0.0078,0.001);
+  const dummy=new T.Object3D();dummy.name='band';g.add(dummy);/* 예전 코드가 band 자리를 옮겨도 괜찮게 */
+  g.userData.sl1208={bands,pouch,peb};g.name='sl135';g.position.set(0.3,-0.3,-0.6);g.rotation.x=0.1;camera.add(g);SL1208.n.build++;
+  sl1208Bands(g,SL1208_REST,0);return g;}
+/* 주머니 자리(새총 좌표)에 맞춰 고무줄 두 가닥을 이어요 */
+const _a1208=new T.Vector3(),_e1208=new T.Vector3(),_d1208=new T.Vector3(),_q1208=new T.Quaternion(),_y1208=new T.Vector3(0,1,0);
+function sl1208Bands(m,pl,p){const u=m.userData.sl1208;if(!u)return 0;let len=0;
+  u.bands.forEach((b,i)=>{_a1208.copy(SL1208_TIP[i]);_e1208.copy(pl);_e1208.x+=(i?1:-1)*0.016;_d1208.copy(_e1208).sub(_a1208);const L=Math.max(1e-4,_d1208.length());len=Math.max(len,L);
+    b.position.copy(_a1208).addScaledVector(_d1208,0.5);_q1208.setFromUnitVectors(_y1208,_d1208.multiplyScalar(1/L));b.quaternion.copy(_q1208);const r=0.0042*(1-0.4*p);b.scale.set(r,L,r);});
+  u.pouch.position.copy(pl);u.pouch.rotation.set(-1.05*p,0,0);return len;}
+/* 화면 픽셀 자리로 새총을 놓아요(확대되는 동안에도 같은 크기) */
+function sl1208Pose(){const m=V135.sl.m,u=m&&m.userData.sl1208;if(!u)return;const st=SL1208.st,now=performance.now(),aim=!!SL1120.aim;
+  if(aim&&!st.aim){st.f0=V1120.stat.slFire;st.t0=SL1120.t0||now;st.rel=-1;}
+  if(!aim&&st.aim&&V1120.stat.slFire>st.f0){st.rel=now;SL1208.n.rel++;}
+  st.aim=aim;const relT=st.rel>0?(now-st.rel)/1000:9;
+  if(!aim&&relT>0.35){u.peb.visible=true;sl1208Bands(m,SL1208_REST,0);st.pull=0;return;}
+  const H=Math.max(200,innerHeight),W=Math.max(200,innerWidth),hh=H/2,k=Math.tan(camera.fov*Math.PI/360),d=0.6;
+  const spread=Math.max(48,Math.min(72,0.16*Math.min(W,H))),off=Math.max(82,spread*1.42);
+  const S=spread/hh*d*k/0.05,ty=-(off/hh)*k*d,sw=Math.sin(now/1000*1.7)*0.0015*k/0.27;
+  m.visible=true;m.position.set(sw*d,ty+sw*0.5*d,-d);m.scale.setScalar(S);m.rotation.set(-0.04,0,0.035);
+  try{netRoot.visible=false;gun.visible=false;}catch(e){}
+  let pull;if(aim){pull=Math.min(1,Math.max(0,(now-(st.t0||now))/500));pull=1-Math.pow(1-pull,2);st.pull=pull;u.peb.visible=G111.cd<=0;SL1208.n.aimF++;}
+  else{pull=relT<0.06?st.pull*(1-relT/0.06):-0.35*Math.sin((relT-0.06)/0.29*Math.PI)*Math.exp(-(relT-0.06)*6);u.peb.visible=false;}
+  /* 주머니: 당길수록 화면 아래·카메라 쪽으로, 쏜 뒤에는 갈래 앞으로 튀었다 돌아와요 */
+  const pp=Math.max(0,pull),zc=-d+pp*(d-0.42)+Math.min(0,pull)*0.08,ndc=-(off+10+pp*Math.min(hh*0.5,70))/hh;
+  const pc=new T.Vector3(0,ndc*k*(-zc),zc);m.updateMatrix();const pl=pc.applyMatrix4(m.matrix.clone().invert());
+  SL1208.last={pull:+pull.toFixed(2),len:+sl1208Bands(m,pl,pp).toFixed(3),S:+S.toFixed(3),off:Math.round(off),spread:Math.round(spread)};}
+function sl1208Swap(){try{const m=V135.sl.m;if(m){camera.remove(m);const keep=[SL1208.geo,SL1208.bandG,SL1208.pouchG,SL1208.pebG];m.traverse(o=>{if(o.isMesh&&!keep.includes(o.geometry))o.geometry.dispose();});}V135.sl.m=null;}catch(e){sl1208Err(e);}}
+{const _ob1208=sl135Build;sl135Build=function(){if(SL1208.on){try{return sl1208Build();}catch(e){sl1208Err(e);SL1208.on=false;}}return _ob1208.apply(this,arguments);};}
+{const _of1208=sl135Frame;sl135Frame=function(dt){
+  /* 조준하는 동안에는 장착 칸이 비어 있어도(기본으로 받은 새총) 새총을 보여요 */
+  if(SL1208.on&&(SL1120.aim||(SL1208.st.rel>0&&performance.now()-SL1208.st.rel<350))){V135.sl.t=Math.max(V135.sl.t,0.4);if(!V135.sl.m)try{V135.sl.m=sl135Build();}catch(e){sl1208Err(e);}}
+  const r=_of1208.apply(this,arguments);if(SL1208.on)try{sl1208Pose();}catch(e){sl1208Err(e);SL1208.on=false;sl1208Swap();}return r;};}
+{const _ot1208=slTick1120;slTick1120=function(dt){const r=_ot1208.apply(this,arguments);if(SL1208.on)try{sl1208Pose();}catch(e){sl1208Err(e);SL1208.on=false;sl1208Swap();}return r;};}
+SL1208.set=v=>{SL1208.on=!!v;sl1208Swap();return SL1208.on;};
+function slAudit1208(){const o={err:SL1208.err,on:SL1208.on,fb:SL1208.fb,n:Object.assign({},SL1208.n),last:SL1208.last,model:null};
+  try{const m=V135.sl.m;if(m){const u=m.userData.sl1208;let tri=0;m.traverse(q=>{if(q.isMesh)tri+=Math.round((q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3);});
+      o.model={neu:!!u,vis:m.visible,tri,old:m.children.some(q=>q.isMesh&&q.geometry.type==='BoxGeometry')};
+      if(u&&m.visible){camera.updateMatrixWorld(true);m.updateMatrixWorld(true);const W=innerWidth,H=innerHeight,px=v=>{v.project(camera);return [Math.round((v.x+1)/2*W),Math.round((1-v.y)/2*H)];};
+        o.scr={tips:SL1208_TIP.map(t=>px(t.clone().applyMatrix4(m.matrixWorld))),pouch:px(u.pouch.getWorldPosition(new T.Vector3())),peb:u.peb.visible};}}}catch(e){o.err=o.err||String(e);}return o;}
+if(window.__dbg){try{Object.defineProperties(window.__dbg,{slAudit1208:{value:slAudit1208,configurable:true},SL1208:{get:()=>SL1208,configurable:true}});}catch(e){sl1208Err(e);}}
 /* END v11773 */
 /* ================= v1.177 디자인 다듬기 5 (출발 자리, next에 쌓는 중, 릴리즈 전) =================
    v1.176.0 뒤에 next에 쌓는 화면·디자인 변경이에요(DESIGN 19장). 기존 함수를 감싸고, 실패하면 원래 모습으로 돌아가요.

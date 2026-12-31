@@ -1326,6 +1326,53 @@ try {
     } catch (x) { check('v1.177 나비·잠자리 몸통(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
+  // ---------- 1-1ze) v1.177 새총 조준 손에 든 새총 (tools/v11773.js 2, DESIGN 31장 M4) ----------
+  // 🪨 톡 → 조준 모드에서 새 새총(sl1208)이 보임: 두 갈래 끝이 화면 안·가운데 조준 고리 아래, 갈래 사이 폭이 알맞음, 주머니가 갈래 끝보다 아래, 돌멩이 보임,
+  // 당기면 고무줄이 쉴 때(약 0.05)보다 길어짐. 쏘면 튕김(rel)이 한 번 세어지고 조금 뒤 새총이 숨음. 끄면 예전 새총, 켜면 다시 새 새총, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const tag = vp.width + '×' + vp.height;
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        const calm = () => P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); document.querySelector('#bagP')?.classList.remove('open'); try { __dbg.cine.skip = true; } catch (e) {} });
+        for (let k = 0; k < 5; k++) { await sleep(700); await calm(); }
+        await P(() => { const D = __dbg; D.setWx('clear', true); D.setNight(false); D.G111.cd = 0; });
+        await sleep(600); await calm();
+        const aimOn = async () => { for (let k = 0; k < 3; k++) { await P(() => { __dbg.G111.cd = 0; }); const b = await P(() => { const r = document.querySelector('#bGad').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+          await page.mouse.click(b[0], b[1]); const ok = await page.waitForFunction(() => __dbg.SL1120.aim && __dbg.camera.fov < 33, null, { timeout: 8000, polling: 100 }).then(() => true).catch(() => false); if (ok) return true; await calm(); } return false; };
+        const a1 = await aimOn();
+        await page.waitForFunction(() => { const a = __dbg.slAudit1208(); return a.last && a.last.pull > 0.9 && a.model && a.model.vis; }, null, { timeout: 10000, polling: 150 }).catch(() => {});
+        const r = await P(() => ({ a: __dbg.slAudit1208(), W: innerWidth, H: innerHeight }));
+        const t = r.a.scr, H = r.H, W = r.W;
+        const inScr = p => p && p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H;
+        const okAim = a1 && r.a.model && r.a.model.neu && r.a.model.vis && !r.a.model.old && t && t.tips.every(inScr) && t.tips.every(p => p[1] > H / 2 + 50) && Math.abs(t.tips[1][0] - t.tips[0][0]) > 80 && Math.abs(t.tips[1][0] - t.tips[0][0]) < 220 && t.pouch[1] > Math.max(t.tips[0][1], t.tips[1][1]) && t.peb && r.a.last.len > 0.065 && r.a.model.tri < 4000;
+        const rel0 = r.a.n.rel;
+        await P(() => __dbg.slFire1136());
+        const relOk = await page.waitForFunction(r0 => __dbg.slAudit1208().n.rel > r0, rel0, { timeout: 4000, polling: 100 }).then(() => true).catch(() => false);
+        await page.waitForFunction(() => { const a = __dbg.slAudit1208(); return !__dbg.SL1120.aim && (!a.model || !a.model.vis); }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+        const after = await P(() => ({ aim: __dbg.SL1120.aim, a: __dbg.slAudit1208() }));
+        await sleep(800);
+        const off = await P(() => { __dbg.SL1208.set(false); return true; });
+        const a2 = await aimOn();
+        await sleep(600);
+        const old = await P(() => { const a = __dbg.slAudit1208(); __dbg.slCancel1136(); return a; });
+        await P(() => __dbg.SL1208.set(true));
+        await sleep(600);
+        const a3 = await aimOn();
+        await page.waitForFunction(() => { const a = __dbg.slAudit1208(); return a.model && a.model.neu && a.model.vis; }, null, { timeout: 8000, polling: 150 }).catch(() => {});
+        const back = await P(() => { const a = __dbg.slAudit1208(); __dbg.slCancel1136(); return a; });
+        check(`v1.177 새총 조준 손에 든 새총(${tag}): 조준 중 새 새총이 보임(갈래 끝 화면 안·고리 아래, 갈래 폭, 주머니 아래, 돌멩이, 고무줄 늘어남), 쏘면 튕김·조금 뒤 숨음, 끄면 예전 새총·켜면 새 새총, 되돌림 0`,
+          okAim && relOk && !after.aim && !(after.a.model && after.a.model.vis) && off && a2 && (!old.model || (!old.model.neu && old.model.old)) && a3 && back.model && back.model.neu && back.model.vis && !back.err && back.fb === 0,
+          JSON.stringify({ a1, r, relOk, after: after.a.model, a2, old: old.model, a3, back: back.model, err: back.err }).slice(0, 900));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.177 새총 조준 손에 든 새총(${tag}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.177 새총 조준 손에 든 새총(${tag}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
