@@ -1398,7 +1398,39 @@ try {
     } catch (x) { check('v1.177 서해 갯벌 땅 색(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
-  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  // ---------- 1-1zg) v1.177 별똥별 리본 꼬리 (tools/v11771.js 3, DESIGN 29장 G5) ----------
+  // 밤하늘 별똥별이 HTML 막대 대신 3D 리본(점 28개, 32개 넘지 않음)으로 그려지고 예전 막대는 숨어요. 머리 화면 좌표(MET1101.vis)는 화면 안,
+  // 끄면 예전 막대가 다시 보이고 켜면 리본, 별똥별이 끝나면 리본도 숨어요. 셰이더 실행 가능·되돌아감 0·오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const a0 = await P(() => __dbg.rbAudit1210());
+      await P(() => { __dbg.MET1101.auto = true; __dbg.goGo1101('night1101'); });
+      await page.waitForFunction(() => { if (__dbg.MET1101.on) return true; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.metSky1101() && !__dbg.MET1101.wishOk) __dbg.metSpawn1101(); return false; }, null, { timeout: 45000, polling: 700 });
+      await P(() => { const M = __dbg.MET1101; M.dur = 1e9; M.t = 0.5e9; });
+      await page.waitForFunction(() => __dbg.rbAudit1210().draws > 2, null, { timeout: 8000, polling: 200 }).catch(() => {});
+      const a1 = await P(() => ({ ...__dbg.rbAudit1210(), mv: __dbg.MET1101.vis, iw: innerWidth, ih: innerHeight }));
+      await P(() => __dbg.RB1210.set(false)); await sleep(600);
+      const a2 = await P(() => __dbg.rbAudit1210());
+      await P(() => __dbg.RB1210.set(true)); await sleep(600);
+      const a3 = await P(() => __dbg.rbAudit1210());
+      await P(() => { __dbg.MET1101.t = 1.3e9; }); await sleep(700);
+      const a4 = await P(() => __dbg.rbAudit1210());
+      await P(() => { __dbg.MET1101.dur = 1.5; });
+      const r = { a0, a1, a2, a3, a4 };
+      const ok = a0.on && !a0.vis && a1.vis && a1.head && a1.css === 'none' && a1.n === 28 && a1.n <= 32 && a1.tri === 54 && a1.ok === true && a1.len > 20 && a1.w >= 12
+        && a1.mv && a1.mv.x >= 0 && a1.mv.x <= a1.iw && a1.mv.y >= 0 && a1.mv.y <= a1.ih && !a2.vis && a2.css === 'block' && a3.vis && a3.css === 'none' && !a4.vis && !a4.met;
+      check('v1.177 별똥별 리본 꼬리(800×360): 리본 점 28개·삼각형 54·셰이더 실행 가능, 예전 막대 숨김, 머리 화면 안, 끄면 예전 막대·켜면 리본, 끝나면 숨음, 되돌아감 0',
+        ok && !a1.err && a4.fb === 0, JSON.stringify(r).slice(0, 900));
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 별똥별 리본 꼬리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.177 별똥별 리본 꼬리(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });

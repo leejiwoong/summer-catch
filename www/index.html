@@ -30022,6 +30022,74 @@ function tpAudit1206(){let ok=[];try{ok=TP1206.mats.map(m=>tpCheck1206(m));}catc
   let inst=0,used=0;try{(world||scene).traverse(o=>{if(o.isInstancedMesh&&o.material&&o.material.userData&&o.material.userData.tp1206){inst++;used+=o.count;}});}catch(e){}
   return {err:GT1202.err,on:TP1206.on,u:TPU1206.uTpOn.value,k:TPU1206.uTpK.value,low:TP1206.low,fb:TP1206.fb,patched:TP1206.patched,mats:TP1206.mats.map(m=>Object.keys(PM).find(k=>PM[k]===m)||'?'),ok,inst,rocks:used,ql:typeof QL!=='undefined'?QL:null};}
 try{if(window.__dbg)Object.assign(window.__dbg,{TP1206,TPU1206,tpAudit1206,tpSetQ1206:q=>setQuality(q)});}catch(e){}
+/* 3) G5 리본 트레일 1: 별똥별 (DESIGN 29장 9번)
+   전: 별똥별(v1.101)은 화면 위에 띄운 HTML 막대 하나였어요. 머리 쪽 끝에서 0.3만큼 뒤까지 곧은 선(두께 3px, 길이 약 20~40px)에
+       흰 점 하나라, 별 사이로 짧은 줄이 잠깐 미끄러지는 것처럼 보였어요. 나무·바위 뒤로도 늘 앞에 그려졌어요.
+   후: 하늘 길을 따라 점 28개를 찍어 3D 리본(띠)을 그려요. 머리는 흰빛으로 밝고 굵고, 꼬리로 갈수록 가늘어지며 푸른빛으로 바래요.
+       띠 가운데 밝은 심과 바깥 빛 번짐을 한 장에서 계산하고(더하기 섞기), 머리에는 작은 빛 무리(그림 한 장)가 반짝여요.
+       꼬리는 머리가 멈춘 뒤에도 따라 들어오며 짧아져요. 3D 장면 속이라 가까운 나무·바위 뒤로는 가려져요.
+       나오는 때·자리·빠르기·소원 버튼·MET1101.vis(머리 화면 좌표)는 그대로예요.
+   비용: 별똥별이 떠 있는 1.5초 동안만 점 28개(꼭짓점 56개, 삼각형 54개)를 다시 계산해요. 평소에는 숨겨 두어 그리지 않아요.
+   끄기: __dbg.RB1210.set(false) → 예전 HTML 막대. 셰이더가 안 되거나 오류가 나면 예전 막대로 돌아가요. 점검: __dbg.rbAudit1210() */
+const RB1210={on:true,fb:0,n:28,draws:0,err:null,mesh:null,head:null,vis:false,len:0,w:0,
+  set(v){this.on=!!v;if(!this.on)rbHide1210();return this.on;}};
+const RBU1210={uOp:{value:1},uHead:{value:new T.Color(1.0,0.97,0.88)},uTail:{value:new T.Color(0.5,0.78,1.0)}};
+const _rbA1210=new T.Vector3(),_rbB1210=new T.Vector3(),_rbC1210=new T.Vector3(),_rbT1210=new T.Vector3(),_rbV1210=new T.Vector3(),_rbS1210=new T.Vector3(),_rbP1210=[];
+function rbErr1210(e){if(!RB1210.err)RB1210.err=String(e&&e.stack||e).slice(0,600);console.warn('rb1210',e);RB1210.fb=1;rbHide1210();}
+function rbHide1210(){try{if(RB1210.mesh)RB1210.mesh.visible=false;if(RB1210.head)RB1210.head.visible=false;RB1210.vis=false;}catch(e){}}
+function rbMake1210(){if(RB1210.mesh)return RB1210.mesh;const n=RB1210.n,g=new T.BufferGeometry(),pos=new Float32Array(n*2*3),ar=new Float32Array(n*2*2),idx=[];
+  for(let i=0;i<n;i++){const s=i/(n-1);ar.set([s,-1,s,1],i*4);if(i<n-1){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('aR',new T.BufferAttribute(ar,2));g.setIndex(idx);
+  const m=new T.ShaderMaterial({uniforms:RBU1210,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,
+    vertexShader:'attribute vec2 aR;varying vec2 vR;void main(){vR=aR;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:`uniform float uOp;uniform vec3 uHead,uTail;varying vec2 vR;
+void main(){float s=vR.x,a=abs(vR.y);float core=exp(-a*a*9.0)*(1.0-0.5*s);float glow=exp(-a*a*2.2)*0.5;
+  float fade=pow(1.0-s,1.35)*smoothstep(1.0,0.86,s);vec3 col=mix(uHead,uTail,smoothstep(0.0,0.75,s));col=mix(col,vec3(1.0),core*0.5*(1.0-s));
+  float al=clamp((core+glow)*fade*uOp,0.0,1.0);gl_FragColor=vec4(col,al);}`});
+  const mesh=new T.Mesh(g,m);mesh.name='rb1210';mesh.frustumCulled=false;mesh.renderOrder=20;mesh.matrixAutoUpdate=false;mesh.visible=false;
+  const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),gr=c.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.16,'rgba(255,250,232,0.95)');gr.addColorStop(0.42,'rgba(210,232,255,0.42)');gr.addColorStop(1,'rgba(160,205,255,0)');
+  c.fillStyle=gr;c.fillRect(0,0,64,64);const tx=new T.CanvasTexture(cv);
+  const hd=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,fog:false}));
+  hd.name='rb1210h';hd.frustumCulled=false;hd.renderOrder=21;hd.visible=false;
+  scene.add(mesh);scene.add(hd);RB1210.mesh=mesh;RB1210.head=hd;
+  {const t0=performance.now();const tick=()=>{try{const p=renderer.properties.get(m),pr=p&&p.currentProgram;
+      if(!pr){if(performance.now()-t0<60000)setTimeout(tick,1500);return;}
+      if(pr.diagnostics&&pr.diagnostics.runnable===false){RB1210.fb=1;rbHide1210();console.warn('rb1210 셰이더 실패 → 예전 막대');}}catch(e){}};setTimeout(tick,1500);}
+  return mesh;}
+/* 하늘 길 위의 점(카메라에서 60m, metScr1101과 같은 자리) */
+function rbPt1210(k,cam,out){const M=MET1101,e=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),1.6),kk=e(k);
+  return metDir1101(M.a0+M.da*kk,M.e0+M.de*kk,out).multiplyScalar(60).add(cam);}
+function rbDraw1210(){const M=MET1101,mesh=rbMake1210(),hd=RB1210.head,n=RB1210.n;
+  const k=M.t/M.dur,L=0.72;camera.getWorldPosition(_rbC1210);
+  const op=Math.min(1,k/0.12)*(k>0.8?Math.max(0,(1.15-k)/0.35):1);if(op<=0.01){rbHide1210();return false;}
+  /* 1픽셀이 60m 거리에서 몇 m인가 */
+  const pxW=2*60*Math.tan((camera.fov||60)*Math.PI/360)/Math.max(200,innerHeight),W=11*pxW;
+  for(let i=0;i<n;i++){const s=i/(n-1);_rbP1210[i]=rbPt1210(k-s*L,_rbC1210,_rbP1210[i]||new T.Vector3());}
+  const pos=mesh.geometry.attributes.position.array;let len=0;_rbT1210.set(0,0,0);
+  for(let i=0;i<n;i++){const p=_rbP1210[i];
+    if(i<n-1)_rbA1210.subVectors(p,_rbP1210[i+1]);else _rbA1210.subVectors(_rbP1210[i-1],p);
+    if(_rbA1210.lengthSq()>1e-8)_rbT1210.copy(_rbA1210).normalize();if(i<n-1)len+=_rbA1210.length();
+    _rbV1210.subVectors(p,_rbC1210).normalize();_rbS1210.crossVectors(_rbT1210,_rbV1210);
+    if(_rbS1210.lengthSq()<1e-8)_rbS1210.set(0,1,0);_rbS1210.normalize();
+    const s=i/(n-1),w=W*Math.pow(1-s,0.75)*Math.sqrt(Math.min(1,(s+0.015)/0.09))+pxW*0.4;
+    pos[i*6]=p.x-_rbS1210.x*w;pos[i*6+1]=p.y-_rbS1210.y*w;pos[i*6+2]=p.z-_rbS1210.z*w;
+    pos[i*6+3]=p.x+_rbS1210.x*w;pos[i*6+4]=p.y+_rbS1210.y*w;pos[i*6+5]=p.z+_rbS1210.z*w;}
+  mesh.geometry.attributes.position.needsUpdate=true;
+  const fl=0.9+0.1*Math.sin(performance.now()*0.045);RBU1210.uOp.value=op*fl;mesh.visible=true;
+  hd.position.copy(_rbP1210[0]);const hs=(k<1?36:36*Math.max(0,1-(k-1)*4))*pxW*fl;hd.scale.set(hs,hs,1);hd.material.opacity=op;hd.visible=hs>pxW;
+  RB1210.vis=true;RB1210.len=Math.round(len/pxW);RB1210.w=Math.round(W*2/pxW);RB1210.draws++;return true;}
+try{const _md=metDraw1101;metDraw1101=function(dt){const r=_md.apply(this,arguments);
+    try{if(!RB1210.on||RB1210.fb||!MET1101.on){rbHide1210();return r;}
+      const el=document.getElementById('met1101');if(!el||el.style.display==='none'){rbHide1210();return r;}
+      if(rbDraw1210())el.style.display='none';}catch(e){rbErr1210(e);}
+    return r;};}
+catch(e){rbErr1210(e);}
+function rbAudit1210(){const m=RB1210.mesh;let ok=null;try{const p=m&&renderer.properties.get(m.material),pr=p&&p.currentProgram;if(pr)ok=!(pr.diagnostics&&pr.diagnostics.runnable===false);}catch(e){}
+  const el=document.getElementById('met1101');
+  return {err:RB1210.err,on:RB1210.on,fb:RB1210.fb,n:m?m.geometry.attributes.position.count/2:0,tri:m?m.geometry.index.count/3:0,vis:!!(m&&m.visible),head:!!(RB1210.head&&RB1210.head.visible),
+    css:el?el.style.display:'',ok,draws:RB1210.draws,len:RB1210.len,w:RB1210.w,met:MET1101.on};}
+try{if(window.__dbg)Object.assign(window.__dbg,{RB1210,RBU1210,rbAudit1210});}catch(e){}
 /* END v11771 */
 /* ================= v1.177 생물 3D (C3~, next에 쌓는 중, 릴리즈 전) =================
    v1.176.0 뒤에 next에 쌓는 생물 변경이에요(DESIGN 30장 C3~). 기존 함수를 감싸고, 실패하면 원래 모습으로 돌아가요.
