@@ -1633,7 +1633,43 @@ try {
       await ctx.close();
     }
   }
-  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  // ---------- 1-1zm) v1.179 나는 전설 친구 그림 늘어남 고침·날갯짓 (tools/v11792.js 1, DESIGN 30장 C6) ----------
+  // 한국 시골에 아기 드래곤·불사조를 눈높이 2m 앞에 세워(날기 상태로 붙잡아 둠) 보면: 두 친구 모두 새 셰이더(판 24칸, 걷기·숨쉬기 흔들기 대신
+  // 원래 판 + 날개 접기 = 셰이더에 transformed=position·wgK)이고 날개 자리 값(최대 각 0.5 넘게)이 들어가요. 예전 식이면 판 높이가 3배 넘게 늘어나는 상태(oldK>3)에서 재요.
+  // 끄면 예전 셰이더로 돌아가고(wgK 없음), 켜면 다시 새 셰이더. 셰이더 실패 0·오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [390, 844]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+        await sleep(1500);
+        await P(() => { const D = __dbg, pl = D.player, V = D.camera.position.constructor; for (const c of D.creaturesNow.slice()) { try { D.removeCreature(c); } catch (e) {} }
+          window.__wg1215 = []; let k = 0;
+          for (const id of ['babydragon', 'phoenix']) { const a = pl.yaw + (k ? 0.35 : -0.35), d = 2.2, x = pl.x - Math.sin(a) * d, z = pl.z - Math.cos(a) * d, y = D.heightAt(pl.x, pl.z) + 1.35;
+            const c = D.makeCreature(Object.assign(Object.create(D.SPI[id]), { near: 0, far: 0 }), { p: new V(x, D.heightAt(x, z), z), n: 0 }); c.flee = -1; window.__wg1215.push({ c, home: new V(x, y, z), hd: pl.yaw + 1.57 }); k++; }
+          clearInterval(window.__wgIv1215); window.__wgIv1215 = setInterval(() => { for (const o of window.__wg1215) { const c = o.c; c.pos.copy(o.home); c.vel.set(0, 0, 0); c.heading = o.hd; c.state = 'fly'; c.target.copy(o.home).x += 3; c.t = 1e9; } }, 8); });
+        const prog = () => P(() => { const D = __dbg, R = D.renderer, gl = R.getContext(); return window.__wg1215.map(o => { const A = o.c.art, pp = A && R.properties.get(A.mat).currentProgram; if (!pp) return null; const vs = gl.getShaderSource(gl.getAttachedShaders(pp.program)[0]) || ''; return { wg: vs.includes('wgK'), pos: vs.includes('transformed=position'), w: A.u.uWg1 ? +A.u.uWg1.value.w.toFixed(2) : 0 }; }); });
+        const waitProg = want => page.waitForFunction(want => { try { const D = __dbg, R = D.renderer, gl = R.getContext(); return window.__wg1215.every(o => { const pp = R.properties.get(o.c.art.mat).currentProgram; if (!pp) return false; return (gl.getShaderSource(gl.getAttachedShaders(pp.program)[0]) || '').includes('wgK') === want; }); } catch (e) { return false; } }, want, { timeout: 12000, polling: 300 }).then(() => true, () => false);
+        const okOn = await waitProg(true); await sleep(1200);
+        const a1 = await P(() => __dbg.wgAudit1215()), p1 = await prog();
+        await P(() => __dbg.WG1215.set(false)); const okOff = await waitProg(false); const p0 = await prog(), a0 = await P(() => __dbg.wgAudit1215());
+        await P(() => __dbg.WG1215.set(true)); const okBack = await waitProg(true); const p2 = await prog();
+        await P(() => clearInterval(window.__wgIv1215));
+        const live = a1.live || [];
+        check(`v1.179 나는 전설 친구(${w}×${h}): 아기 드래곤·불사조 새 셰이더(판 24칸·원래 판+날개 접기·날개 각>0.5, 예전 식 늘어남 >3배 상태), 끄면 예전 셰이더·켜면 돌아옴, 실패 0`,
+          okOn && !a1.err && a1.fb === 0 && a1.bad === 0 && live.length === 2 && live.every(l => l.wg && l.seg === 24 && l.ok && l.oldK > 3) && p1.every(p => p && p.wg && p.pos && p.w > 0.5)
+            && okOff && a0.live.every(l => !l.wg) && p0.every(p => p && !p.wg) && okBack && p2.every(p => p && p.wg), JSON.stringify({ okOn, a1: { fb: a1.fb, bad: a1.bad, err: a1.err, live }, p1, okOff, p0, okBack, p2 }));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.179 나는 전설 친구(${w}×${h}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.179 나는 전설 친구(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
