@@ -199,6 +199,8 @@ try {
       if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
       await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on'))); await sleep(1300);
       await P(() => document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')));
+      // v1.178: 첫 출시는 결제를 꺼 두어요(IAP_ON1178=false). 이 블록은 v1.171 상점·결제 흐름이 그대로 살아 있는지 보는 곳이라 시험으로 켜요
+      await P(() => { if (__dbg.iapOn1178) __dbg.iapOn1178(true); });
       return vis;
     };
     const passGate = () => P(() => { document.querySelector('#gYear').value = '1985'; document.querySelector('#gAns').value = String(__dbg.pgAns1171()); document.querySelector('#bGuardOk').click(); });
@@ -1579,7 +1581,58 @@ try {
       const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.177 반딧불이 빛 꼬리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
     } catch (x) { check('v1.177 반딧불이 빛 꼬리(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
-  }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  }
+  // ---------- 1-1zl) v1.178 첫 출시는 결제 없이: 인앱 결제 스위치 (tools/v11784.js, DESIGN 37장) ----------
+  // 새 저장에서: 상점으로 가는 길(메뉴·여행 창·설정)이 안 보이고, 결제 라이브러리를 안 읽고, 구매·복원·상점 열기는 아무 일도 안 해요. 안내문에 결제 글이 없고 문의처는 smartbear·이메일.
+  // 잠긴 22곳은 코인만으로 모두 열려요(3,000×4 + 5,000×18 = 102,000). 시험으로 켜면 v1.171 길이 그대로 돌아오고, 끄면 다시 숨어요
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [390, 844]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, {});
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await page.click('#bStart'); await sleep(1500);
+        if (await P(() => __dbg.TUT.on)) { await page.click('#cSkip').catch(() => {}); await sleep(600); }
+        for (let k = 0; k < 3; k++) { await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); }); await sleep(600); }
+        await sleep(1500); // 켠 뒤 1.2초에 결제 준비를 부르는 자리를 지나서 재요
+        const r = await P(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), d = __dbg, s = d.save, $ = q => document.querySelector(q), o = {};
+          const words = /보호자 상점|구매 복원|지역 패스|실제 돈/;
+          const scan = sel => [...document.querySelectorAll(sel + ' *')].filter(e => e.children.length === 0 && e.getClientRects().length && words.test(e.textContent)).map(e => e.textContent.trim().slice(0, 40));
+          o.a = d.ioAudit1178();
+          o.buy = await d.iapBuy1171('coin_pack_small'); o.res = await d.iapRestore1171(true); d.iapOpen1171(); d.iapShow1171(); o.mock = await d.iapMock1171(); await W(200);
+          o.shop = $('#iapO').classList.contains('on') || $('#guardO').classList.contains('on'); o.cdv = typeof window.CdvPurchase; o.scr = document.querySelectorAll('script[src*="cdv-purchase"]').length; o.state = d.IAP1171.state;
+          o.others = ['#bShop', '#bSet', '#bHelp'].every(q => $(q) && getComputedStyle($(q)).display !== 'none');
+          d.openTravel(); await W(500); o.trav = scan('#travel'); o.lock = document.querySelectorAll('#rGrid .lk1171').length; o.foot = $('#trFoot1171').innerText.trim(); $('#travel').classList.remove('on');
+          d.openInfo('privacy'); await W(150); o.priv = scan('#infoO'); d.openInfo('terms'); await W(150); o.term = scan('#infoO'); $('#infoO').classList.remove('on');
+          // 코인만으로 22곳
+          const regs = d.eco1171().regs, keepC = s.coins, keepU = JSON.stringify(s.unlockedRegions || []);
+          o.open0 = regs.filter(x => d.regOpen1171(x.id)).length; s.coins = 2999; o.short = d.regBuy1171('jungle'); s.coins = 102000;
+          let ok = 0; for (const x of regs) if (x.c && d.regBuy1171(x.id) === 'ok') ok++;
+          o.ok = ok; o.left = s.coins; o.all = regs.every(x => d.regOpen1171(x.id)); o.how = [...new Set(regs.map(x => d.regHow1171(x.id)))].sort().join();
+          s.unlockedRegions = JSON.parse(keepU); s.coins = keepC;
+          // 시험으로 켜기 → 끄기
+          o.on = d.iapOn1178(true); const A = d.ioAudit1178(); o.onA = [A.cls, A.menu !== 'none', A.trav !== 'none', A.setRow !== 'none', A.payP, A.payT, A.mailP];
+          d.iapOpen1171(); await W(250); o.gate = $('#guardO').classList.contains('on'); $('#bGuardNo').click(); await W(120);
+          o.off = d.iapOn1178(false); const B = d.ioAudit1178(); o.offA = [B.cls, B.menu, B.payP, B.payT, B.state];
+          document.querySelectorAll('.ov.on').forEach(e => e.classList.remove('on'));
+          return o; });
+        const a = r.a;
+        check(`v1.178 결제 끔(${w}×${h}): 상점으로 가는 길(메뉴·여행 창·설정) 안 보임·결제 라이브러리 안 읽음·구매/복원/상점 열기는 아무 일도 안 함`,
+          a.on === false && a.cls && a.menu === 'none' && a.trav === 'none' && a.setRow === 'none' && a.setNote === 'none' && a.shop === 'none' && !a.err && r.others && r.buy === 'off' && r.res === 'off' && r.mock === false && !r.shop && r.cdv === 'undefined' && r.scr === 0 && r.state === 'off' && !r.trav.length && r.lock === 22 && /코인을 모아/.test(r.foot),
+          JSON.stringify({ on: a.on, cls: a.cls, menu: a.menu, trav: a.trav, setRow: a.setRow, setNote: a.setNote, shop: a.shop, err: a.err, others: r.others, buy: r.buy, res: r.res, mock: r.mock, open: r.shop, cdv: r.cdv, scr: r.scr, state: r.state, travHits: r.trav, lock: r.lock }));
+        check(`v1.178 안내문(${w}×${h}): 개인정보 처리방침·이용 안내에 결제 글 없음·문의처 운영자 smartbear와 이메일·시행일 2027년 1월 1일`,
+          !a.miss.length && !a.payP && !a.payT && a.mailP && !a.git && /2027년 1월 1일/.test(a.day) && !r.priv.length && !r.term.length, JSON.stringify({ miss: a.miss, payP: a.payP, payT: a.payT, mailP: a.mailP, git: a.git, day: a.day, priv: r.priv, term: r.term }));
+        check(`v1.178 결제 없이 모든 지역(${w}×${h}): 잠긴 22곳 모두 코인 값이 있고(합 102,000) 코인만으로 다 열림·모자라면 안 열림`,
+          a.lockN === 22 && a.sum === 102000 && r.open0 === 3 && r.short === 'short' && r.ok === 22 && r.left === 0 && r.all && r.how === 'coin,free', JSON.stringify({ lockN: a.lockN, sum: a.sum, open0: r.open0, short: r.short, ok: r.ok, left: r.left, all: r.all, how: r.how }));
+        check(`v1.178 스위치(${w}×${h}): 시험으로 켜면 v1.171 상점 길·결제 안내문이 돌아오고(보호자 확인부터), 끄면 다시 숨음`,
+          r.on === true && JSON.stringify(r.onA) === '[false,true,true,true,true,true,true]' && r.gate && r.off === false && JSON.stringify(r.offA) === '[true,"none",false,false,"off"]', JSON.stringify({ on: r.on, onA: r.onA, gate: r.gate, off: r.off, offA: r.offA }));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.178 결제 끔(${w}×${h}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.178 결제 끔(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
