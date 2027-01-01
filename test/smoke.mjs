@@ -1717,6 +1717,34 @@ try {
       await ctx.close();
     }
   }
+  // ---------- 1-1zo) v1.179 뉴질랜드·코스타리카 도착 자리 (tools/v11790.js 1, DESIGN 19장 6번) ----------
+  // 도착하면 바라보는 쪽에 그 지역 원래 그림(뉴질랜드 나무고사리 3·카우리 1, 코스타리카 구름숲 나무 2)이 서고, 가운데(±22°) 6~22m 들판 나무는 0(나무 수 그대로).
+  // 다시 와도 같고, 한국 시골엔 안 섬, 끄면 세운 것 0·옮긴 것 0, 되돌아감 0, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(1200); };
+      const look = () => P(() => { const D = __dbg, S = D.reg().spawn, fx = -Math.sin(S[2]), fz = -Math.cos(S[2]), a = D.arAudit1213(), b = D.ar1217Audit(), tr = D.W.trees || [];
+        const cone = tr.filter(t => { const dx = t.x - S[0], dz = t.z - S[1], d = Math.hypot(dx, dz); return (t.kind === 'n' || t.kind === 'oak') && d >= 6 && d <= 22 && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / (d || 1)))) < 0.38; }).length;
+        return { reg: a.reg, ran: a.ran, add: a.add, mine: a.mine, ta: a.view.tree_a || 0, tb: a.view.tree_b || 0, cone, trees: tr.length, sap: tr.filter(t => t.sap).length, moved: b.moved, regs: b.regs.length, err: a.err || b.err, fb: a.fb + b.fb }; });
+      const res = {};
+      for (const [id, need] of [['newzealand', r => r.ta >= 3 && r.tb >= 1], ['costarica', r => r.ta >= 2]]) {
+        await go(id); const r1 = await look(); await go('korea'); const k1 = await look(); await go(id); const r2 = await look();
+        await P(() => { __dbg.AR1213.set(false); }); await go('korea'); await go(id); const r3 = await look(); await P(() => { __dbg.AR1213.set(true); });
+        const ok = r => r.ran === 1 && r.mine >= 2 && need(r) && r.cone === 0 && r.trees >= 60 && r.sap >= 8 && r.regs === 2;
+        res[id] = { r1, r2, r3, k1 };
+        check(`v1.179 ${id} 도착 자리(800×360): 바라보는 쪽 그 지역 나무 그림, 가운데 들판 나무 0(나무 수 그대로), 다시 와도 같음, 한국 시골엔 안 섬, 끄면 세운 것·옮긴 것 0, 되돌아감 0`,
+          ok(r1) && ok(r2) && k1.ran === 0 && k1.mine === 0 && r3.mine === 0 && !(r3.moved[id] > 0) && Math.abs(r3.trees - r1.trees) <= 2 && !r1.err && !r2.err && r1.fb === 0 && r2.fb === 0, JSON.stringify(res[id]).slice(0, 900));
+      }
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.179 뉴질랜드·코스타리카 도착 자리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.179 뉴질랜드·코스타리카 도착 자리(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
