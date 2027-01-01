@@ -982,7 +982,7 @@ try {
         lb = await P(() => { const D = __dbg, s = D.MS1112.list[0], el = document.querySelector('#ms1112'); if (!s || !el.classList.contains('on')) return null;
           let top = 1e9; s.grp.traverse(m => { if (!m.isMesh || m.userData.litter1196) return; m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox; for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) { const v = D.camera.position.clone().set(x, bb.max.y, z); m.localToWorld(v); v.project(D.camera); top = Math.min(top, (1 - v.y) / 2 * innerHeight); } });
           const r = el.getBoundingClientRect(); return { bottom: Math.round(r.bottom), top: Math.round(top), t: el.querySelector('b').textContent }; });
-        if (lb) break;
+        if (lb && lb.bottom <= lb.top + 3) break;   // 01-01: 이름표가 켜진 첫 순간에는 옮긴 버섯·숙인 고개가 아직 반영 전일 수 있어(느린 CI) 자리 잡을 때까지 최대 8초 다시 재요
       }
       check('v1.175 버섯 모양: 이름표가 커진 버섯 꼭대기를 가리지 않음(800×360, 4m)', !!lb && lb.bottom <= lb.top + 3, JSON.stringify(lb));
       const f = await P(() => { const D = __dbg; D.MS1196.on = false; D.msClear1112(); for (const k of ['fly', 'chan', 'puff']) { const s = D.msSpawn1112({ kind: k, ground: true, dist: 6, grown: true, quiet: true, force: true }); if (s) s.life = 1e9; } const o = D.msAudit1196(); D.MS1196.on = true; D.msClear1112(); return o.live; });
@@ -1450,7 +1450,8 @@ try {
       await P(() => __dbg.travel('korea'));
       await page.waitForFunction(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); if (__dbg.FS1120b.list.length < 2) __dbg.fsFill1195(); return __dbg.FS1120b.list.length >= 2; }, null, { timeout: 30000, polling: 700 });
       // 떼 하나를 6m 앞에 두고 내려다봐요(셰이더가 실제로 컴파일되게)
-      await P(() => { const D = __dbg, s = D.FS1120b.list[0]; let best = null, bh = -1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = s.x + Math.sin(a) * 6, z = s.z + Math.cos(a) * 6, h = D.heightAt(x, z); if (h > bh) { bh = h; best = [x, z]; } } const p = D.player; p.x = best[0]; p.z = best[1]; p.yaw = Math.atan2(-(s.x - p.x), -(s.z - p.z)); p.pitch = -0.55; });
+      await P(() => { const D = __dbg; if (!D.FS1120b.list.length) D.fsFill1195();   /* 01-01: 기다리는 사이 떼가 사라지면 list[0]이 없어 TypeError(CI #580) */
+        const s = D.FS1120b.list[0]; let best = null, bh = -1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = s.x + Math.sin(a) * 6, z = s.z + Math.cos(a) * 6, h = D.heightAt(x, z); if (h > bh) { bh = h; best = [x, z]; } } const p = D.player; p.x = best[0]; p.z = best[1]; p.yaw = Math.atan2(-(s.x - p.x), -(s.z - p.z)); p.pitch = -0.55; });
       await page.waitForFunction(() => { const a = __dbg.fvAudit1211(); return a.patch > 0 && a.ok !== null; }, null, { timeout: 10000, polling: 300 }).catch(() => {});
       const a1 = await P(() => __dbg.fvAudit1211());
       await P(() => __dbg.FV1211.set(false)); await sleep(600);

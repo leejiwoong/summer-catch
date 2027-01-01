@@ -9,6 +9,7 @@
 ## 핵심 규칙
 
 - 진행 방향(2026-12-10 사용자 확정, 2026-12-25 갱신): 수익화(P4)는 2026-12-25 사용자 지시로 착수했다(v1.171.0 인앱결제·보호자 게이트·경제 재설계, 상품 ID·가격·구성은 사용자 확정값만 쓰고 임의로 바꾸지 않는다. 결제 플러그인 capacitor-plugin-cdv-purchase 13.20.1(Play Billing 9, minSdk 23·compileSdk 35 필요)은 `store-api36` 브랜치의 package.json·android에만 들어 있다. main(Capacitor 6·minSdk 22·compileSdk 34)에 넣으면 APK 빌드가 깨지므로 넣지 않는다. 결제 JS(`www/vendor/cdv-purchase.js`, `tools/v11710.js`)는 두 브랜치 공통이고, 플러그인이 없으면 스스로 꺼진다). 게임 본체는 ROADMAP 9장 반복 사이클(실행 → 테스트 → 개선 → 수정 → 디벨롭·배포 → 보고)을 멈추지 않고 돌린다.
+- 첫 출시는 결제 없이(2027-01-01 사용자 확정, 사업자등록·통신판매업 신고 전): 무료 · 광고 없음 · 결제 없음으로 먼저 낸다. 결제 스위치 `IAP_ON1178=false`(`tools/v11784.js`, docs/DESIGN.md 37장)로 보호자 상점 가는 길을 숨겼고, store-api36에서는 결제 플러그인을 빼서 BILLING 권한·Play Billing 라이브러리가 빌드에 없다(빌드의 "결제 점검" 단계가 확인). 상품 11개·상점 코드는 지우지 않았다. 사용자 요청 없이 스위치를 켜거나 결제 글·상점 가는 길을 새로 넣지 않는다. 다시 켜는 순서는 DESIGN 37장. 문의처는 운영자 smartbear · ljw1235@gmail.com(앱 안 처리방침·PRIVACY.md).
 - 자동 테스트: `cd test && npm ci && node smoke.mjs` (약 4분, 시스템 크롬 사용). APK 빌드는 이 테스트가 통과해야 진행된다. 저장 버전을 올리면 `test/fixtures/`에 이전 버전 샘플을 추가한다.
 
 - 사용자와의 소통·문서·커밋 설명은 한국어.
