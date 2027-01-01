@@ -19,7 +19,7 @@
 
 모두 지웅님만 할 수 있는 일이에요. 순서는 `OWNER-STEPS.md`(짧게)와 `SUBMIT.md` 1장.
 
-1. 업로드 키 만들기 → GitHub Secrets 4개 → 서명된 AAB: `C:\Users\misop\play-release\setup-upload-keys.cmd` (`SIGNING.md`). AAB는 `v1.178.0-store-api36-build.461` 이상이어야 해요(build.459까지는 결제 플러그인이 들어 있어요)
+1. 업로드 키 만들기 → GitHub Secrets 4개 → 서명된 AAB: `C:\Users\misop\play-release\setup-upload-keys.cmd` (`SIGNING.md`). AAB는 도우미가 받아 주는 서명 빌드(빌드 번호가 461보다 큼)를 써요. build.459까지는 결제 플러그인이 들어 있어요
 2. Play Console: 앱 만들기(패키지 이름이 이때 고정돼요) → 앱 콘텐츠 선언·데이터 보안(`SUBMIT.md` 6장) → 등록 문구 승인(`LISTING.md`)
 3. 비공개 테스트: 테스터 12명 이상, 14일 연속 → 프로덕션 신청 (준비물은 `TESTERS.md`와 `testers/`, Console에서 할 일 순서는 `testers/CONSOLE-STEPS.md`)
 4. 나중에: 사업자 정보가 생기면 결제 추가 업데이트 (`SUBMIT.md` 1-1, `IAP.md`)
