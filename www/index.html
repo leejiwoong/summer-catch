@@ -30850,6 +30850,13 @@ if(window.__dbg){Object.assign(window.__dbg,{IO1178,iapInit1171,iapOpen1171,iapS
       payP:pay.test(INFO14.privacy),payT:pay.test(INFO14.terms),mailP:INFO14.privacy.includes(IO1178.mail)&&INFO14.privacy.includes(IO1178.op),git:/summer-catch\/issues/.test(INFO14.privacy),
       day:(INFO14.privacy.match(/시행일: [^·<]*/)||[''])[0].trim(),
       regs:Object.values(REGIONS).map(r=>r.unlockCoin),lockN:Object.values(REGIONS).filter(r=>r.unlockCoin>0).length,sum:Object.values(REGIONS).reduce((a,r)=>a+r.unlockCoin,0)};}});}
+
+/* 메뉴 점검(dzAudit1173)은 숨긴 단추(높이 0)까지 재서, 결제를 끄면 '버튼 48 이상·아이콘 한 크기'가 틀리게 나와요. 보이는 단추만 다시 재요(결제를 켜면 전과 같은 값). */
+try{if(window.__dbg&&__dbg.dzAudit1173){const f0=__dbg.dzAudit1173;__dbg.dzAudit1173=function(){const o=f0.apply(this,arguments);
+  try{const mp=$('#menuP');if(mp&&mp.classList.contains('open')&&o.mn){const vis=e=>e.getClientRects().length>0;
+    o.mn.minH=Math.min(...[...mp.querySelectorAll('.mi')].filter(vis).map(b=>Math.round(b.getBoundingClientRect().height)));
+    o.mn.icon=[...mp.querySelectorAll('.mi>svg,.mi>.emi')].filter(vis).map(e=>Math.round(e.getBoundingClientRect().width)).filter((v,i,a)=>a.indexOf(v)===i);}}catch(e){IO1178.err=IO1178.err||String(e&&e.message||e);}
+  return o;};}}catch(e){}
 /* END v11784 */
 /* ================= 메인 루프 ================= */
 let last=performance.now(),manT=0,started=false,regenT=0;
