@@ -1669,7 +1669,55 @@ try {
       } catch (x) { check(`v1.179 나는 전설 친구(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
       await ctx.close();
     }
-  }  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
+  }
+  // ---------- 1-1zn) v1.179 힘겨루기·릴 감기 창 반투명·입체 모델 (tools/v11793.js 1, DESIGN 31장 M5-2) ----------
+  // 창 바탕은 옅은 그라데이션·카드 반투명, 친구 그림 자리에 들판과 같은 세밀화 입체 모델(그림 자리와 같은 크기·눌리지 않음), 창·버튼 자리는 예전과 같음,
+  // 맞힘·빗나감·감기·당김에 모델이 반응, 끝나면 모델 치우고 잡았다 창 모델 되살림, 끄면 예전 창, 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const vp of [{ width: 800, height: 360 }, { width: 390, height: 844 }]) {
+      const { page, errs, ctx } = await newPage(browser, url, vp);
+      const P = (f, a) => page.evaluate(f, a);
+      const tag = `${vp.width}×${vp.height}`;
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+        const rect = () => P(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)].join(','); }; return { tap: r('#mgTap'), card: r('#mg .card'), img: r('#mgImg') }; });
+        const land = () => P(() => { const D = __dbg, S = D.SPECIES.find(s => s.id === 'boar'); D.startMG1119({ sp: S, rare: false, gone: true }, 'swing'); D.MG.spd = 0; D.MG.time = 99; });
+        // 끈 상태(예전 창)에서 자리 재기
+        await P(() => __dbg.M3D1216.set(false)); await land(); await sleep(500);
+        const r0 = await rect(); const a0 = await P(() => __dbg.mg3dAudit1216());
+        await P(() => __dbg.endMG1119(false)); await sleep(300);
+        await P(() => __dbg.M3D1216.set(true)); await land();
+        await page.waitForFunction(() => { __dbg.MG.time = 99; return __dbg.M3D1216.live || __dbg.M3D1216.wait < 0; }, null, { timeout: 8000, polling: 100 }).catch(() => {});
+        await sleep(300);
+        const r1 = await rect(); const a1 = await P(() => __dbg.mg3dAudit1216());
+        const hit = await P(() => { const M = __dbg.MG; M.lock = 0; M.x = M.zc; __dbg.mgTap1119(); M.spd = 0; return __dbg.mg3dAudit1216(); });
+        await sleep(250);
+        const miss = await P(() => { const M = __dbg.MG; M.lock = 0; M.x = M.zc > 0.5 ? 0.03 : 0.97; __dbg.mgTap1119(); return __dbg.mg3dAudit1216(); });
+        await P(() => __dbg.endMG1119(false)); await sleep(300);
+        const end1 = await P(() => __dbg.mg3dAudit1216());
+        await P(() => { const D = __dbg, S = D.SPECIES.find(s => s.mode === 'swim' && s.model === 'fish' && s.tier === 3) || D.SPECIES.find(s => s.mode === 'swim'); D.startMG1119({ sp: S, rare: false, gone: true }, 'scoop'); D.MG.time = 99; });
+        await page.waitForFunction(() => { __dbg.MG.time = 99; __dbg.MG.ten = 0; return __dbg.M3D1216.live || __dbg.M3D1216.wait < 0; }, null, { timeout: 8000, polling: 100 }).catch(() => {});
+        const reel = await P(() => { const M = __dbg.MG; M.time = 99; M.ten = 0; M.lock = 0; __dbg.mgTap1119(); M.ten = 0; return __dbg.mg3dAudit1216(); });
+        await P(() => { const M = __dbg.MG; M.ten = 0; M.tug = -0.01; });
+        await page.waitForFunction(n => { const M = __dbg.MG; M.ten = Math.min(M.ten, 0.5); M.time = 99; return __dbg.M3D1216.n.tug > n; }, reel.n.tug, { timeout: 8000, polling: 100 }).catch(() => {});
+        const tug = await P(() => __dbg.mg3dAudit1216());
+        await P(() => __dbg.endMG1119(false)); await sleep(300);
+        const end2 = await P(() => __dbg.mg3dAudit1216());
+        const r = { r0, r1, a0: { cls: a0.cls, bg: a0.bg, cardA: a0.cardA, imgOp: a0.imgOp }, a1: { live: a1.live, cls: a1.cls, cOn: a1.cOn, bg: a1.bg, cardA: a1.cardA, imgOp: a1.imgOp, cv: a1.cv, pix: a1.pix, pvHold: a1.pvHold, model: a1.model, fb: a1.fb },
+          hit: hit.n.hit, miss: miss.n.miss, end1: { cOn: end1.cOn, model: end1.model, pvHold: end1.pvHold }, reel: { live: reel.live, sp: reel.sp, tap: reel.n.tap, pix: reel.pix }, tug: tug.n.tug, end2: { cOn: end2.cOn, model: end2.model, pvHold: end2.pvHold }, err: end2.err };
+        const ok = !a0.cls && a0.imgOp === 1 && a1.live && a1.cls && a1.cOn && a1.bg === 'grad' && a1.cardA < 0.99 && a1.imgOp === 0 && a1.cv && a1.cv.show && a1.cv.pe === 'none' && a1.cv.dx === 0 && a1.cv.dw === 0
+          && a1.pix > 0.05 && a1.pvHold === false && a1.model && r1.tap === r0.tap && r1.card === r0.card && r1.img === r0.img
+          && hit.n.hit >= 1 && miss.n.miss >= 1 && !end1.cOn && !end1.model && end1.pvHold && reel.live && reel.n.tap >= 1 && tug.n.tug >= 1 && !end2.cOn && !end2.model && end2.pvHold;
+        check(`v1.179 힘겨루기·릴 감기 창 입체 모델(${tag}): 바탕 그라데이션·카드 반투명, 그림 자리에 입체 모델(같은 크기·눌리지 않음), 창·버튼 자리 그대로, 맞힘·빗나감·감기·당김 반응, 끝나면 치움, 끄면 예전 창`, ok && !end2.err, JSON.stringify(r).slice(0, 900));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.179 힘겨루기·릴 감기 창 입체 모델(${tag}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.179 힘겨루기·릴 감기 창 입체 모델(${tag}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
+  // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
     const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
