@@ -76,6 +76,39 @@ jobs:
           if [ -n "$BAD" ]; then echo "::error::어린이 앱에 넣으면 안 되는 권한이 있어요: $(echo $BAD)"; exit 1; fi
           echo "어린이 앱 금지 권한 없음"
 
+      - name: 결제 점검 (게임의 결제 스위치와 빌드에 든 결제 권한·플러그인·라이브러리가 맞는지)
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          SW=none
+          if grep -q "const IAP_ON1178=false" www/index.html; then SW=off; fi
+          if grep -q "const IAP_ON1178=true" www/index.html; then SW=on; fi
+          PERM=unknown
+          if [ -f perm-names.txt ]; then PERM=no; if grep -q 'com.android.vending.BILLING' perm-names.txt; then PERM=yes; fi; fi
+          PLUG=no
+          if grep -q 'capacitor-plugin-cdv-purchase' package.json; then PLUG=yes; fi
+          LIB=no
+          for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do
+            N=$(unzip -p "$APK" "$d" | grep -ac -e 'com/android/billingclient' -e 'cc/fovea/PurchasePlugin' || true)
+            if [ "${N:-0}" != "0" ]; then LIB=yes; fi
+          done
+          {
+            echo "### 결제 점검 (${{ github.ref_name }})"
+            echo ""
+            echo "- 게임 결제 스위치 IAP_ON1178: $SW"
+            echo "- com.android.vending.BILLING 권한: $PERM"
+            echo "- 결제 플러그인 (package.json): $PLUG"
+            echo "- Play Billing 라이브러리·결제 플러그인 클래스 (dex): $LIB"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "스위치 $SW / 권한 $PERM / 플러그인 $PLUG / 라이브러리 $LIB"
+          if [ "$SW" = "none" ]; then echo "::error::게임 파일에서 결제 스위치(IAP_ON1178)를 찾지 못했어요"; exit 1; fi
+          if [ "$SW" = "off" ]; then
+            if [ "$PERM" = "yes" ] || [ "$PLUG" = "yes" ] || [ "$LIB" = "yes" ]; then echo "::error::결제 스위치는 꺼져 있는데 빌드에 결제가 들어 있어요 (권한 $PERM · 플러그인 $PLUG · 라이브러리 $LIB). '인앱 구매 없음'으로 낼 수 없어요"; exit 1; fi
+          fi
+          if [ "$SW" = "on" ]; then
+            if [ "$PERM" = "no" ] || [ "$PLUG" = "no" ]; then echo "::error::결제 스위치는 켜져 있는데 결제 권한이나 플러그인이 없어요 (권한 $PERM · 플러그인 $PLUG)"; exit 1; fi
+          fi
+          echo "결제 점검 통과"
+
       - name: 버전 정하기 (package.json version → 태그)
         id: ver
         env:
@@ -125,10 +158,10 @@ jobs:
           {
             echo "### 서명된 AAB"
             echo ""
-            echo "- 파일: `$OUT` ($(stat -c %s "$AAB") 바이트)"
+            echo "- 파일: \`$OUT\` ($(stat -c %s "$AAB") 바이트)"
             echo "- versionCode: ${{ github.run_number }}"
             echo "- 서명 확인: jar verified"
-            echo "- 업로드 키 인증서 SHA-256: `$FP`"
+            echo "- 업로드 키 인증서 SHA-256: \`$FP\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: AAB 만들기 연습 (업로드 키가 아직 없을 때, 버리는 임시 키로 만들어만 보고 올리지 않아요)
