@@ -1,6 +1,6 @@
 # 빈칸 목록 (연락 이메일 · 운영자 이름 · 사업자 정보)
 
-> 2027-01-01 11시 기준(main c079dc1, v1.178.0). 값이 확정돼서 `store/` 문서는 채웠어요. 남은 자리는 누가 채우는지로 나눴어요.
+> 2027-01-01 11:20 기준(v1.178.0, `store-api36` 빌드 #461까지). 값이 확정돼서 `store/` 문서는 채웠어요. 남은 자리는 누가 채우는지로 나눴어요.
 > `store/` 밖의 자리(처리방침 · 게임 화면 · 빌드)는 release session이 v1.178.0에서 바꿨어요. 다시 본 결과는 2장에 있어요.
 
 ## 0. 확정된 값 (2027-01-01)
@@ -27,13 +27,13 @@
 
 테스터 모집 글(`store/testers/RECRUIT.md`)과 안내(`TESTER-GUIDE.md`)에는 이메일·사업자 자리가 없어요(의견은 메신저 답장으로 받아요).
 
-## 2. release session이 v1.178.0에서 바꾼 곳 (2027-01-01 11시에 다시 본 결과)
+## 2. release session이 v1.178.0에서 바꾼 곳 (2027-01-01 11:20에 다시 본 결과)
 
 `store/` 밖이라 이 문서 작업에서는 손대지 않았어요. release session이 v1.178.0(main c079dc1, `store-api36` c775fb4)에서 바꿨고, 아래는 origin의 파일과 실제 페이지를 다시 본 결과예요.
 
 - **확인됨**: origin의 파일이나 실제 페이지에서 직접 봤어요.
 - **release session 보고**: 전해 들었고 직접 보지는 못했어요.
-- **아직**: `store-api36` 빌드 #461이 끝나야 알 수 있어요(11시에 실행 중).
+- 7번의 빌드 결과는 #461이 11:12에 끝나서 채웠어요. '아직'으로 남은 줄은 없어요.
 
 | # | 자리 | 결과 | 근거 |
 |:-:|-|:-:|-|
@@ -43,7 +43,7 @@
 | 4 | `tools/privacy-html.cjs` 바닥글 | 확인됨 (그대로) | `여름방학 채집왕 (com.smartbear.summercatch)`. 운영자 이름은 바닥글에 넣지 않았어요(본문 8장에 있어요) |
 | 5 | 앱 안 처리방침 문의 (앱 정보 → 개인정보 탭 8장) | 코드는 확인됨, 화면은 release session 보고 | `tools/v11784.js`와 `www/index.html`에 운영자 smartbear, ljw1235@gmail.com, 2027년 1월 1일 값이 있어요. 화면에 그렇게 나오는 것은 직접 보지 못했어요 |
 | 6 | `IAP_URL1171` (보호자 상점 '문의하기' 주소) | 코드는 확인됨, 화면은 release session 보고 | 값은 그대로 `https://github.com/leejiwoong/summer-catch/issues`예요. 상점이 숨겨져 닿을 수 없다는 것은 release session 보고. 결제 추가 업데이트 때 이메일로 바꿔요 |
-| 7 | `store-api36`의 결제 플러그인 · BILLING 권한 | 소스는 확인됨, 빌드 결과는 아직 (빌드 #461 대기) | origin/store-api36(c775fb4): `package.json` · `package-lock.json` · 안드로이드 gradle 파일에 `cdv-purchase`가 없고 `AndroidManifest.xml`에 BILLING이 없어요. 워크플로에 '결제 점검' 단계가 생겼어요. 빌드된 APK의 '앱 권한' 목록과 '결제 점검' 결과는 #461이 끝나야 나와요 |
+| 7 | `store-api36`의 결제 플러그인 · BILLING 권한 | 확인됨 | 소스(c775fb4): `package.json` · `package-lock.json` · 안드로이드 gradle 파일에 `cdv-purchase`가 없고 `AndroidManifest.xml`에 BILLING이 없어요. 빌드 #461 성공, 시험판 `v1.178.0-store-api36-build.461`. 그 APK를 내려받아 직접 봤어요: 매니페스트에 BILLING이 없고, dex 8개에 billingclient · cc/fovea가 없고, 플러그인은 app · filesystem · share예요. Summary '결제 점검'이 off / no / no / no라는 것은 release session 보고 (`SUBMIT.md` 7장) |
 | 8 | 게임 화면의 상점 가는 길 (메뉴 '보호자 상점', 여행 창 단추, 설정의 '보호자 상점' · '구매 복원') | 스위치와 여행 창은 확인됨, 메뉴와 설정 화면은 release session 보고 | `IAP_ON1178=false`(`tools/v11784.js`, `www/index.html`). v1.178.0에서 다시 찍은 05번 스크린샷에 상점 단추가 없어요. 메뉴와 설정 화면은 직접 보지 못했어요 |
 
 알아 둘 작은 것(첫 출시를 막지는 않아요): 앱 정보 '오픈소스' 탭에 결제 플러그인 이름(cordova-plugin-purchase)이 아직 적혀 있어요. `www/index.html`에는 결제 코드가 스위치 뒤에 남아 있어요(스위치가 꺼져 있으면 결제 라이브러리를 읽지 않는다는 것은 release session 보고). 결제를 다시 켜는 법은 `../docs/DESIGN.md` 37장.
