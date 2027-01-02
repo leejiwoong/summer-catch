@@ -1804,6 +1804,49 @@ try {
     } catch (x) { check('v1.179 탈것 꼬리(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
+  // ---------- 1-1zq) v1.179 페가수스·그리핀 날개 파닥이기 (tools/v11792.js 2, DESIGN 30장 C11) ----------
+  // 한국 시골에 페가수스·그리핀을 2.7m 앞에 세워 '도망' 상태로 붙잡아 두면: 두 친구 모두 새 셰이더(판 24칸, 셰이더에 wgR = 날개 접기)이고
+  // 날개 흔들기 세기(uFlap)가 0.9 넘게 올라가요. '어슬렁' 상태로 바꾸면 세기가 0.1 아래로 내려가 그림 그대로예요.
+  // 유니콘(날개 없음)은 새 셰이더를 안 써요. 끄면 예전 셰이더(wgR 없음), 켜면 다시 새 셰이더. 셰이더 실패 0·오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[800, 360], [390, 844]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+        await sleep(1500);
+        await P(() => { const D = __dbg, pl = D.player, V = D.camera.position.constructor; for (const c of D.creaturesNow.slice()) { try { D.removeCreature(c); } catch (e) {} }
+          window.__wg1219 = []; let k = 0;
+          for (const id of ['pegasus', 'griffin', 'unicorn']) { const a = pl.yaw + (k - 1) * 0.5, d = 2.7 + k, x = pl.x - Math.sin(a) * d, z = pl.z - Math.cos(a) * d, y = D.heightAt(x, z);
+            const c = D.makeCreature(Object.assign(Object.create(D.SPI[id]), { near: 0, far: 0 }), { p: new V(x, y, z), n: 0 }); c.flee = -1; window.__wg1219.push({ c, home: new V(x, y, z), hd: pl.yaw + 1.57 }); k++; }
+          window.__wgSt1219 = 'escape';
+          clearInterval(window.__wgIv1219); window.__wgIv1219 = setInterval(() => { for (const o of window.__wg1219) { const c = o.c; c.pos.copy(o.home); c.vel.set(0, 0, 0); c.heading = o.hd; c.state = window.__wgSt1219; c.target.copy(o.home); c.t = 1e9; c.flee = -1; c.pause = 1e9; } }, 8); });
+        const waitProg = want => page.waitForFunction(want => { try { const D = __dbg, R = D.renderer, gl = R.getContext(); return window.__wg1219.slice(0, 2).every(o => { const pp = R.properties.get(o.c.art.mat).currentProgram; if (!pp) return false; return (gl.getShaderSource(gl.getAttachedShaders(pp.program)[0]) || '').includes('wgR') === want; }); } catch (e) { return false; } }, want, { timeout: 12000, polling: 300 }).then(() => true, () => false);
+        const uni = () => P(() => { const D = __dbg, R = D.renderer, gl = R.getContext(), o = window.__wg1219[2], pp = R.properties.get(o.c.art.mat).currentProgram; return { wg: !!o.c.art.wg1219, src: pp ? (gl.getShaderSource(gl.getAttachedShaders(pp.program)[0]) || '').includes('wgR') : null }; });
+        const okOn = await waitProg(true);
+        const flapW = up => page.waitForFunction(up => { const a = __dbg.wg2Audit1219(); return a.live.length === 2 && a.live.every(l => up ? l.flap > 0.9 : l.flap < 0.1); }, up, { timeout: 15000, polling: 300 }).then(() => true, () => false);
+        await flapW(true);
+        const a1 = await P(() => __dbg.wg2Audit1219()), u1 = await uni();
+        await P(() => { window.__wgSt1219 = 'wander'; }); await flapW(false);
+        const a2 = await P(() => __dbg.wg2Audit1219());
+        await P(() => { window.__wgSt1219 = 'escape'; __dbg.WG1219.set(false); }); const okOff = await waitProg(false); const a0 = await P(() => __dbg.wg2Audit1219());
+        await P(() => __dbg.WG1219.set(true)); const okBack = await waitProg(true);
+        await P(() => clearInterval(window.__wgIv1219));
+        const live = a1.live || [];
+        check(`v1.179 페가수스·그리핀 날개(${w}×${h}): 새 셰이더(판 24칸·날개 접기 wgR), 도망 중 흔들기 세기>0.9·어슬렁이면 <0.1, 유니콘은 그대로, 끄면 예전·켜면 돌아옴, 실패 0`,
+          okOn && !a1.err && a1.fb === 0 && a1.bad === 0 && live.length === 2 && live.every(l => l.wg && l.seg === 24 && l.ok && l.flap > 0.9 && l.w1 > 0.5)
+            && (a2.live || []).length === 2 && a2.live.every(l => l.flap < 0.1) && !u1.wg && u1.src === false
+            && okOff && a0.live.every(l => !l.wg) && okBack, JSON.stringify({ okOn, a1: { fb: a1.fb, bad: a1.bad, err: a1.err, live }, u1, a2: a2.live, okOff, okBack }).slice(0, 900));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.179 페가수스·그리핀 날개(${w}×${h}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.179 페가수스·그리핀 날개(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
