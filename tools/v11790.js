@@ -36,3 +36,13 @@ function ar1217Clear(id){
 {const _cr1217=crTrees163;crTrees163=function(){const r=_cr1217.apply(this,arguments);try{ar1217Clear('costarica');}catch(e){ar1217Err(e);}return r;};}
 function ar1217Audit(){return {on:AR1217.on,regs:AR1217.regs.filter(id=>AR1213.tbl[id]===AR1217.tbl[id]),moved:Object.assign({},AR1217.moved),err:AR1217.err,fb:AR1217.fb};}
 if(window.__dbg){try{Object.defineProperties(window.__dbg,{ar1217Audit:{value:ar1217Audit,configurable:true},AR1217:{get:()=>AR1217,configurable:true}});}catch(e){ar1217Err(e);}}
+/* 2) 함께 찾은 버그(01-02 20시): 땅 탈것(자전거·스케이트보드·지프)을 타면 '🤿 잠수' 버튼이 매 프레임 켜졌다 꺼졌다 깜빡였어요.
+   swUI의 deepBoat가 VEH[id].water(땅 탈것은 undefined)를 그대로 돌려줘서 classList.toggle('on', undefined) = 뒤집기가 됐어요.
+   → swUI 뒤에 참/거짓으로 다시 정해요(물 탈것·깊은 물에서만 켜짐, 나머지는 그대로). 끄기: DV1218.on=false */
+const DV1218={on:true,err:null,fix:0};
+try{const _sw1218=swUI;swUI=function(){const r=_sw1218.apply(this,arguments);
+    try{if(DV1218.on){const dv=document.getElementById('bDive');if(dv){const V=RIDE.on&&VEH[RIDE.id];const want=!!(V&&V.water&&depthAt(player.x,player.z)>1.5&&!paused());
+      if(dv.classList.contains('on')!==want){dv.classList.toggle('on',want);DV1218.fix++;}}}}catch(e){if(!DV1218.err)DV1218.err=String(e&&e.stack||e).slice(0,400);}
+    return r;};}
+catch(e){DV1218.err=String(e&&e.stack||e).slice(0,400);}
+try{if(window.__dbg)Object.assign(window.__dbg,{DV1218});}catch(e){}

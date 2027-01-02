@@ -1745,6 +1745,65 @@ try {
     } catch (x) { check('v1.179 뉴질랜드·코스타리카 도착 자리(800×360): 실행', false, x.message.split('\n')[0]); }
     await ctx.close();
   }
+  // ---------- 1-1zp) v1.179 탈것 꼬리 (tools/v11791.js 1, DESIGN 29장 G5-3) + 땅 탈것 잠수 버튼 깜빡임 (tools/v11790.js 2) ----------
+  // 지프로 달리면 바퀴 자국 2줄(점 90개 이하·삼각형 534개 이하), 내리고 시간이 지나면 사라짐, 다른 지역으로 가면 지움, 끄면 안 보임.
+  // 모터보트는 물 거품 3줄. 땅 탈것을 타는 동안 '잠수' 버튼이 한 번도 안 켜짐(예전엔 매 프레임 뒤집힘). 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    const { page, errs, ctx } = await newPage(browser, url, { width: 800, height: 360 });
+    const P = (f, a) => page.evaluate(f, a);
+    try {
+      await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+      await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+      await P(() => document.querySelector('#bStart').click());
+      for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+      const go = async id => { await P(id => __dbg.travel(id), id); await page.waitForFunction(id => __dbg.REG && __dbg.REG.id === id, id, { timeout: 30000, polling: 300 }); await sleep(1200); };
+      // 탈것 길: TR1218.tNow로 시각을 정해 0.4m씩(초속 8m) 곧게 가다 왼쪽으로 돌기
+      const drive = (n, t0) => P(([n, t0]) => { const D = __dbg, R = D.RIDE, T = D.TR1218; let x = R.px, z = R.pz, h = R.h, t = t0;
+        for (let i = 0; i < n; i++) { if (i > n / 2) h += 0.4 / 6; x -= Math.sin(h) * 0.4; z -= Math.cos(h) * 0.4; t += 0.05; R.px = x; R.pz = z; R.h = h; D.player.x = x; D.player.z = z; R.v = 8; T.tNow = t; D.trTick1218(0); }
+        R.v = 0; return t; }, [n, t0]);
+      await go('desert');
+      await P(() => { __dbg.save.veh.own.dunejeep = { s: 0, q: 0 }; __dbg.save.veh.sel.desert = 'dunejeep'; });
+      await P(() => { window.__dv1218 = 0; const b = document.getElementById('bDive'); window.__dvo1218 = new MutationObserver(() => { if (b.classList.contains('on')) window.__dv1218++; }); window.__dvo1218.observe(b, { attributes: true, attributeFilter: ['class'] }); __dbg.rideToggle(); });
+      await page.waitForFunction(() => __dbg.RIDE.on && __dbg.RIDE.id === 'dunejeep', null, { timeout: 15000 });
+      await sleep(2500);
+      const dv = await P(() => ({ n: window.__dv1218, on: document.getElementById('bDive').classList.contains('on'), fix: __dbg.DV1218.fix, err: __dbg.DV1218.err }));
+      const t1 = await drive(60, 0);
+      await page.waitForFunction(() => { const a = __dbg.trAudit1218(); return a.ok.land !== null; }, null, { timeout: 8000, polling: 300 }).catch(() => {});
+      const a1 = await P(() => __dbg.trAudit1218());
+      await P(t => { __dbg.rideToggle(); __dbg.TR1218.tNow = t + 3; __dbg.trTick1218(0); }, t1); const a2 = await P(() => __dbg.trAudit1218());
+      await P(t => { __dbg.TR1218.tNow = t + 9; __dbg.trTick1218(0); }, t1); const a3 = await P(() => __dbg.trAudit1218());
+      // 다시 타고 달린 뒤 다른 지역으로 가면 지움
+      await P(() => { __dbg.TR1218.tNow = null; __dbg.rideToggle(); }); await page.waitForFunction(() => __dbg.RIDE.on, null, { timeout: 15000 });
+      const t4 = await drive(20, 100); const a4 = await P(() => __dbg.trAudit1218());
+      await P(() => { __dbg.TR1218.set(false); }); const a5 = await P(() => { __dbg.trTick1218(0); return __dbg.trAudit1218(); }); await P(() => { __dbg.TR1218.set(true); });
+      await P(() => { if (__dbg.RIDE.on) __dbg.rideToggle(); }); await go('korea'); const a6 = await P(() => { __dbg.trTick1218(0); return __dbg.trAudit1218(); });
+      const okL = a1.vis.land && !a1.vis.foam && a1.live === 2 && a1.pts >= 20 && a1.pts <= 90 && a1.tri <= 534 && a1.triMax <= 534 && a1.len > 5 && a1.ok.land !== false && !a1.err && a1.fb === 0;
+      check('v1.179 탈것 꼬리 지프(800×360): 바퀴 자국 2줄·점 90개 이하·삼각형 534개 이하, 내리고 3초엔 남고 9초 뒤 사라짐, 끄면 안 보임, 다른 지역이면 지움, 땅 탈것 타는 동안 잠수 버튼 안 켜짐',
+        okL && a2.vis.land && !a3.vis.land && a4.vis.land && !a5.vis.land && a6.pts === 0 && !a6.vis.land && dv.n === 0 && !dv.on && !dv.err,
+        JSON.stringify({ dv, a1, a2: [a2.vis, a2.pts], a3: [a3.vis, a3.pts], a4: [a4.vis, a4.pts], a5: a5.vis, a6: [a6.vis, a6.pts] }).slice(0, 1200));
+      // 물: 아마존 모터보트
+      await go('jungle');
+      const wp = await P(() => { const D = __dbg, p = D.player, hA = D.heightAt, WY = D.WATER_Y; let best = null;
+        for (let r = 0; r < 70; r += 1.5) for (let i = 0; i < Math.max(1, r * 3); i++) { const a = i / Math.max(1, r * 3) * 6.283, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+          if (Math.abs(x) > 78 || Math.abs(z) > 78 || hA(x, z) > WY - 0.7) continue;
+          for (let j = 0; j < 24; j++) { const h = j / 24 * 6.283, fx = -Math.sin(h), fz = -Math.cos(h); let L = 0; for (; L < 20; L += 0.5) { const qx = x + fx * L, qz = z + fz * L; if (Math.abs(qx) > 80 || Math.abs(qz) > 80 || hA(qx, qz) > WY - 0.45) break; }
+            if (!best || L > best.L) best = { x, z, h, L }; }
+          if (best && best.L >= 14) return best; }
+        return best; });
+      await P(pl => { const D = __dbg; D.save.veh.own.motorboat = { s: 0, q: 0 }; D.save.veh.sel.jungle = 'motorboat'; D.player.x = pl.x; D.player.z = pl.z; D.player.yaw = pl.h; }, wp);
+      await sleep(500); await P(() => __dbg.rideToggle());
+      await page.waitForFunction(() => __dbg.RIDE.on && __dbg.RIDE.id === 'motorboat', null, { timeout: 15000 });
+      await P(pl => { __dbg.RIDE.h = pl.h; }, wp);
+      await P(() => { const D = __dbg, R = D.RIDE, T = D.TR1218; let t = 200; for (let i = 0; i < 25; i++) { R.px -= Math.sin(R.h) * 0.45; R.pz -= Math.cos(R.h) * 0.45; D.player.x = R.px; D.player.z = R.pz; R.v = 9; t += 0.05; T.tNow = t; D.trTick1218(0); } R.v = 0; });
+      await page.waitForFunction(() => { const a = __dbg.trAudit1218(); return a.ok.foam !== null; }, null, { timeout: 8000, polling: 300 }).catch(() => {});
+      const w1 = await P(() => __dbg.trAudit1218());
+      check('v1.179 탈것 꼬리 모터보트(800×360): 물 거품 3줄(양옆 V자 + 가운데), 땅 자국은 숨김, 점 90개 이하',
+        w1.vis.foam && !w1.vis.land && w1.live === 3 && w1.pts >= 10 && w1.pts <= 90 && w1.ok.foam !== false && !w1.err && w1.fb === 0, JSON.stringify({ wp, w1 }).slice(0, 900));
+      await P(() => { __dbg.TR1218.tNow = null; });
+      const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check('v1.179 탈것 꼬리: 오류 0', !e.length, e.slice(0, 4).join(' / '));
+    } catch (x) { check('v1.179 탈것 꼬리(800×360): 실행', false, x.message.split('\n')[0]); }
+    await ctx.close();
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
