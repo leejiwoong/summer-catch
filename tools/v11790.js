@@ -46,3 +46,24 @@ try{const _sw1218=swUI;swUI=function(){const r=_sw1218.apply(this,arguments);
     return r;};}
 catch(e){DV1218.err=String(e&&e.stack||e).slice(0,400);}
 try{if(window.__dbg)Object.assign(window.__dbg,{DV1218});}catch(e){}
+/* 3) 19장 6번 이어서(01-03 2시): 콩고 열대우림·인도 정글도 도착했을 때 둥근 들판 나무만 보여 어느 지역인지 잘 몰랐어요.
+      → 같은 방식(AR1213.tbl)으로 그 지역 원래 그림을 세워요(새 그림 없음).
+        콩고 = 판뿌리 큰 나무 2·기름야자 무더기 2, 인도 = 공기뿌리가 늘어진 반얀나무 2·망고나무 1.
+      → 가운데(±22°) 6~22m 들판 나무는 ar1217Clear로 같은 쪽 숲으로 옮겨요(나무 수·종류 그대로).
+   __dbg.ar1221Audit() (regs, moved, err, fb). 끄기는 AR1213.set(false)(그림)·AR1217.set(false)(옮기기) 그대로 */
+const AR1221={err:null,fb:0,regs:['congo','india'],
+  tbl:{
+    /* 판뿌리 큰 나무는 키 크고 좁은 그림이라 가운데 가까이, 기름야자 무더기는 양옆 앞쪽에 */
+    congo:[{k:'tree_a',n:2,h:[10.5,12.5],at:[[-1,[0.08,0.14,0.02,0.2,0.26],[15,16.5,18,19.5,21]],[1,[0.12,0.18,0.24,0.3],[16,17.5,19,21]],[-1,[0.36,0.42],[18,21]],[1,[0.4,0.46],[18,21]]],solid:0.55},
+      {k:'tree_b',n:2,h:[6.6,7.8],at:[[1,[0.34,0.4,0.28,0.46],[11,12.5,14,15.5]],[-1,[0.38,0.44,0.32,0.5],[11.5,13,14.5,16]],[1,[0.54,0.6],[13,15]],[-1,[0.56,0.62],[13,15]]],solid:0.4},
+      {k:'rock',n:1,h:[1.1,1.7],at:[[1,[0.08,0.16,0.24],[9,10.5,12]],[-1,[0.14,0.22],[9.5,11]]],solid:0}],
+    /* 반얀나무는 넓은 그림이라 양옆으로 하나씩, 망고나무는 그 사이 조금 뒤에 */
+    india:[{k:'tree_b',n:2,h:[7.6,9.0],at:[[-1,[0.24,0.3,0.18,0.36],[15,16.5,18,20]],[1,[0.26,0.32,0.2,0.38],[15.5,17,18.5,20.5]],[-1,[0.46,0.52],[18,21]],[1,[0.48,0.54],[18,21]]],solid:0.6},
+      {k:'tree_a',n:1,h:[6.0,7.0],at:[[1,[0.02,0.06,0.1],[21,23,19]],[-1,[0.04,0.08],[21,23]]],solid:0.45},
+      {k:'rock',n:2,h:[1.1,1.7],at:[[1,[0.1,0.18,0.28],[9,10.5,12]],[-1,[0.12,0.2,0.3],[8.5,10,11.5]],[1,[0.4,0.48],[11,13]]],solid:0}]}};
+function ar1221Err(e){AR1221.fb++;if(!AR1221.err){AR1221.err=String(e&&e.stack||e).slice(0,300);console.warn('ar1221',e);}}
+try{for(const id of AR1221.regs)AR1213.tbl[id]=AR1221.tbl[id];}catch(e){ar1221Err(e);}
+try{const _cg1221=cgTrees164;cgTrees164=function(){const r=_cg1221.apply(this,arguments);try{ar1217Clear('congo');}catch(e){ar1221Err(e);}return r;};}catch(e){ar1221Err(e);}
+try{const _in1221=inTrees162;inTrees162=function(){const r=_in1221.apply(this,arguments);try{ar1217Clear('india');}catch(e){ar1221Err(e);}return r;};}catch(e){ar1221Err(e);}
+function ar1221Audit(){return {regs:AR1221.regs.filter(id=>AR1213.tbl[id]===AR1221.tbl[id]),moved:{congo:AR1217.moved.congo||0,india:AR1217.moved.india||0},err:AR1221.err,fb:AR1221.fb};}
+if(window.__dbg){try{Object.defineProperties(window.__dbg,{ar1221Audit:{value:ar1221Audit,configurable:true},AR1221:{get:()=>AR1221,configurable:true}});}catch(e){ar1221Err(e);}}
