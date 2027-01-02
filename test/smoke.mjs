@@ -1847,6 +1847,61 @@ try {
       await ctx.close();
     }
   }
+  // ---------- 1-1zr) v1.179 관찰 놀이 창 세로 폰 글씨·크기 (tools/v11793.js 2, DESIGN 31장 M6) ----------
+  // 390×844(키 큰 세로 폰): 관찰 놀이 창 10종(밤에만 여는 수액 나무는 열리면 같이)을 하나씩 열면 창 폭 330px 이상·제목 16px·안내 글 12px 이상,
+  // 잎·올챙이 카드 이름 11.5px, 제목 안 잘림, 창이 화면 안, 닫기 48px, 다른 버튼·조이스틱·#tl과 안 겹침. 잎 카드·숨바꼭질 그림을 실제로 누르면 놀이가 받아요.
+  // 끄면 예전 폭(262px). 360×640(낮은 세로 폰)은 예전 그대로(폭 262px·안내 글 11px). 오류 0
+  if (!QUICK && (!PART || PART === 1)) {
+    for (const [w, h] of [[390, 844], [360, 640]]) {
+      const { page, errs, ctx } = await newPage(browser, url, { width: w, height: h });
+      const P = (f, a) => page.evaluate(f, a);
+      try {
+        await bootWith(page, url, { 'summer-catch-v1': fs.readFileSync(path.join(HERE, 'fixtures', 'save-v12.json'), 'utf8') });
+        await page.waitForFunction(() => !document.querySelector('#bStart').disabled, null, { timeout: 90000 });
+        await P(() => document.querySelector('#bStart').click());
+        for (let k = 0; k < 5; k++) { await sleep(700); await P(() => { if (document.querySelector('#att.on')) document.querySelector('#bAtt')?.click(); document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); try { __dbg.cine.skip = true; } catch (e) {} }); }
+        await P(() => __dbg.travel('korea'));
+        await page.waitForFunction(() => __dbg.REG && __dbg.REG.id === 'korea', null, { timeout: 30000, polling: 300 });
+        await sleep(1500);
+        const G = [['fg', 1150], ['cp', 1152], ['jg', 1156], ['sl', 1158], ['dr', 1160], ['ld', 1162], ['rs', 1164], ['zm', 1166], ['bt', 1168], ['kn', 1170], ['sa', 1154]];
+        const open = (p, n) => P(([p, n, G]) => { const D = __dbg; document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'start') o.classList.remove('on'); }); for (const [q, m] of G) { try { D[q + 'Clear' + m] && D[q + 'Clear' + m](); } catch (e) {} }
+          try { D.setNight(p === 'sa'); const s = D[p + 'Spawn' + n]({ force: 1, dist: 4, face: 1 }); if (!s) return 'nos'; D[p + 'Open' + n](s); return 'ok'; } catch (e) { return 'err ' + e.message; } }, [p, n, G]);
+        const meas = id => page.waitForFunction(id => { const a = __dbg.owAudit1220(), o = a.open.find(x => x.id === id); if (!o) return null; const el = document.getElementById(id), r = el.getBoundingClientRect(), out = [];
+          for (const q of [...document.querySelectorAll('button,[role=button]'), document.querySelector('#tl'), document.querySelector('#joy')]) { if (!q || el.contains(q) || q.closest('.ov')) continue; const b = q.getBoundingClientRect(), cs = getComputedStyle(q); if (b.width < 2 || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; if (r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) out.push(q.id || q.className); }
+          return Object.assign({ tall: a.tall, css: a.css, err: a.err, ov: out }, o); }, id, { timeout: 6000, polling: 200 }).then(h => h.jsonValue()).catch(() => null);
+        const res = [], bad = [];
+        for (const [p, n] of G) {
+          const st = await open(p, n); await sleep(500);
+          const m = await meas(p + n + 'p'); if (!m) { if (p !== 'sa') bad.push(p + n + ' 안 열림 ' + st); continue; }
+          res.push([p + n, m.w, m.sF, m.bF, m.cF, m.ov.join('|')]);
+          if (w === 390) { if (!(m.tall && m.w >= 330 && m.sF >= 12 && m.bF >= 16 && !m.cut && m.inV && m.x >= 48 && !m.ov.length && (p === 'fg' || p === 'cp' ? m.cF >= 11.5 : true))) bad.push(JSON.stringify(m)); }
+          else if (!(!m.tall && m.w <= 270 && m.sF <= 11 && m.inV)) bad.push(JSON.stringify(m));
+        }
+        // 실제로 누르기: 잎 카드(애벌레 먹이)·숨바꼭질 그림
+        let tap = null;
+        if (w === 390) {
+          await open('cp', 1152); await sleep(500);
+          const cr = await P(() => { const b = document.querySelector('#cp1152p.on .cs button[data-l]'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, __dbg.CP1152.n.pick]; });
+          if (cr) { await page.mouse.click(cr[0], cr[1]); await sleep(300); }
+          const cp2 = await P(() => __dbg.CP1152.n.pick);
+          await open('jg', 1156); await sleep(500);
+          const jr = await P(() => { const sv = document.querySelector('#jg1156p.on .sv svg'); if (!sv || !__dbg.JG1156) return null; const r = sv.getBoundingClientRect(); return [r.left + r.width * 0.5, r.top + r.height * 0.5, __dbg.JG1156.n.tap]; });
+          if (jr) { await page.mouse.click(jr[0], jr[1]); await sleep(300); }
+          const jg2 = await P(() => __dbg.JG1156 ? __dbg.JG1156.n.tap : null);
+          tap = { cp: cr && cp2 > cr[2], jg: jr ? jg2 > jr[2] : 'nodbg' };
+          if (!tap.cp || tap.jg === false) bad.push('누르기 ' + JSON.stringify(tap));
+          await P(() => __dbg.OW1220.set(false)); await open('cp', 1152); await sleep(500);
+          const off = await meas('cp1152p'); await P(() => __dbg.OW1220.set(true));
+          if (!off || off.w > 270) bad.push('끄기 ' + JSON.stringify(off));
+        }
+        await P(() => { const D = __dbg; for (const q of ['fg1150', 'cp1152', 'sa1154', 'jg1156', 'sl1158', 'dr1160', 'ld1162', 'rs1164', 'zm1166', 'bt1168', 'kn1170']) { try { D[q.slice(0, 2) + 'Clear' + q.slice(2)](); } catch (e) {} } });
+        check(`v1.179 관찰 놀이 창 세로 폰 크기(${w}×${h}): ${w === 390 ? '폭 330+·제목 16·안내 12·카드 11.5px·안 잘림·화면 안·안 겹침·누르기 받음·끄면 예전' : '낮은 세로 화면은 예전 크기 그대로'}`,
+          res.length >= 10 && !bad.length, JSON.stringify({ bad, res, tap }).slice(0, 900));
+        const e = errDelta(errs, 0).filter(x => !/favicon|ERR_INTERNET_DISCONNECTED/.test(x)); check(`v1.179 관찰 놀이 창 세로 폰 크기(${w}×${h}): 오류 0`, !e.length, e.slice(0, 4).join(' / '));
+      } catch (x) { check(`v1.179 관찰 놀이 창 세로 폰 크기(${w}×${h}): 실행`, false, x.message.split('\n')[0]); }
+      await ctx.close();
+    }
+  }
   // ---------- 1-2) 첫 실행 경험 (v1.16, 폰 크기 800×360) ----------
   // 새 저장: 맑은 날씨로 시작 → 튜토리얼 건너뛰기 → 첫 친구 도우미가 친구를 가리킴 → 잡으면 카드 버튼이 화면 안 → 사육장에 넣으면 도우미 끝
   if (!QUICK && (!PART || PART === 1)) {
